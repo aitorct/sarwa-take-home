@@ -52,4 +52,4 @@ Keep running notes for the AI notes, outside the repository or in the Outcome dr
 
    Write them in the third person, naming Aitor and the agent, and say who raised each change. Draft them from the running notes, then check every item against the session transcripts: the JSONL files for this project under `~/.claude/projects/`. Read the actual messages and tool results, not a summary of them.
 3. **Status:** set it to Done, and update `plans/README.md`.
-4. **Pull request:** fill in [`.github/pull_request_template.md`](../../../.github/pull_request_template.md). Its AI notes section summarizes the plan's AI notes in two or three bullets and links them. The pull request is squash-merged with its title as a conventional commit message.
+4. **Pull request:** fill in [`.github/pull_request_template.md`](../../../.github/pull_request_template.md). Its AI notes section summarizes the plan's AI notes in two or three bullets and links them. Links in the description are permalinks to the pull request's head commit, updated whenever the branch gets new commits. The pull request is squash-merged with its title as a conventional commit message.
