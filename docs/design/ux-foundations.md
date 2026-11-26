@@ -74,9 +74,9 @@ Rows follow the market-cap order of the list response, and the order holds while
 
 On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 
-- Above a font scale of about 1.5, tuned on device, the sparkline hides and the row stacks into three lines: the monogram, symbol and watched star; the name, up to two lines; the price, then the change.
-- The monogram and the watched star stop growing at about 1.5 times their size.
-- The price never truncates. The name gives way first.
+- The row keeps its single-line layout at every text size: the symbol, name, price and change all scale, and the row grows taller.
+- The price never truncates. The name gives way first, and if the price would still be cut, the sparkline hides.
+- The monogram and the watched star grow with the text up to about 1.5 times their size, and separators stay aligned with the text.
 
 ### Spanish and right-to-left
 
