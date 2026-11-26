@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-26 |
 | Scope | UX foundations, the motion and haptics spec, visual direction and tokens, and key-screen mockups for iOS and Android, exported into `docs/design/` |
 | Depends on | [000 Approach](000-approach.md), [001 AI workspace](001-ai-workspace.md) |
@@ -358,11 +358,103 @@ Aitor proposed the swipe while choosing the visual direction. The product manage
 
 ## Outcome
 
-To be filled in when the plan closes.
+The spec is in place. `docs/design/` holds the UX foundations, the motion and haptics spec, the tokens, the app mark and PNG exports, indexed in [`docs/design/README.md`](../docs/design/README.md). The Markets design system holds the brand book, tokens, component previews and live motion demos, and the Markets mockups hold the four key screens. The differences from the plan, and why:
+
+- **Four artboards instead of seven, and no separate component board.** By the time the mockups started, the design system's component cards already showed the context menu, the long-press menu, scrubbing, the empty Watchlist and every state, in both themes and in Spanish. The artboards show what the cards can't: whole screens, with the native chrome, hierarchy and spacing on each platform. They are Stocks and Stock detail, on iOS in light and on Android in dark. The plan's Goal, Deliverables, task 5 and its mockup acceptance criterion describe the original seven; this Outcome replaces them.
+- **The visual direction took three rounds.** Three palettes, then variations of the chosen one, then four layouts. The result is a cool, restrained look with one cobalt accent and the system numerals, with rich rows that carry a 1D sparkline, and a chart-first detail screen. The brand book explains each choice in a short "How it was chosen" section, and a longer write-up with image strips was left out of the repository.
+- **Names:** the app is Markets in every language, and its first tab is Stocks.
+- **Starring:** rows show the watched state and carry no star button. Watching from a list is a swipe toward the trailing edge, capped at the action's width, plus the long-press menu, as Decision 10 records. The watchlist store, the swipe and the watched star move into plan 006, and the header star into 007.
+- **Rows update in place with no tint,** as Decision 9 records.
+- **Connection:** the status capsule floats above the tab bar with no buttons, as Decision 2 describes.
+  - Content that can't load while the connection is down shows its skeleton, not a message.
+  - The capsule never uses red or green.
+  - "Connecting…" covers the first launch, and "Can't reach the market" shows after about 10 seconds.
+- **The detail screen leads with its chart,** edge to edge, with the high and low labeled at their points, stat tiles, and About in a card. The line and fill reach the screen's edge.
+- **Decisions updated for later plans:** Decision 3 now names the star from `features/watchlist` and a vector drawable for its Android fallback. Decision 4 now names Expo UI's `SegmentedButton` or a row of toggle buttons on Android, because Expo UI in SDK 58 has no connected button group; the Android mockup follows plan 003's spike. Decisions 5 and 6 describe this plan's first scope, which the points above update.
+- **Motion:**
+  - skeletons fade into content linearly, with an opaque skeleton over content that never fades itself;
+  - the swipe arms with hysteresis, resists toward its limit and returns without overshoot;
+  - the range morph uses one curve on both platforms;
+  - the header keeps the previous range's values until new data arrives or 300 ms pass;
+  - a committed Watchlist row slides out toward the trailing edge, instead of leaving at once.
+- **Technical corrections, made before any code:**
+  - number formatting goes through FormatJS's `NumberFormat` polyfill on both platforms, because Hermes on iOS has no `formatToParts`, compact notation or sign display;
+  - the range morph is a small hook on Victory's points, because Victory's `animate` prop remounts the path;
+  - the scrub prepares each point's values when a range loads, and the header renders at most once per matched point.
+
+  Plan 003 gains eight checks, six of them in its spike, listed in the hand-offs.
+- **Decision records written before this spec:** six records predate it on points such as the tint, the banner and number formatting. `docs/design/README.md` lists each one and what the spec decided, and the plans that validate them add their results.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Contrast | All 33 text and control pairs in `tokens.md` pass WCAG AA in both themes, computed from the token values; the tightest margin is 1.08 times the threshold |
+| States | Every state in `ux-foundations.md` appears on a mockup or a component card, except the empty market and the stats' inline error, which reuse the empty-state and inline-error layouts |
+| Spanish | The row, the stat tiles, the capsule and the empty states have Spanish variants on their cards, with prices and percentages in full |
+| Motion demos | Checked in headless Chrome on real time: the skeleton is at 50% at 100 ms; the morph reaches 10%, 50% and 90% at 30, 70 and 186 ms; the swipe ignores a finger held at its threshold and never reaches 20 points past it |
+| Visual check | Every design system and mockup change was rendered locally in light and dark, and at narrow widths, before publishing |
+| Reviews | The product designer, motion designer, product manager and staff engineer each reviewed the spec; every finding was fixed or answered, as the AI notes below describe |
+| Facts | The staff engineer checked versions, APIs and presets against npm, official docs and package source; what couldn't be verified became plan 003 spike checks |
+| Self-contained | `docs/design/` holds the specs and 32 PNG exports, and every link in its README resolves |
 
 ### AI notes
 
-- **Agents and tools:** …
-- **Suggestions accepted, changed or declined, and why:** …
-- **Decisions Aitor challenged, and where each landed:** …
-- **AI mistakes caught:** …
+- **Agents and tools:**
+  - **Drafting:** the `product-manager`, `product-designer` and `motion-designer` subagents drafted the UX foundations and the motion spec in sequence, run one at a time at Aitor's request. The product designer then proposed the visual directions.
+  - **Building:** the agent built the Design System and Design artifacts, checked every change locally in headless Chrome, and drove Chrome over its DevTools protocol to check the motion demos on real time.
+  - **Review:** the four subagents reviewed the finished spec one at a time, at Aitor's request. The agent brought each review's findings to Aitor with a recommendation before fixing anything.
+- **Working pattern:** Aitor reviewed the design system card by card from screenshots, across dozens of rounds of refinement, and approved each deliverable before the next began.
+- **Decisions Aitor challenged, and where each landed:**
+  - **Connection status:**
+    - The product designer proposed a capsule above the tab bar. Aitor asked how glass would look over a transparent tab bar, and set aside a status row inside the list, because the outage concerns the whole app. A strip at the top of the app was chosen next.
+    - The agent's draft of the plan recorded Aitor's question as a rejection of the capsule. At plan review, Aitor corrected it, preferred the capsule, and asked how it would look on Android, which led to the snackbar.
+    - Aitor ruled that no connection state has a button, because the app reconnects on its own. Later Aitor decided that content which can't load while offline shows skeletons rather than a message.
+  - **The header star:** the agent offered a native header button without animation, or a custom star in the content. Aitor asked whether the native item itself could animate, which led to `Stack.Toolbar.View` hosting the animated star.
+  - **The direction:**
+    - Aitor asked for visual previews instead of a text comparison, and chose the cool palette.
+    - Aitor then asked for more personality and found the agent's palette variations too similar, so Aitor asked for variations of the interface itself. That became the layout round, where Aitor chose rich rows and the chart-first detail screen.
+  - **The row star:** Aitor judged a star on every row a mistake, too much space for an occasional action, and suggested a swipe as in Mail and Gmail. Aitor then shaped the swipe:
+    - capped at the action's width, with resistance;
+    - the action keeps its label until the row covers it;
+    - no accent showing on the trailing side.
+  - **The tint:** Aitor questioned a flash on every tick at about one tick per second per stock. The agent proposed limiting it to one flash per row every few seconds. Aitor rejected that as inconsistent and removed the tint.
+  - **The brand book:** Aitor pushed the overview from a wall of text to a designed page with the screens. Aitor also asked for the reasoning behind each choice, a stronger voice section, and no duplicated color and type text. Aitor rejected calling the sparkline series a "trade-off", since it's a feature.
+  - **Details Aitor caught on the cards:**
+    - the sparkline's spacing against the price on narrow rows, and smoother lines;
+    - the star's filled and outline sizes, and the monogram's aspect ratio;
+    - the chart's cursor and time chip, and the skeleton line's width;
+    - a compact iOS tab bar;
+    - keeping one row layout at the largest text sizes.
+- **Suggestions accepted, changed or declined, and why:**
+  - **Accepted from the agent:**
+    - no undo in the Watchlist;
+    - the designer's revised artboard list, later cut to four once the cards covered the rest;
+    - "Stocks" for the first tab, after Aitor named the app Markets;
+    - marks instead of red and green in the capsule. Aitor had asked whether red and green should mark the states, and the agent advised against it, because both colors mean performance, red overstates a problem that fixes itself, and the pair is the one color-blind users confuse most.
+  - **Declined:** the agent's proposal to replace the reconnecting dot with a spinner. Aitor kept the pulsing dot.
+  - **Product designer's review:**
+    - Aitor had every visual and text fix applied, but kept the single-line larger text, the tight iOS title and the empty Watchlist text.
+    - The agent checked two findings, the swipe's contrast in dark and the cover icon, and found them not to apply.
+    - Aitor suggested moving the Android swipe to the other side, to avoid the back gesture. The agent explained that the gesture works from both edges, so drags from the edge zone are ignored instead, with a spike check.
+  - **Motion designer's review:**
+    - Aitor noticed that the skeleton's fade felt instant in the demo and had the question added to its brief. The motion designer traced it to the curve, and the fade became linear.
+    - Aitor approved its twelve other findings, including the Watchlist row sliding out and the swipe's hysteresis.
+  - **Product manager's review:**
+    - It found that the row star's removal and the tint were never recorded as decisions, and that the watchlist store came after the plans that need it.
+    - It also found gaps in the hand-offs, a cold-start path that contradicted itself, error states that couldn't be tested, and empty-state text that pointed to a star rows no longer have.
+    - Aitor approved every finding with the agent's five recommendations. That included keeping "Watch" and "Unwatch" on the swipe rather than its "Add" and "Remove", because "Remove" on a Stocks row could read as deleting the stock.
+  - **Staff engineer's review:**
+    - It verified versions, APIs and presets, and found five things the spec had wrong or that couldn't be built as written: number formatting on iOS, Victory's morph, the Android selector, haptics on Android 12 and earlier, and the gesture wiring.
+    - Aitor approved every fix with the agent's two recommendations: a header render per matched point, and leaving the Android selector to the spike.
+- **AI mistakes caught:**
+  - **The directions page:** the agent's first comparison had no visual previews, and the first previews failed because the component bundle wasn't published. Aitor caught both.
+  - **"Bolder":** the agent read Aitor's request for a bolder direction as heavier type. Aitor clarified that it meant more personality.
+  - **The exploration write-up:** the agent committed it with its image strips, then removed it in a new commit. Aitor asked for both commits to be dropped, so it never reached the history, and for nothing to be rushed while the design system was still being refined. From then on, the agent waited for Aitor's go-ahead before each task.
+  - **The cover:** while reworking the overview, the agent changed the brand cover without being asked. Aitor had it restored.
+  - **The chart's edge:** the chart left a blank strip at the screen's right edge in the design system and the mockups. Aitor caught it, and the line and fill now reach the edge.
+  - **Errors in the spec caught by reviewers:**
+    - the sample change of "+1.24%", which rounds to +1.25%, found by the product manager;
+    - `formatToParts` on iOS and Victory's `animate`, found by the staff engineer.
+
+    All were fixed before any code depended on them.
