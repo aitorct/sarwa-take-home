@@ -42,8 +42,9 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 
 | Token | iOS | Android | Use |
 |---|---|---|---|
-| `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering, cross-fades |
-| `easing.move` | `Easing.bezier(0.77, 0, 0.175, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph and the dim |
+| `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering; small swaps at `duration.fast` |
+| `easing.move` | `Easing.bezier(0.77, 0, 0.175, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph |
+| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, reduced-motion cross-fades. Opacity has no mass, and a linear fade reads as an even dissolve. |
 | `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer and the halo |
 
 No token uses an ease-in curve, because it delays the moment the user is watching.
@@ -170,7 +171,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **A late response** for a range the user has already left is ignored.
    - **The header's** change and context label cross-fade over `duration.fast`.
 5. **Haptic:** `selection`, once per committed change, and none when the selected range is tapped again.
-6. **Reduced motion:** the old and new lines cross-fade over `duration.standard`, or the change is instant if drawing two lines is costly.
+6. **Reduced motion:** the old and new lines cross-fade over `duration.standard` with `easing.fade`, as two paths in one canvas.
 7. **Acceptance criteria:**
    - A cached range starts morphing in the frame after the tap.
    - Tapping quickly across all six ranges never shows a jump.
@@ -180,16 +181,16 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 1. **Trigger:** the selected range isn't cached, and its data hasn't arrived after `delay.dimLoading`.
 2. **Purpose:** shows that the request is in progress without clearing the chart.
-3. **Motion:** the line and fill dim to 0.35 opacity over `duration.standard`, with `easing.move`.
+3. **Motion:** the line and fill dim to 0.35 opacity over `duration.standard`, with `easing.fade`.
 4. **Choreography:**
    - **Data before 300 ms:** no dim; the line morphs directly.
    - **Data after the dim:** the line morphs and returns to full opacity over the same `duration.morph`, as one movement.
    - **The header's change line** dims too.
-   - **Waiting for the connection:** the dimmed line cross-fades to the chart's skeleton over `duration.standard`, so no other range's line stands in for this one. Once the connection is back, the range fades in on its own.
+   - **Waiting for the connection:** the dimmed line cross-fades to the chart's skeleton over `duration.standard` with `easing.fade`, so no other range's line stands in for this one. Once the connection is back, the range fades in on its own, the same way.
    - **An error while connected:** the line stays dimmed and the chart shows its message with Retry.
    - **Scrubbing** is disabled while the line is dimmed.
 5. **Haptic:** none.
-6. **Reduced motion:** the dim stays, because it's an opacity change, and the return to full opacity is a cross-fade.
+6. **Reduced motion:** the dim stays, because it's an opacity change, and the return to full opacity is a cross-fade with `easing.fade`.
 7. **Acceptance criterion:** with the server's latency flag at 0 ms the line never dims; at 800 ms it dims, then morphs and brightens in one movement.
 
 ### 4.6 Scrubbing
@@ -226,7 +227,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** 1D is shown and the stream is live.
 2. **Purpose:** marks "now" and shows that the line is still moving.
 3. **Motion:** a halo grows from 1 to 2.5 times the dot's size while fading from 0.35 to 0, over `duration.pulseLive`, linear and repeating. Skia draws it from shared values.
-4. **Choreography:** the pulse keeps its own rhythm, independent of ticks, so it stays calm. It pauses during a scrub. **When stale,** the dot turns gray over `duration.standard`, and the halo finishes its fade and stops.
+4. **Choreography:** the pulse keeps its own rhythm, independent of ticks, so it stays calm. It pauses during a scrub. **When stale,** the dot turns gray over `duration.standard` with `easing.fade`, and the halo finishes its fade and stops.
 5. **Haptic:** none.
 6. **Reduced motion:** a static dot that turns gray at once when stale.
 7. **Acceptance criterion:** the pulse stops within one loop of going stale and starts again on the first live tick.
@@ -235,11 +236,15 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 1. **Trigger:** data isn't on hand when a screen first renders.
 2. **Purpose:** avoids layout jumps while loading.
-3. **Motion:** one shared clock per screen sweeps a gradient band from start to end over `duration.shimmer`, linear, flipping direction in right-to-left layouts. Content and skeleton cross-fade over `duration.standard`.
-4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again.
+3. **Motion:** one shared clock per screen sweeps a gradient band from start to end over `duration.shimmer`, linear, flipping direction in right-to-left layouts.
+   - **Into content:** the content mounts underneath at full opacity and is never faded. The skeleton sits on top as an opaque layer, its own surface behind the blocks, covering exactly the content's frame, with `pointerEvents="none"` and hidden from screen readers once the fade starts. It fades from 1 to 0 over `duration.standard` with `easing.fade`, then unmounts. Because the top layer is opaque, this is a true cross-fade, and the list, its recycled cells and live ticks never carry opacity.
+   - **During the fade** the shimmer holds its frame, so only opacity changes. On Android the overlay sets `needsOffscreenAlphaCompositing` and `renderToHardwareTextureAndroid` for those 200 ms, so the blocks and their surface fade as one layer.
+   - **The chart** fades its skeleton line and the real line with complementary linear opacities, in one Skia canvas.
+   - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. Plan 006 settles how.
+4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again.
 5. **Haptic:** none.
 6. **Reduced motion:** static blocks. The cross-fade stays, with `ReduceMotion.Never`.
-7. **Acceptance criteria:** a run with the server delayed shows no layout jump, and the cross-fade starts in the frame the data arrives.
+7. **Acceptance criteria:** a run with the server delayed shows no layout jump. The fade starts on the first frame with content laid out beneath it, and no frame shows an empty card. The skeleton is at 50% ± 5% opacity 100 ms into the fade. A tap during the fade reaches the row.
 
 ### 4.9 Status capsule
 
@@ -267,7 +272,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Navigation** doesn't make it re-enter, because it's rendered once at app level.
    - **A full-screen state** hides it.
 5. **Haptic:** none.
-6. **Reduced motion:** the capsule fades with no movement, the dot is static, and content still cross-fades.
+6. **Reduced motion:** the capsule fades over `duration.standard` with `easing.fade`, with no movement, the dot is static, and content still cross-fades.
 7. **Acceptance criteria:**
    - A pure state machine for the capsule has tests for every row of the table above.
    - Stopping and restarting the server shows "Reconnecting…", then "Live", then the capsule leaves, with no user action.
@@ -317,6 +322,7 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] The capsule: the glass entering next to the tab bar, the snackbar's feel on Android, the minimum dwell, how long "Live" shows, and any jump when the padding shrinks at the end of a list.
 - [ ] The animated star inside the detail header on both platforms.
 - [ ] The shimmer's speed, and flashes when loading is fast.
+- [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android. If it still reads as a cut, raise it to 250 ms and keep the curve.
 - [ ] Reduced motion switched on in the middle of a session, on both platforms.
 - [ ] No double haptic from the native range selector.
 - [ ] 120 Hz unlocked on iOS through `CADisableMinimumFrameDurationOnPhone`.
