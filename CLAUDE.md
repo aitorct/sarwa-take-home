@@ -21,6 +21,19 @@ When sources disagree, the higher one wins:
 
 A skill that recommends another library or pattern yields to the decision record for that area. Changing a decision takes a new record that replaces the old one, never a quiet edit, as described in [plan 000, section 10](plans/000-approach.md#10-workflow-one-plan-one-pr).
 
+Where an installed skill says otherwise, follow this project:
+
+| Topic | Skills that differ | This project |
+|---|---|---|
+| Builds | `expo-native-ui` suggests Expo Go first | Development builds only, because MMKV and Unistyles need native modules that Expo Go doesn't include |
+| Styles and colors | `expo-native-ui` and `expo-router` suggest inline styles and system colors | Unistyles `StyleSheet.create` with the theme tokens in `ui/theme`; brand colors are set explicitly, on Android too |
+| Long lists | `expo-ui`, `expo-native-ui` and `react-native-best-practices` suggest FlatList or FlashList | Legend List v3, as the [lists record](docs/decisions/0001-lists.md) explains |
+| Haptics | `expo-native-ui` and `expo-animation` use expo-haptics | Pulsar, through the feedback map in `ui/motion`; it fires from worklets directly |
+| Storage | `expo-native-ui` covers AsyncStorage, SQLite and SecureStore | MMKV for client state, as the [client state record](docs/decisions/0003-client-state.md) explains |
+| Profiling and device checks | `react-native-best-practices` uses agent-device | Argent and its profiler skills |
+| Expo UI platform files | `expo-ui` places them in `components/` | `ui/native/` |
+| Running `npx` | `expo-ui` and `react-native-unistyles-v3` pre-approve `npx` commands | Every `npx` command asks first, set in `.claude/settings.json`, because it runs code from the registry |
+
 ## Repository layout
 
 This is the target layout; each plan adds its part.
@@ -102,7 +115,13 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 
 **Project skills** in `.claude/skills/`: `write-plan` for plans and decision records. The plans that first need them add `verify-on-device`, `new-feature`, `charts` and `perf-check`.
 
-**Third-party skills** are installed with the skills CLI, committed, and pinned to a commit in `skills-lock.json`.
+**Third-party skills** are installed with the skills CLI, committed, and pinned to a commit in `skills-lock.json`:
+
+- Expo: `expo-ui`, `expo-native-ui`, `expo-router` and `expo-animation`;
+- Callstack: `react-native-best-practices`;
+- Unistyles: `react-native-unistyles-v3`.
+
+Update them deliberately with `npx skills update`, and review the diff before committing, because a skill is instructions an agent follows.
 
 **Argent** drives simulators, emulators and the app for checking, profiling and QA flows, through its MCP server and its `argent-*` skills. It is a pinned devDependency, so `pnpm install` sets it up, and Argent Lens is enabled for comparing design variants on the simulator.
 

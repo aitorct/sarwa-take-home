@@ -4,6 +4,9 @@
   "permissions": {
     "allow": [
       "mcp__argent"
+    ],
+    "ask": [
+      "Bash(npx *)"
     ]
   },
   "enabledMcpjsonServers": [

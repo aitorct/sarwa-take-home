@@ -152,6 +152,54 @@
       "sourceType": "github",
       "skillPath": "packages/skills/skills/argent-tv-interact/SKILL.md",
       "computedHash": "b1477da55e9cdc052fd3d41029b9fbe69a7abe216cfd390e47c810578521082b"
+    },
+    "expo-animation": {
+      "source": "expo/skills",
+      "ref": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-animation/SKILL.md",
+      "computedHash": "b16ce0b66ffeb70479baa0095e06495a352debe12894b81ab98dbd40d93d43cd"
+    },
+    "expo-native-ui": {
+      "source": "expo/skills",
+      "ref": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-native-ui/SKILL.md",
+      "computedHash": "6f2514b968534810bbabec5003d7ff9caa8553385e19fe6d6a7685ab5882e744"
+    },
+    "expo-router": {
+      "source": "expo/skills",
+      "ref": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-router/SKILL.md",
+      "computedHash": "ee023d92fdf52f8ddf50c267b72e453e592249110e9ad262ed186248bc296199"
+    },
+    "expo-ui": {
+      "source": "expo/skills",
+      "ref": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "commit": "c5e536273b6b4a7a3ad5dd9d74b6098c15138b21",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-ui/SKILL.md",
+      "computedHash": "7314eef4d38959d0223f70ed05df364ef67b976dc181fa223cc482af338bc3d2"
+    },
+    "react-native-best-practices": {
+      "source": "callstackincubator/agent-skills",
+      "ref": "59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+      "commit": "59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+      "sourceType": "github",
+      "skillPath": "skills/react-native-best-practices/SKILL.md",
+      "computedHash": "03a527a04426ca72763396170997a51d6d07600100a549f09915a6b4e8dc10c1"
+    },
+    "react-native-unistyles-v3": {
+      "source": "jpudysz/react-native-unistyles",
+      "ref": "64c7e2d857dcbb975b6f6fc7ff9c80a21bb8b00c",
+      "commit": "64c7e2d857dcbb975b6f6fc7ff9c80a21bb8b00c",
+      "sourceType": "github",
+      "skillPath": "skills/react-native-unistyles-v3/SKILL.md",
+      "computedHash": "450e5401cea2f7fc130b3b7cd28a9c3711ceb80a21c411c2556274fd68ca02b6"
     }
   }
 }
