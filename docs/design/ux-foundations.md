@@ -329,6 +329,20 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Empty and error states | A symbol, a title, a body and at most one action, centered, with a fixed rhythm: 16 points from the symbol to the title, 8 to the body and 24 to the action. Titles and bodies wrap in balanced lines. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
 | Long-press preview | Monogram, name, live price, 1D change and a non-interactive 1D chart | About 320 × 220 points | React Native inside `Link.Preview` |
 
+### Icons
+
+SF Symbols on iOS and Material Symbols on Android, through `expo-symbols`.
+
+| Meaning | iOS | Android |
+|---|---|---|
+| Stocks tab | `chart.line.uptrend.xyaxis` | `show_chart` |
+| Watchlist tab, watched star | `star`, `star.fill` | `star` |
+| Unwatch and remove actions | `star.slash` | `star` (outlined) |
+| Stale price | `clock` | `schedule` |
+| Offline, can't reach the market | `wifi.slash` | `wifi_off` |
+
+Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
+
 ## 7. Content direction
 
 These are directions, not final strings; each feature's catalog holds the final English and Spanish text.
