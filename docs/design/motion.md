@@ -141,6 +141,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 4. **Choreography:**
    - The store updates synchronously, so every mounted instance renders the new state at once. Only the place the user acted on animates; the others switch state immediately.
    - **Gestures:** the swipe activates only after about 12 points of horizontal movement with little vertical movement, so vertical scrolling always wins. A second finger or a scroll cancels it. Only one row is open at a time. In right-to-left layouts the swipe starts from the right.
+   - **The action holds until it's hidden:** after a commit, the revealed action keeps its label and icon, such as "Watch" with the popped star, while the row springs home. It switches to the next action, such as "Unwatch", only once the row covers it, so the user never sees the opposite action on the way back. The row's own watched star changes at once.
    - **Recycling:** a recycled row resets its offset to 0 with no animation, so a reused row never shows another stock's swipe.
    - **In the Watchlist,** a committed swipe removes the row at once.
    - **The header star** is hosted through `Stack.Toolbar.View`. If plan 003's spike finds that animation doesn't run there, the header falls back to `Stack.Toolbar.Button` swapping `star` for `star.fill` with no animation.
@@ -149,6 +150,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 7. **Acceptance criteria:**
    - One toggle haptic per commit, and one threshold haptic per crossing.
    - A swipe released before the threshold changes nothing.
+   - After a commit, the revealed action keeps showing the action just taken until the row covers it.
    - The row never travels more than about 20 points past the action's width, however far the finger moves.
    - The header star's scale goes above 1.0 once and settles at 1.0; its touch target is at least 44 points on iOS and 48 dp on Android.
    - Vertical scrolling never opens a swipe, and a recycled row never shows another stock's offset.
