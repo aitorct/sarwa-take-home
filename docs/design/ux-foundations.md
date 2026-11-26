@@ -326,7 +326,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | At least 48 tall | React Native, with `expo-glass-effect` on iOS |
 | Stale mark | Price and change in the secondary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
 | Skeletons | The same shapes as the final layout, with one shared shimmer per screen while something is loading. They hold still while the connection is down, since nothing is loading, and under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
-| Empty and error states | A symbol, a title, a body and at most one action. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
+| Empty and error states | A symbol, a title, a body and at most one action, centered, with a fixed rhythm: 16 points from the symbol to the title, 8 to the body and 24 to the action. Titles and bodies wrap in balanced lines. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
 | Long-press preview | Monogram, name, live price, 1D change and a non-interactive 1D chart | About 320 × 220 points | React Native inside `Link.Preview` |
 
 ## 7. Content direction
