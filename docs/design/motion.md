@@ -136,7 +136,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** confirms the stock was added or removed, at the place the user acted.
 3. **Motion:**
    - **Header star:** on press-in it scales to 0.9 over `duration.press`. When the toggle commits to watched, the filled glyph starts at scale 0.7 and opacity 0 and springs to 1 with `spring.pop`, peaking at about 1.04 to 1.08, while the outline fades out over `duration.fast`. Removing brings the outline back with `spring.settle`, with no overshoot.
-   - **Row swipe:** the row follows the finger 1:1, revealing the accent action from the leading edge, until the action is fully shown at its width, about 88 points. That width is the threshold, and the swipe is capped there: beyond it the row resists, moving a quarter as far as the finger and never more than about 20 points further, so it never travels further than the action needs. At the threshold the action's star scales to 1.15 with `spring.pop` to show the release will commit. On release the row springs home with `spring.settle`, whichever side of the threshold it was on.
+   - **Row swipe:** the row follows the finger 1:1, revealing the accent action from the leading edge, until the action is fully shown at its width, about 88 points. That width is the threshold, and the swipe is capped there: beyond it the row resists, moving a quarter as far as the finger and never more than about 20 points further, so it never travels further than the action needs. At the threshold the action's star scales to 1.15 with `spring.pop` to show the release will commit. On release the row springs home with `spring.settle`, whichever side of the threshold it was on. It never passes its resting position, and the action only ever spans the revealed width from the leading edge, so no accent shows on the trailing side.
    - **Watched star in the row:** when a swipe or the menu adds the stock, the small star pops in after the symbol from scale 0 with `spring.pop` as the row settles. Removing fades it out over `duration.fast`.
 4. **Choreography:**
    - The store updates synchronously, so every mounted instance renders the new state at once. Only the place the user acted on animates; the others switch state immediately.
@@ -151,6 +151,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - One toggle haptic per commit, and one threshold haptic per crossing.
    - A swipe released before the threshold changes nothing.
    - After a commit, the revealed action keeps showing the action just taken until the row covers it.
+   - Releasing never shows the action on the trailing side of the row.
    - The row never travels more than about 20 points past the action's width, however far the finger moves.
    - The header star's scale goes above 1.0 once and settles at 1.0; its touch target is at least 44 points on iOS and 48 dp on Android.
    - Vertical scrolling never opens a swipe, and a recycled row never shows another stock's offset.
