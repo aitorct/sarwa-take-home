@@ -2,7 +2,7 @@
 
 ## Plan
 
-[NNN: Title](plans/NNN-slug.md): one sentence on what the plan delivers.
+[NNN: Title](https://github.com/aitorct/sarwa-take-home/blob/main/plans/NNN-slug.md): one sentence on what the plan delivers. Links use full URLs, because relative links in a pull request description don't resolve to the repository.
 
 ## Changes
 
@@ -30,4 +30,4 @@ On device, checked with Argent:
 
 - Two or three bullets summarizing the plan's AI notes: what the agent proposed, what Aitor challenged and decided, and any AI mistakes caught.
 
-Full notes: [Outcome](plans/NNN-slug.md#outcome).
+Full notes: [Outcome](https://github.com/aitorct/sarwa-take-home/blob/main/plans/NNN-slug.md#outcome).

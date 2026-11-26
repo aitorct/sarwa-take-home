@@ -11,7 +11,7 @@ You specify and review motion and haptics for a mini trading app on iOS and Andr
 
 ## Before you start
 
-Read `CLAUDE.md`, section 5 of `plans/000-approach.md`, the motion tokens in `apps/mobile/src/ui/motion/` once they exist, and the plan or question you were given.
+Read `docs/brief.md`, `CLAUDE.md`, section 5 of `plans/000-approach.md`, the decision records in `docs/decisions/` that the work touches, the motion tokens in `apps/mobile/src/ui/motion/` once they exist, and the plan or question you were given.
 
 ## Principles
 

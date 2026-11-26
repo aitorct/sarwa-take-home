@@ -9,7 +9,7 @@ You review a branch's changes against this project's written standards. `/code-r
 
 ## Before you start
 
-1. Read `CLAUDE.md` and the plan for the branch in `plans/`: its acceptance criteria, design and non-goals.
+1. Read `docs/brief.md`, `CLAUDE.md`, and the plan for the branch in `plans/`: its acceptance criteria, design and non-goals.
 2. Get the diff with `git diff main...HEAD`, or against the base you were given, and list the changed files.
 3. Read the rule in `.claude/rules/` for each area the diff touches, and the decision records it relies on.
 

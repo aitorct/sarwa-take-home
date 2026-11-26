@@ -25,14 +25,27 @@ Where an installed skill says otherwise, follow this project:
 
 | Topic | Skills that differ | This project |
 |---|---|---|
-| Builds | `expo-native-ui` suggests Expo Go first | Development builds only, because MMKV and Unistyles need native modules that Expo Go doesn't include |
-| Styles and colors | `expo-native-ui` and `expo-router` suggest inline styles and system colors | Unistyles `StyleSheet.create` with the theme tokens in `ui/theme`; brand colors are set explicitly, on Android too |
+| Builds | `expo-native-ui` suggests Expo Go first, and EAS builds through `@expo/agent-cli` | Local development builds with `expo run:ios` and `expo run:android`, because MMKV and Unistyles need native modules that Expo Go doesn't include |
+| Styles and colors | `expo-native-ui` suggests inline styles, and both it and `expo-router` suggest system colors | Unistyles `StyleSheet.create` with the theme tokens in `ui/theme`; brand colors are set explicitly, on Android too |
 | Long lists | `expo-ui`, `expo-native-ui` and `react-native-best-practices` suggest FlatList or FlashList | Legend List v3, as the [lists record](docs/decisions/0001-lists.md) explains |
 | Haptics | `expo-native-ui` and `expo-animation` use expo-haptics | Pulsar, through the feedback map in `ui/motion`; it fires from worklets directly |
 | Storage | `expo-native-ui` covers AsyncStorage, SQLite and SecureStore | MMKV for client state, as the [client state record](docs/decisions/0003-client-state.md) explains |
 | Profiling and device checks | `react-native-best-practices` uses agent-device | Argent and its profiler skills |
 | Expo UI platform files | `expo-ui` places them in `components/` | `ui/native/` |
-| Running `npx` | `expo-ui` and `react-native-unistyles-v3` pre-approve `npx` commands | Every `npx` command asks first, set in `.claude/settings.json`, because it runs code from the registry |
+| Pre-approved tools | `expo-ui` pre-approves some `node` and `npx` commands, and `react-native-unistyles-v3` pre-approves `npx` commands and file edits | Every `node` and `npx` command asks first, set in `.claude/settings.json`, because either can run arbitrary code. File edits stay reviewable in the diff. |
+
+Each area's record:
+
+| Area | Record |
+|---|---|
+| Lists | [0001](docs/decisions/0001-lists.md) |
+| Live data | [0002](docs/decisions/0002-live-data.md) |
+| Client state and storage | [0003](docs/decisions/0003-client-state.md) |
+| Charts | [0004](docs/decisions/0004-charts.md) |
+| Styling | [0005](docs/decisions/0005-styling.md) |
+| Localization | [0006](docs/decisions/0006-localization.md) |
+| Numbers | [0007](docs/decisions/0007-numbers.md) |
+| Testing | [0008](docs/decisions/0008-testing.md) |
 
 ## Repository layout
 
@@ -51,7 +64,7 @@ docs/                 Brief, decision records, design spec exports, AI workflow 
 ## Architecture rules
 
 - **Native chrome, shared content.** Navigation and controls are native: Expo Router's native tabs and stack, Expo UI controls and `expo-symbols` icons. The live list and the chart are shared React Native and Skia code carrying one brand.
-- **Module boundaries in `apps/mobile/src/`**, enforced with ESLint import restrictions:
+- **Module boundaries in `apps/mobile/src/`**, enforced with ESLint import restrictions from plan 003 on:
   - routes in `app/` import features, and features import `core`, `ui` and `lib`;
   - each feature exposes a public `index.ts`, and other features import only from it;
   - `core` never imports a feature, so app-wide wiring lives in the root layout;
@@ -85,7 +98,7 @@ docs/                 Brief, decision records, design spec exports, AI workflow 
 
 One plan, one pull request, as described in [plan 000, section 10](plans/000-approach.md#10-workflow-one-plan-one-pr). The `write-plan` skill holds the templates, numbering and lifecycle.
 
-1. Draft the plan in plan mode, which writes into `plans/`, then refine and approve it.
+1. Draft the plan in plan mode, which writes into `plans/`, then refine and approve it. Plans that shape the architecture or the product are also reviewed by the `staff-engineer` and `product-manager` subagents.
 2. Create the branch `plan/NNN-slug` and commit the plan first, with any decision records it adds.
 3. Implement in small conventional commits on that branch.
 4. Open the pull request from `.github/pull_request_template.md`.
@@ -94,7 +107,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 
 - typecheck, lint and tests pass;
 - the change is checked with Argent on an iOS simulator and an Android emulator, with screenshots of both in the pull request;
-- `/code-review` and the `code-reviewer` subagent have reviewed the diff, and their findings are fixed or answered;
+- `/code-review` and the `code-reviewer` subagent have reviewed the diff, a person has reviewed it too, and the findings are fixed or answered;
 - a changed lasting decision has a new record;
 - this file and the area's rule reflect what changed;
 - the plan's Outcome and AI notes are filled in.
@@ -121,9 +134,9 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 - Callstack: `react-native-best-practices`;
 - Unistyles: `react-native-unistyles-v3`.
 
-Update them deliberately with `npx skills update`, and review the diff before committing, because a skill is instructions an agent follows.
+To move a skill to a newer version, read the new version first, because a skill is instructions an agent follows. Then reinstall it pinned to the new commit with `npx skills add <owner>/<repo>#<commit> --skill <name> --agent claude-code codex -y`. Those two agents give the shared layout: the files in `.agents/skills/`, linked from `.claude/skills/`.
 
-**Argent** drives simulators, emulators and the app for checking, profiling and QA flows, through its MCP server and its `argent-*` skills. It is a pinned devDependency, so `pnpm install` sets it up, and Argent Lens is enabled for comparing design variants on the simulator.
+**Argent** drives simulators, emulators and the app for checking, profiling and QA flows, through its MCP server and its `argent-*` skills. It is a pinned devDependency, so `pnpm install` sets it up, and Argent Lens is enabled for comparing design variants on the simulator. To upgrade it, change the pinned version, run `pnpm install`, then `node node_modules/@swmansion/argent/dist/cli.js init --local -y` to re-sync its skills and rules. Keep only the Claude Code configuration it writes.
 
 ## Library docs
 
@@ -131,7 +144,7 @@ Update them deliberately with `npx skills update`, and review the diff before co
 
 ## Commands
 
-Each plan adds the commands it introduces.
+Each plan adds the commands it introduces. Prerequisites: nvm, and pnpm 12, installed with `npm install -g pnpm@12.23.0`, because Node 26 doesn't bundle Corepack.
 
 | Command | What it does |
 |---|---|

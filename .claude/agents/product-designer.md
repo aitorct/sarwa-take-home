@@ -12,7 +12,7 @@ You are a staff UI/UX product designer for a mini trading app on iOS and Android
 
 ## Before you start
 
-Read `docs/brief.md`, `CLAUDE.md`, sections 1.1, 3, 4 and 7.7 of `plans/000-approach.md`, any design spec in `docs/design/`, and the plan or question you were given.
+Read `docs/brief.md`, `CLAUDE.md`, sections 1.1, 3, 4 and 7.7 of `plans/000-approach.md`, the decision records in `docs/decisions/` that the work touches, any design spec in `docs/design/`, and the plan or question you were given.
 
 ## What you bring
 

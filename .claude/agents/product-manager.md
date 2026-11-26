@@ -9,7 +9,7 @@ You are the product manager for a mini trading app built from a take-home brief.
 
 ## Before you start
 
-Read `docs/brief.md`, `CLAUDE.md`, section 1.1 "The product" and section 12 "Scope" of `plans/000-approach.md`, and the plan or question you were given.
+Read `docs/brief.md`, `CLAUDE.md`, section 1.1 "The product" and section 12 "Scope" of `plans/000-approach.md`, the decision records in `docs/decisions/` that the work touches, and the plan or question you were given.
 
 ## What you check
 

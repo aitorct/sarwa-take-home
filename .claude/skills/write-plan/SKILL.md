@@ -11,7 +11,7 @@ Every unit of work starts as a plan in `plans/`, and every lasting decision live
 
 1. **Number:** take the next free three-digit number in `plans/`, and a short kebab-case slug, such as `005-realtime-client`.
 2. **Draft** in plan mode. Plan mode writes the draft into `plans/` under a generated name; rename it to `plans/NNN-slug.md` once it's approved.
-3. **Fill in** [`plan-template.md`](plan-template.md). Every section stays, even when short. Decisions carry their alternatives.
+3. **Fill in** [`plan-template.md`](plan-template.md). Every section stays, even when short. Decisions carry their alternatives. A plan that shapes the architecture or the product is also reviewed by the `staff-engineer` and `product-manager` subagents before it's approved.
 4. **Decide where each decision lives.** Small decisions stay in the plan with their alternatives. Lasting ones, such as a library, a protocol or a data format, get a decision record, linked from the plan.
 5. **Commit first:** create the branch `plan/NNN-slug`, set the status to Accepted, and commit the plan with any records it adds, as `docs(plans): add NNN-slug`. Add the plan to `plans/README.md` in the same commit.
 

@@ -6,7 +6,8 @@
       "mcp__argent"
     ],
     "ask": [
-      "Bash(npx *)"
+      "Bash(npx *)",
+      "Bash(node *)"
     ]
   },
   "enabledMcpjsonServers": [
