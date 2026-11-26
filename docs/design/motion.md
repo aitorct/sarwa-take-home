@@ -195,6 +195,9 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** lets the user read the past directly.
 3. **Motion:**
    - **Entry:** the cursor line and dot fade in over `duration.fast`. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing. On 1D, the live dot's pulse pauses.
+   - **The line shows where the reader is:** up to the cursor, the line and its fill stay in the accent; after it, the line dims to about 30% and the fill drops. The split moves with the cursor every frame, and it cross-fades in and out with the cursor.
+   - **The cursor** is a 1-point line in the tertiary tone that fades out toward the baseline, starting just below the time chip. The dot is the accent with a ring in the card's color and a soft halo.
+   - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
    - **Exit:** on lift or cancel, the cursor fades out over `duration.fast`, the price rolls back to the live price with `spring.digit`, and the change line and context label cross-fade back.
 4. **Choreography:**
    - **Scrolling** locks while scrubbing. Plan 007 checks how the current Victory Native release handles the gesture's offsets, which were reported wired to the wrong axis in 41.20.2 ([source](https://cdn.jsdelivr.net/npm/victory-native@41.20.2/src/cartesian/CartesianChart.tsx)).
