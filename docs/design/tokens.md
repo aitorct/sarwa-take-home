@@ -19,8 +19,6 @@ The Markets design tokens, generated from the design system's `tokens.json`. Pla
 | `down` | `#C0262D` | `#FF6B6B` | A fall: change text, sparklines. Reserved for performance, and always paired with a sign and an arrow. |
 | `neutral` | `{text-secondary}` | `{text-secondary}` | An unchanged value, 0.00%, shown without an arrow. |
 | `stale` | `{text-tertiary}` | `{text-tertiary}` | Prices and changes that may be out of date, always with a clock glyph. |
-| `tick-up` | `#12B76A24` | `#3DD68C38` | Peak of the tint behind a price that just rose; it fades to clear. |
-| `tick-down` | `#E5484D1F` | `#FF6B6B38` | Peak of the tint behind a price that just fell; it fades to clear. |
 | `chart-line` | `{accent}` | `{accent}` | The detail chart's line and live dot. |
 | `chart-fill` | `#2E4BFF29` | `#6E86FF3D` | Top stop of the chart's gradient, fading to clear at the base. |
 | `chart-reference` | `{text-tertiary}` | `{text-tertiary}` | The dotted line at the range's start price. |
@@ -121,7 +119,6 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 
 | Token | Value | Use |
 |---|---|---|
-| `radius-tint` | 6px | The tick tint behind a price. |
 | `radius-segment` | 8px | Range selector segments, as drawn in mockups; native controls keep their own shape. |
 | `radius-tile` | 14px | Stat tiles. |
 | `radius-card` | 16px | Grouped cards: the list card and About. |

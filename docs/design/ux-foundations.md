@@ -10,7 +10,7 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 - **Failures stay local.** A state replaces only the part that failed, and data the user already has is never cleared.
 - **App-wide problems use the status capsule.** Full-screen states appear only when there is nothing to show, and the capsule hides while one is on screen, so the app never says the same thing twice.
 - **Connection problems recover on their own.** No connection state has a button: the stream reconnects with backoff, and data that failed to load refetches once the connection is back. Content that can't load while the connection is down shows its skeleton, not a message, because the status capsule already says why. A manual Retry appears only when a request fails while the app is connected, after its automatic retries.
-- **Live but calm.** A tick tints the price. Prices that catch up after a reconnect, a snapshot or a return to the screen update without a tint, so rows never flash together.
+- **Live but calm.** In lists, prices update in place on every tick with no flash, and tabular figures keep the digits from shifting; the sparkline shows the shape of the day. The detail screen's price rolls its digits, the one expressive moment for a single number.
 - **Native chrome, one brand.** Navigation, menus and controls follow each platform. The brand lives in color, numeric typography, the row and the chart.
 
 ## 2. Stocks
@@ -44,7 +44,7 @@ Rows follow the market-cap order of the list response, and the order holds while
 | State | The user sees | The user can |
 |---|---|---|
 | First load | Skeleton rows matching the row layout, filling the screen | Switch tabs |
-| Loaded and live | Rows whose prices tint on each tick | Do everything |
+| Loaded and live | Rows whose prices update in place on each tick | Do everything |
 | Refreshing | The native refresh control, with rows still live | Keep scrolling |
 | Refresh failed, with data on screen | The rows stay, and the capsule briefly shows "Couldn't refresh" | Pull again |
 | Waiting for the connection, no data | Skeleton rows, holding still, and the capsule saying the app is offline or can't reach the market. The list loads on its own once the connection is back. | Switch tabs |
@@ -52,7 +52,7 @@ Rows follow the market-cap order of the list response, and the order holds while
 | Empty response | "No stocks to show" | Pull to refresh |
 | Reconnecting, or the stream down since launch | Rows with their last prices, the capsule, and every price marked stale | Star, and open details from the cache |
 | Offline or server unreachable | The same, with the capsule saying which | The same |
-| Back online | "Live" for a moment, then the stale marks clear and prices catch up without a tint | Do everything |
+| Back online | "Live" for a moment, then the stale marks clear and prices catch up | Do everything |
 
 ### Interactions
 
@@ -86,7 +86,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 
 ### Acceptance criteria
 
-- A cold launch shows skeleton rows on the first frame. Rows replace them, and prices visibly tint within a few seconds.
+- A cold launch shows skeleton rows on the first frame. Rows replace them, and prices visibly change within a few seconds.
 - Rows keep their order through 60 seconds of ticking.
 - A change of 0.00% is neutral and has no arrow. Every other change has a sign and an arrow.
 - Swiping a row past the threshold and releasing adds it to the Watchlist, with one threshold haptic and one toggle haptic, and its watched star appears. Swiping it again removes it.
@@ -277,7 +277,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 - **No red or green:** "Live" isn't green and "Reconnecting…" isn't red, because both colors stay reserved for performance, a red alarm would overstate a problem that fixes itself, and red and green are the pair color-blind users confuse most. The mark carries the state instead: a dot, a glyph or the accent. On the Android snackbar the marks use `on-inverse-secondary` and `inverse-accent`, so they reach 3:1 on its dark surface.
 - **Nothing moves:** rows and headers stay in place, and the list's bottom padding grows by the capsule's height while it shows.
 - **Stale means "this is the last price we received, and it may have moved since."** While the capsule shows a problem, every price is marked stale:
-  - rows switch the price and change to the secondary tone and add a clock glyph at the price's start, so the mark doesn't rely on color, and tints are suppressed;
+  - rows switch the price and change to the secondary tone and add a clock glyph at the price's start, so the mark doesn't rely on color;
   - the detail screen shows "Last updated 2:31 PM", and the live dot turns gray;
   - screen readers add "may be out of date".
   - The marks clear when the snapshot arrives.
@@ -286,7 +286,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 **Acceptance criteria:**
 
 - Stopping the server shows the capsule and the stale marks within about 3 seconds.
-- Restarting it shows "Live", clears the marks and resumes the tints, with no user action.
+- Restarting it shows "Live", clears the marks and resumes live prices, with no user action.
 - Leaving the app in the background for 30 seconds and returning shows no capsule.
 - No connection state shows a button.
 
@@ -295,7 +295,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 1. The splash screen hides on the first frame, without waiting for the network.
 2. Stocks shows skeleton rows. Stars and an empty Watchlist are already known from storage.
 3. The list arrives, and its rows cross-fade in with the list's prices.
-4. The stream's snapshot updates prices without a tint, and ticks tint from then on.
+4. The stream's snapshot updates prices, and ticks keep them live from then on.
 
 - **The server is unreachable:** the skeleton rows stay, holding still, the capsule explains why after its grace period, and the list loads on its own once the server answers.
 - **The stream fails but the list loads:** rows show, and the capsule follows after the grace period.
@@ -316,7 +316,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 |---|---|---|---|
 | Stock row | Monogram (36), symbol with the watched star over the name, the 1D sparkline, then the price over the change. Variants: live, stale, swiping, skeleton, largest text. | At least 64 points tall on iOS and 72 dp on Android, growing with text | React Native in Legend List, with a Gesture Handler swipe |
 | Change label | Colored text with a sign and an arrow. Up, down, neutral ("0.00%" in the secondary tone, no arrow), stale (secondary tone, keeping its sign and arrow). Tabular figures, at least 4.5:1 on the row. | A minimum width measured per locale, aligned to the end | React Native with Unistyles variants |
-| Sparkline | The last 24 hours as a smooth 1.6-point line, with the same monotone curve as the chart, in the tone of the day's change, with no fill or axes. It takes a new point at most every few seconds rather than on every tick, so the list stays calm. | About 46 × 24 points. On rows at least 380 points wide, 24 points separate it from the price column, so a tinted price never crowds it. On narrower rows it moves to 12 points from the price and keeps at least 20 points after the name, which truncates first. | Skia, one small path per visible row |
+| Sparkline | The last 24 hours as a smooth 1.6-point line, with the same monotone curve as the chart, in the tone of the day's change, with no fill or axes. It takes a new point at most every few seconds rather than on every tick, so the list stays calm. | About 46 × 24 points. On rows at least 380 points wide, 24 points separate it from the price column, so the price never feels crowded. On narrower rows it moves to 12 points from the price and keeps at least 20 points after the name, which truncates first. | Skia, one small path per visible row |
 | Swipe action | Revealed from the leading edge: the accent fills the whole row out to the card's edge, and the card's corner radius clips it. The icon sits above its label, centered in the revealed area. The swipe is capped at the action's width, about 88 points, with resistance beyond it; the icon pops when the action is fully shown: a star with "Watch", or a slashed star with "Unwatch" and, in the Watchlist, "Remove". Rows are full-bleed inside their card, and separators are inset and move with the row, so no line crosses the action. | The full row height | Gesture Handler and Reanimated |
 | Watched star | A small filled star in the accent after the symbol; absent when the stock isn't watched | 14 points, scaling with the text; not a touch target | `expo-symbols` |
 | Header star | Off: an outline. On: filled in the accent. The shape carries the state, not only the color. | A 44-point or 48 dp target | React Native with `expo-symbols` and Reanimated, hosted through `Stack.Toolbar.View` |
@@ -327,7 +327,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Stale mark | Price and change in the secondary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
 | Skeletons | The same shapes as the final layout, with one shared shimmer per screen while something is loading. They hold still while the connection is down, since nothing is loading, and under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
 | Empty and error states | A symbol, a title, a body and at most one action. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
-| Long-press preview | Monogram, name, live price with tint, 1D change and a non-interactive 1D chart | About 320 × 220 points | React Native inside `Link.Preview` |
+| Long-press preview | Monogram, name, live price, 1D change and a non-interactive 1D chart | About 320 × 220 points | React Native inside `Link.Preview` |
 
 ## 7. Content direction
 

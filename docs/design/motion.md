@@ -9,7 +9,7 @@ The screens and states these moments belong to are defined in [`ux-foundations.m
 - **Purpose:** motion only explains change: what moved, what is live, where something went.
 - **Speed:** animations run on the UI thread through Reanimated and Skia. Anything a finger drives uses a spring, so a new input interrupts it smoothly.
 - **Platform feel:** iOS springs use the same two settings as SwiftUI, a duration and a damping ratio. Android springs use Material 3's stiffness and damping values. Screen transitions and Expo UI controls keep their own native motion.
-- **Calm list, expressive detail:** rows only change color, and the detail screen carries the movement.
+- **Calm list, expressive detail:** rows update in place without animation, and the detail screen carries the movement.
 - **Reduced motion:** every moment has a fallback, described in [section 5](#5-reduced-motion-and-haptics-settings).
 
 ## 2. Motion tokens
@@ -27,7 +27,6 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | `duration.press` | 100 ms | The star shrinking on press-in |
 | `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; the scrub cursor fading in and out; capsule content swaps |
 | `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, reduced-motion cross-fades |
-| `duration.tintIn` / `duration.tintOut` | 80 / 600 ms | A price tint rising, then fading |
 | `duration.morph` | 350 ms | The range morph |
 | `duration.capsuleExit` | 200 ms | The capsule leaving |
 | `duration.pulseLive` / `duration.pulseReconnect` | 1600 / 1200 ms | One loop of the live dot's halo and of the reconnecting dot |
@@ -37,14 +36,13 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | `delay.liveConfirm` | 1500 ms | How long "Live" shows |
 | `delay.refreshNotice` | 3000 ms | How long "Couldn't refresh" shows |
 | `delay.capsuleMinDwell` | 1000 ms | The shortest time a connection state stays in the capsule |
-| `interval.tintMin` | 400 ms | The shortest time between two tints on one row, which keeps a row under three flashes a second |
 | `interval.hapticMin` | 80 ms | The shortest time between two scrub haptics |
 
 ### Curves
 
 | Token | iOS | Android | Use |
 |---|---|---|---|
-| `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering, the tint fading, cross-fades |
+| `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering, cross-fades |
 | `easing.move` | `Easing.bezier(0.77, 0, 0.175, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph and the dim |
 | `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer and the halo |
 
@@ -92,28 +90,21 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
 
 Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-motion fallback and acceptance criteria.
 
-### 4.1 Price tint in a row
+### 4.1 Price updates in a row
 
-1. **Trigger:** a live `quotes` frame changes the asset's displayed price string while the row is visible and its screen is focused.
-2. **Purpose:** shows that the row is live and which way the price moved, without moving anything.
-3. **Motion:** two layers sit behind the price, one for up and one for down, each absolutely positioned with no children. Only their opacity animates: it rises to the theme's peak over `duration.tintIn` and falls to 0 over `duration.tintOut`, both with `easing.out`. The colors come from theme tokens, so a theme change during a fade picks up the new color.
+1. **Trigger:** a live `quotes` frame changes the asset's displayed price string.
+2. **Purpose:** keeps the list current while staying calm, with about one tick per second per stock.
+3. **Motion:** none. The price and the change update in place, in the same frame. Tabular figures keep the digits from shifting.
 4. **Choreography:**
-   - The price text updates in the same frame the tint starts, and the change label updates without animation.
-   - **The sparkline** takes a new point at most every few seconds, without animation, so the list stays calm while prices tick.
-   - **Throttle:** within `interval.tintMin`, a tick in the same direction doesn't restart the tint, and the fade carries on.
-   - **A tick during a fade,** after the interval, raises the tint again from its current opacity, never from zero, so nothing flickers.
-   - **A change of direction mid-fade** switches the color over `duration.fast` while the opacity keeps falling. There's no new peak, so the color stays truthful without an extra flash.
-   - **A recycled row or a new asset** resets both layers to 0 with no animation, and its first price shows without a tint.
-   - **Catch-up:** prices that arrive by snapshot, after a reconnect, on returning to a screen or as a row scrolls into view update without a tint.
-   - **Stale:** no tints. The price and change switch to the secondary tone with a clock glyph.
+   - **The sparkline** takes a new point at most every few seconds, without animation.
+   - **Stale:** the price and change switch to the secondary tone with a clock glyph.
 5. **Haptic:** none.
-6. **Reduced motion:** the tint stays, because it changes color rather than moving anything, with the same timing and `ReduceMotion.Never`.
+6. **Reduced motion:** the same, since nothing moves.
 7. **Acceptance criteria:**
-   - A pure `tintDecision(prev, next, context)` function returns no tint for a snapshot, catch-up, stale data, a recycled row or an unchanged string. It returns "carry on" within the interval, and "re-peak" or "switch color" otherwise. Jest tests cover each case.
-   - The list's profile shows no extra React render per tint.
-   - A recycled row never shows another asset's tint.
+   - A tick re-renders only the rows whose asset changed, with no animation.
+   - A recycled row shows its own asset's price on its first frame.
 
-**Considered:** `interpolateColor` between green and red. Set aside because the colors in between read as neither.
+**Considered:** a green or red tint behind the price on each tick. At about one tick per second per stock, a screen of rows would flash several times a second, against the calm list. Limiting it to one flash per row every few seconds would make it inconsistent: a tick would sometimes flash and sometimes not. So rows don't flash, and liveness shows through the changing numbers and the sparkline.
 
 ### 4.2 Rolling digits in the detail header
 
@@ -278,7 +269,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ### 4.10 Long-press
 
-- **iOS:** the system context menu provides the motion and the haptic. The compact preview's price follows the tint rules in 4.1, and its 1D chart is static.
+- **iOS:** the system context menu provides the motion and the haptic. The compact preview's price updates in place, as in 4.1, and its 1D chart is static.
 - **Android:** `menuOpen` fires when the menu opens, with the native ripple.
 - **Reduced motion:** the system handles it on both platforms.
 
@@ -309,7 +300,6 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 
 - [ ] The swipe: the action's width as its threshold, how the resistance past it feels, its activation distance against vertical scrolling, and the threshold haptic.
 - [ ] The overshoot of `spring.pop` on each platform, and whether the springs feel native next to the system controls.
-- [ ] The tint's peak opacity in both themes, the length of `duration.tintOut`, and the 400 ms throttle at full tick rate and in chaos mode.
 - [ ] Rolling digits during fast ticks, at the largest text sizes, and in es-ES.
 - [ ] Whether `duration.morph` feels instant, rapid range switching, and the 300 ms dim with 800 ms of latency.
 - [ ] `delay.scrubHold` against scrolling, how closely the cursor follows the finger, and the haptic timing at the high and low.
@@ -330,7 +320,6 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 Static screens can't show motion, so the Design System artifact's motion page combines live demos and timing diagrams.
 
 - **Live demos in HTML, CSS and JavaScript,** each with a reduced-motion switch that also follows `prefers-reduced-motion`:
-  - the row tint, with buttons for a live tick, a fast tick, a change of direction and a snapshot;
   - rolling digits, with an en-US and es-ES switch and a digit count change;
   - the header star's pop, and a row swipe with its threshold;
   - the range morph, on paths with equal point counts;
@@ -338,7 +327,6 @@ Static screens can't show motion, so the Design System artifact's motion page co
   - the skeleton shimmer and its cross-fade;
   - the capsule stepping through its states.
 - **Timing diagrams** show what a demo can't show accurately:
-  - the tint envelope, with the throttle and a change of direction mid-fade;
   - the scrub's entry, crossings and exit, with haptic markers;
   - the loading dim's timeline;
   - the capsule's state machine and dwell times.
