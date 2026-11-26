@@ -1,0 +1,9 @@
+allowBuilds:
+  '@fails-components/webtransport-transport-http3-quiche': true
+  node-pty: false
+  tree-sitter: false
+  tree-sitter-javascript: false
+  tree-sitter-typescript: false
+permissions:
+  '@swmansion/argent':
+    skills: false
