@@ -8,8 +8,8 @@ The Markets design tokens, generated from the design system's `tokens.json`. Pla
 |---|---|---|---|
 | `bg` | `#F3F4F6` | `#0B0D11` | Screen background, behind grouped cards. |
 | `surface` | `#FFFFFF` | `#16191F` | Grouped cards: the list card, stat tiles, About. |
-| `surface-elevated` | `#FFFFFF` | `#1F232B` | Raised surfaces: the selected range segment, menus, the long-press preview. |
-| `separator` | `#E3E5E9` | `#272B33` | Hairlines between rows, and the range selector's track. |
+| `surface-elevated` | `#FFFFFF` | `#1F232B` | Raised surfaces: the iOS range selector's thumb, menus, the long-press preview and bordered buttons. |
+| `separator` | `#E3E5E9` | `#272B33` | Hairlines between rows, the iOS range selector's track and the Android range buttons. |
 | `text-primary` | `#0E1116` | `#F3F4F6` | Prices, symbols, titles and values. At least 15:1 on bg and surface in both themes. |
 | `text-secondary` | `#4A515C` | `#A3A9B4` | Names, captions, labels and the period. At least 4.5:1 on every surface in both themes. |
 | `text-tertiary` | `#656B78` | `#8E95A1` | Hints, the chart's reference line and stale values. At least 4.5:1 on every surface in both themes. |
@@ -78,6 +78,8 @@ Every ratio below is computed with the WCAG 2 formula from the values above. Tex
 | `monogram-ink` | `monogram-6` | 14.91 | 11.18 | 4.5:1 |
 | `monogram-ink` | `monogram-7` | 14.85 | 10.33 | 4.5:1 |
 | `monogram-ink` | `monogram-8` | 14.51 | 11.76 | 4.5:1 |
+| `text-secondary` | `separator` | 6.35 | 6.01 | 4.5:1 |
+| `text-primary` | `separator` | 14.99 | 12.90 | 4.5:1 |
 
 ## Type
 
@@ -87,14 +89,16 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 |---|---|---|---|
 | `large-title` | 34px / 41px | 700 | iOS large title (Large Title); Android uses the top app bar's Title Large at 22. |
 | `nav-title` | 17px / 22px | 600 | Inline navigation title (Headline). |
+| `section-title` | 20px / 25px | 600 | Section titles on the detail screen, such as About, above their card (Title 3). |
 | `empty-title` | 20px / 25px | 700 | Empty and error state titles (Title 3). |
+| `context-label` | 15px / 20px | 400 | The detail screen's context label after the change: the period, the scrubbed time or "Last updated". |
 | `body` | 15px / 22px | 400 | About and other running text (Subheadline). |
 | `row-symbol` | 15px / 20px | 600 | The symbol in a row. |
 | `button` | 15px / 20px | 600 | Button labels. |
-| `segment` | 13px / 18px | 600 | Range selector labels; native controls keep their own type. |
+| `segment` | 13px / 18px | 600 | iOS range selector labels; native controls keep their own type. Android's buttons use 14/20 medium. |
 | `capsule` | 13px / 18px | 500 | Status capsule and snackbar text. |
 | `row-name` | 12px / 16px | 400 | The company name in a row (Caption 1). |
-| `caption` | 12px / 16px | 400 | List caption, footnote, tile labels and the context label (Caption 1). |
+| `caption` | 12px / 16px | 400 | List caption, footnote and tile labels (Caption 1). |
 | `price-display` | 40px / 44px | 600, tracking -1px | The detail price, with rolling digits. Always with tabular figures. |
 | `tile-value` | 17px / 22px | 600 | Stat tile values. Tabular figures. |
 | `change-detail` | 15px / 20px | 500 | The change on the detail screen. Tabular figures. |
@@ -119,7 +123,8 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 
 | Token | Value | Use |
 |---|---|---|
-| `radius-segment` | 8px | Range selector segments, as drawn in mockups; native controls keep their own shape. |
+| `radius-segment` | 999px | The range selector: the iOS track and thumb, the Android group's outer ends and its selected button. Native controls keep their own shape. |
+| `radius-group-inner` | 8px | Inner corners of the Android range buttons that aren't selected. |
 | `radius-tile` | 14px | Stat tiles. |
 | `radius-card` | 16px | Grouped cards: the list card and About. |
 | `radius-preview` | 22px | The long-press preview. |

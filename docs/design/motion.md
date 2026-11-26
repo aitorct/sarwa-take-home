@@ -97,7 +97,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 3. **Motion:** none. The price and the change update in place, in the same frame. Tabular figures keep the digits from shifting.
 4. **Choreography:**
    - **The sparkline** takes a new point at most every few seconds, without animation.
-   - **Stale:** the price and change switch to the secondary tone with a clock glyph.
+   - **Stale:** the price and change switch to the tertiary tone with a clock glyph.
 5. **Haptic:** none.
 6. **Reduced motion:** the same, since nothing moves.
 7. **Acceptance criteria:**
@@ -132,7 +132,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ### 4.3 Watching: the header star, the row swipe and the watched star
 
-1. **Trigger:** the user taps the detail header's star, picks the long-press menu action, or swipes a row from its leading edge past the threshold.
+1. **Trigger:** the user taps the detail header's star, picks the long-press menu action, or swipes a row toward the trailing edge past the threshold.
 2. **Purpose:** confirms the stock was added or removed, at the place the user acted.
 3. **Motion:**
    - **Header star:** on press-in it scales to 0.9 over `duration.press`. When the toggle commits to watched, the filled glyph starts at scale 0.7 and opacity 0 and springs to 1 with `spring.pop`, peaking at about 1.04 to 1.08, while the outline fades out over `duration.fast`. Removing is quieter but still visible: the filled glyph shrinks to about 0.6 and fades out over about 220 ms while the outline settles in from 0.85 with `spring.settle`, with no overshoot.

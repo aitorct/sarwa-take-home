@@ -24,7 +24,7 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 | System bar | Status bar over the content | Transparent status bar, with the app bar drawn behind it (edge-to-edge) |
 | Header | Large title "Stocks" on a transparent bar with the scroll-edge effect, collapsing to inline on scroll. No bar items. | Top app bar with the title "Stocks" at the start, changing color on scroll. No actions. |
 | Caption | "Simulated market · 24-hour change" in the secondary tone, as the list's first header, scrolling away with it | Same |
-| List | Rows in a grouped card with 16 pt margins, a highlight on press, and a swipe from the leading edge | Rows in a grouped card with 16 dp margins, a bounded ripple, and a swipe from the leading edge |
+| List | Rows in a grouped card with 16 pt margins, a highlight on press, and a swipe toward the trailing edge | Rows in a grouped card with 16 dp margins, a bounded ripple, and a swipe toward the trailing edge |
 | Status capsule | Floats 8 pt above the tab bar while needed | Floats 8 dp above the navigation bar while needed |
 | Tabs | Liquid Glass tab bar with Stocks and Watchlist, content scrolling beneath. It's sized to its two tabs, each a standard width, and floats centered above the home indicator rather than spanning the screen; the selected tab sits on its own highlight. Minimize-on-scroll is off. | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
 
@@ -57,7 +57,7 @@ Rows follow the market-cap order of the list response, and the order holds while
 ### Interactions
 
 - **Tap a row:** the detail screen pushes natively. Press-in prefetches the detail and the 1D history. While offline, the prefetch fails silently.
-- **Swipe from the leading edge:** reveals "Watch" or "Unwatch" in the accent. The swipe is capped at the action's width, about 88 points: past it the row resists and can't be pulled further than the action needs. Releasing with the action fully shown toggles the watchlist, with a haptic as the action becomes fully shown and the toggle haptic on release; releasing earlier springs the row back. Vertical scrolling wins over small horizontal movements, so the list never swipes by accident. In right-to-left layouts the swipe starts from the right.
+- **Swipe toward the trailing edge:** reveals "Watch" or "Unwatch" in the accent, at the row's leading edge. The swipe is capped at the action's width, about 88 points: past it the row resists and can't be pulled further than the action needs. Releasing with the action fully shown toggles the watchlist, with a haptic as the action becomes fully shown and the toggle haptic on release; releasing earlier springs the row back. Vertical scrolling wins over small horizontal movements, so the list never swipes by accident. In right-to-left layouts the swipe runs the other way. On Android, a drag that starts in the system's back-gesture area at the screen edge belongs to the back gesture, so the row ignores it; the card's 16 dp margin keeps most of each row clear of that area.
 - **Long-press:** opens the menu described in [section 5.2](#52-long-press-menu).
 - **Pull to refresh:** refetches the list, and if the stream is down, reconnects at once instead of waiting for the next backoff attempt.
 
@@ -105,10 +105,10 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 | Identity line | "Apple Inc. · Technology", small, with the name in the primary tone | Same |
 | Price | Display-size number, about 40 points, with rolling digits | Same |
 | Change line | "▲ +$2.31 (+1.24%)" in its tone, then the context label | Same |
-| Chart | Chart-first: edge-to-edge and tall, about a third of the screen, with high and low labels, a dotted reference line at the range's start price, and a live dot on 1D | Same |
+| Chart | Chart-first: edge-to-edge and tall, about a third of the screen, with high and low labels at their points, a dotted reference line at the range's start price, and a live dot on 1D | Same |
 | Range selector | Native segmented control, full width | Single-select connected button group, or `SegmentedButton` |
 | Stat tiles | A 2 × 2 grid: 24-hour low, 24-hour high, market cap, 24-hour volume | Same |
-| About, footnote | The full description, then "Simulated market data · Prices in USD" | Same |
+| About, footnote | An "About" section title over the full description in a card, then "Simulated market data · Prices in USD" | Same |
 
 The screen leads with the number and its chart: the identity stays in one small line and the header title, so the chart gets the room. The star in the header is a native header item, rendered through `Stack.Toolbar.View` so it can host the animated star. The range selector sits below the chart, within thumb reach, so the scrubbing hand never covers the readout.
 
@@ -216,7 +216,7 @@ The same chrome, caption and rows as Stocks, with the most recently starred stoc
 
 ### Interactions
 
-- **Swipe from the leading edge:** reveals "Remove". Releasing past the threshold removes the stock, and the row leaves at once, with the toggle haptic. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
+- **Swipe toward the trailing edge:** reveals "Remove". Releasing past the threshold removes the stock, and the row leaves at once, with the toggle haptic. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
 - **Star elsewhere:** the stock appears at the top.
 - **Tap, press-in, long-press:** the same as Stocks.
 - **Pull to refresh:** the same as Stocks, and not offered while the list is empty.
@@ -250,7 +250,7 @@ Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a
 |---|---|---|
 | Component | Native context menu through `Link.Menu`, with a `Link.Preview` | Expo UI `DropdownMenu`, one per screen, anchored to the measured position of the long-pressed row |
 | Trigger | Long-press, with the system's own feedback | Long-press, with the `menuOpen` haptic |
-| Preview | About 320 × 220 points: monogram, name, live price, 1D change and a static 1D chart | None |
+| Preview | About 370 × 210 points: monogram, name, live price, 1D change and a static 1D chart | None |
 | Items | "Add to Watchlist" or "Remove from Watchlist". Tapping the preview opens the stock. | "Add to Watchlist" or "Remove from Watchlist", then "Open" |
 | Offline | The preview shows cached data marked stale, or only its header when no 1D history is cached | The menu works as usual |
 
@@ -277,8 +277,8 @@ The status capsule is rendered once at app level and floats above the tab bar on
 - **No red or green:** "Live" isn't green and "Reconnecting…" isn't red, because both colors stay reserved for performance, a red alarm would overstate a problem that fixes itself, and red and green are the pair color-blind users confuse most. The mark carries the state instead: a dot, a glyph or the accent. On the Android snackbar the marks use `on-inverse-secondary` and `inverse-accent`, so they reach 3:1 on its dark surface.
 - **Nothing moves:** rows and headers stay in place, and the list's bottom padding grows by the capsule's height while it shows.
 - **Stale means "this is the last price we received, and it may have moved since."** While the capsule shows a problem, every price is marked stale:
-  - rows switch the price and change to the secondary tone and add a clock glyph at the price's start, so the mark doesn't rely on color;
-  - the detail screen shows "Last updated 2:31 PM", and the live dot turns gray;
+  - rows switch the price, change and sparkline to the tertiary tone and add a clock glyph at the price's start, so the mark doesn't rely on color;
+  - the detail screen switches the price and change to the tertiary tone and shows "Last updated 2:31 PM", and the chart's line and live dot turn gray;
   - screen readers add "may be out of date".
   - The marks clear when the snapshot arrives.
 - **Announcements:** the capsule announces once when the app goes offline or can't reach the market ("You're offline. Prices may be out of date."), and once on recovery ("Prices are live again"). "Reconnecting…" is never announced.
@@ -315,19 +315,19 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Component | Anatomy and variants | Sizes and targets | Built with |
 |---|---|---|---|
 | Stock row | Monogram (36), symbol with the watched star over the name, the 1D sparkline, then the price over the change. Variants: live, stale, swiping, skeleton, largest text. | At least 64 points tall on iOS and 72 dp on Android, growing with text | React Native in Legend List, with a Gesture Handler swipe |
-| Change label | Colored text with a sign and an arrow. Up, down, neutral ("0.00%" in the secondary tone, no arrow), stale (secondary tone, keeping its sign and arrow). Tabular figures, at least 4.5:1 on the row. | A minimum width measured per locale, aligned to the end | React Native with Unistyles variants |
+| Change label | Colored text with a sign and an arrow. Up, down, neutral ("0.00%" in the secondary tone, no arrow), stale (tertiary tone, keeping its sign and arrow). Tabular figures, at least 4.5:1 on the row. | A minimum width measured per locale, aligned to the end | React Native with Unistyles variants |
 | Sparkline | The last 24 hours as a smooth 1.6-point line, with the same monotone curve as the chart, in the tone of the day's change, with no fill or axes. It takes a new point at most every few seconds rather than on every tick, so the list stays calm. | About 46 × 24 points. On rows at least 380 points wide, 24 points separate it from the price column, so the price never feels crowded. On narrower rows it moves to 12 points from the price, and the price column takes only the width its prices need, so the sparkline sits against the price and the name gets the freed space; the name keeps at least 20 points before the sparkline and truncates first. | Skia, one small path per visible row |
 | Swipe action | Revealed from the leading edge: the accent fills the whole row out to the card's edge, and the card's corner radius clips it. The icon sits above its label, centered in the revealed area. The swipe is capped at the action's width, about 88 points, with resistance beyond it; the icon pops when the action is fully shown: a star with "Watch", or a slashed star with "Unwatch" and, in the Watchlist, "Remove". Rows are full-bleed inside their card, and separators are inset and move with the row, so no line crosses the action. | The full row height | Gesture Handler and Reanimated |
 | Watched star | A small filled star in the accent after the symbol; absent when the stock isn't watched | 14 points, scaling with the text; not a touch target | `expo-symbols` |
 | Header star | Off: an outline. On: filled in the accent. The shape carries the state, not only the color. Both share the same outer edge, so the star doesn't change size when it fills: SF Symbols' `star` and `star.fill` are drawn to match, and any custom star gives its filled version the same stroke as the outline. | A 44-point or 48 dp target | React Native with `expo-symbols` and Reanimated, hosted through `Stack.Toolbar.View` |
 | Stat tile | A label above a value, on a grouped-card surface | Two per row, one per row at the largest text sizes | React Native |
-| Range selector | Six text segments, never disabled | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose connected button group or `SegmentedButton` |
-| Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels, live dot. While scrubbing: the line dims after the cursor, a soft fading cursor with a haloed dot, and a time chip centered on it and clamped to the chart's edges. Variants: loading, dimmed, skeleton, inline error while connected, stale, scrubbing. | About 240 points tall, full-bleed. The line and fill reach the screen edge; with a live dot, the line ends at the dot, inset by its radius. | Victory Native and Skia |
-| Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | At least 48 tall | React Native, with `expo-glass-effect` on iOS |
-| Stale mark | Price and change in the secondary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
+| Range selector | Six text segments, never disabled. iOS: a capsule track with a capsule thumb. Android: separate connected buttons, round at the group's ends, the selected one filled with the accent and fully round. | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose connected button group or `SegmentedButton` |
+| Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels set above the high and below the low and kept 16 points inside the edges, live dot. While scrubbing: the line dims after the cursor, a soft fading cursor with a haloed dot, and a time chip centered on it and clamped to the chart's edges. Variants: loading, dimmed, skeleton, inline error while connected (the still skeleton line with a glyph, the message and a bordered Retry), stale, scrubbing. | About 240 points tall, full-bleed. The line and fill reach the screen edge; with a live dot, the line ends at the dot, inset by its radius. | Victory Native and Skia |
+| Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | About 40 points tall on iOS; at least 48 dp on Android | React Native, with `expo-glass-effect` on iOS |
+| Stale mark | Price, change and sparkline in the tertiary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
 | Skeletons | The same shapes as the final layout, with one shared shimmer per screen while something is loading. They hold still while the connection is down, since nothing is loading, and under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
 | Empty and error states | A symbol, a title, a body and at most one action, centered, with a fixed rhythm: 16 points from the symbol to the title, 8 to the body and 24 to the action. Titles and bodies wrap in balanced lines. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
-| Long-press preview | Monogram, name, live price, 1D change and a non-interactive 1D chart | About 320 × 220 points | React Native inside `Link.Preview` |
+| Long-press preview | Monogram, name, live price, 1D change and a non-interactive 1D chart | About 370 × 210 points | React Native inside `Link.Preview` |
 
 ### Icons
 
@@ -337,9 +337,11 @@ SF Symbols on iOS and Material Symbols on Android, through `expo-symbols`.
 |---|---|---|
 | Stocks tab | `chart.line.uptrend.xyaxis` | `show_chart` |
 | Watchlist tab, watched star | `star`, `star.fill` | `star` |
-| Unwatch and remove actions | `star.slash` | `star` (outlined) |
+| Unwatch and remove actions | `star.slash` | `star`, filled |
 | Stale price | `clock` | `schedule` |
 | Offline, can't reach the market | `wifi.slash` | `wifi_off` |
+| Couldn't load a range | `exclamationmark.circle` | `error` |
+| Open, in the Android menu | None | `north_east`, mirrored in right-to-left layouts |
 
 Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
 
@@ -352,7 +354,8 @@ These are directions, not final strings; each feature's catalog holds the final 
 | List caption | "Simulated market · 24-hour change", above both lists |
 | Detail footnote | "Simulated market data · Prices in USD" |
 | Empty Watchlist | "Nothing on your watchlist yet" / "Swipe a stock or tap its star to add it here." / "Browse Stocks" |
-| Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist |
+| Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist; in Spanish "Añadir" / "Quitar", up to two lines within the 88-point action |
+| Chart labels | "H $188.02" / "L $184.90"; in Spanish "Máx. 188,02 US$" / "Mín. 184,90 US$", kept 16 points inside the chart's edges |
 | Capsule | "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh" |
 | Error while connected | "Couldn't load the market" / "Something went wrong on our side." / "Try again" |
 | Range error | "Couldn't load this period" / "Retry" |
@@ -364,6 +367,6 @@ All of them are short, so they leave room for Spanish, which often runs longer. 
 ## Sources
 
 - **Apple Human Interface Guidelines:** [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls), [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
-- **Android and Material 3:** [Segmented button](https://developer.android.com/develop/ui/compose/components/segmented-button), [Button groups](https://developer.android.com/develop/ui/compose/components/button-group), [App bars](https://developer.android.com/develop/ui/compose/components/app-bars), [Snackbar](https://developer.android.com/develop/ui/compose/components/snackbar), [Pull to refresh](https://developer.android.com/develop/ui/compose/components/pull-to-refresh), [Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge), [Non-linear font scaling](https://developer.android.com/about/versions/14/features#non-linear-font-scaling)
+- **Android and Material 3:** [Segmented button](https://developer.android.com/develop/ui/compose/components/segmented-button), [Button groups](https://developer.android.com/develop/ui/compose/components/button-group), [App bars](https://developer.android.com/develop/ui/compose/components/app-bars), [Snackbar](https://developer.android.com/develop/ui/compose/components/snackbar), [Pull to refresh](https://developer.android.com/develop/ui/compose/components/pull-to-refresh), [Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge), [Gesture navigation](https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav), [Non-linear font scaling](https://developer.android.com/about/versions/14/features#non-linear-font-scaling)
 - **Expo SDK 58:** [Stack and toolbar](https://docs.expo.dev/versions/v58.0.0/sdk/router/stack.md), [Native tabs](https://docs.expo.dev/versions/v58.0.0/sdk/router/native-tabs.md), [Link preview](https://docs.expo.dev/router/reference/link-preview/), [SwiftUI Picker](https://docs.expo.dev/versions/v58.0.0/sdk/ui/swift-ui/picker/), [Compose SegmentedButton](https://docs.expo.dev/versions/v58.0.0/sdk/ui/jetpack-compose/segmentedbutton/), [Compose DropdownMenu](https://docs.expo.dev/versions/v58.0.0/sdk/ui/jetpack-compose/dropdownmenu/), [Glass effect](https://docs.expo.dev/versions/v58.0.0/sdk/glass-effect/)
 - **Legend List v3:** [llms-full.txt](https://www.legendapp.com/open-source/list/v3/llms-full.txt)
