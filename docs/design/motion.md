@@ -191,7 +191,8 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Data before 300 ms:** no dim; the line morphs directly.
    - **Data after the dim:** the line morphs and returns to full opacity over the same `duration.morph`, as one movement.
    - **The header's change line** dims too.
-   - **An error, or waiting for the connection:** the line stays dimmed and the chart shows its message. Once the connection is back, the range loads and morphs in on its own.
+   - **Waiting for the connection:** the dimmed line cross-fades to the chart's skeleton over `duration.standard`, so no other range's line stands in for this one. Once the connection is back, the range fades in on its own.
+   - **An error while connected:** the line stays dimmed and the chart shows its message with Retry.
    - **Scrubbing** is disabled while the line is dimmed.
 5. **Haptic:** none.
 6. **Reduced motion:** the dim stays, because it's an opacity change, and the return to full opacity is a cross-fade.
@@ -238,7 +239,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** data isn't on hand when a screen first renders.
 2. **Purpose:** avoids layout jumps while loading.
 3. **Motion:** one shared clock per screen sweeps a gradient band from start to end over `duration.shimmer`, linear, flipping direction in right-to-left layouts. Content and skeleton cross-fade over `duration.standard`.
-4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. Cached data shows with no skeleton.
+4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again.
 5. **Haptic:** none.
 6. **Reduced motion:** static blocks. The cross-fade stays, with `ReduceMotion.Never`.
 7. **Acceptance criteria:** a run with the server delayed shows no layout jump, and the cross-fade starts in the frame the data arrives.

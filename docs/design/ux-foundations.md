@@ -9,7 +9,7 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 - **One number, one source.** A price comes from `QuoteStore`, a change from one formula over its reference price, and a star from the watchlist store. When a stock shows in two places, both show the same values in the same frame.
 - **Failures stay local.** A state replaces only the part that failed, and data the user already has is never cleared.
 - **App-wide problems use the status capsule.** Full-screen states appear only when there is nothing to show, and the capsule hides while one is on screen, so the app never says the same thing twice.
-- **Connection problems recover on their own.** No connection state has a button: the stream reconnects with backoff, and data that failed to load refetches once the connection is back. A manual Retry appears only when a request fails while the app is connected, after its automatic retries.
+- **Connection problems recover on their own.** No connection state has a button: the stream reconnects with backoff, and data that failed to load refetches once the connection is back. Content that can't load while the connection is down shows its skeleton, not a message, because the status capsule already says why. A manual Retry appears only when a request fails while the app is connected, after its automatic retries.
 - **Live but calm.** A tick tints the price. Prices that catch up after a reconnect, a snapshot or a return to the screen update without a tint, so rows never flash together.
 - **Native chrome, one brand.** Navigation, menus and controls follow each platform. The brand lives in color, numeric typography, the row and the chart.
 
@@ -47,7 +47,7 @@ Rows follow the market-cap order of the list response, and the order holds while
 | Loaded and live | Rows whose prices tint on each tick | Do everything |
 | Refreshing | The native refresh control, with rows still live | Keep scrolling |
 | Refresh failed, with data on screen | The rows stay, and the capsule briefly shows "Couldn't refresh" | Pull again |
-| Waiting for the connection, no data | A full-screen state saying prices load as soon as the connection is back, with no button. The list loads on its own. | Switch tabs |
+| Waiting for the connection, no data | Skeleton rows, holding still, and the capsule saying the app is offline or can't reach the market. The list loads on its own once the connection is back. | Switch tabs |
 | Error while connected, no data | A full-screen error with Try again, after automatic retries | Try again, or pull to refresh |
 | Empty response | "No stocks to show" | Pull to refresh |
 | Reconnecting, or the stream down since launch | Rows with their last prices, the capsule, and every price marked stale | Star, and open details from the cache |
@@ -91,7 +91,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 - A change of 0.00% is neutral and has no arrow. Every other change has a sign and an arrow.
 - Swiping a row past the threshold and releasing adds it to the Watchlist, with one threshold haptic and one toggle haptic, and its watched star appears. Swiping it again removes it.
 - With VoiceOver or TalkBack, focusing a row reads its name, price, change with a direction word, and its watchlist state, and offers watching as an action. Ticks are not announced.
-- With the server stopped at launch, the waiting state shows. Starting the server loads the list with no user action.
+- With the server stopped at launch, skeleton rows and the capsule show. Starting the server loads the list with no user action.
 
 ## 3. Stock detail
 
@@ -144,9 +144,10 @@ The sector sits in the identity line.
 | Deep link on a cold start | Skeleton | Skeleton | Skeleton |
 | Range not cached yet | The price stays live, and the change shows "—" until the range arrives | After 300 ms the previous line dims, then morphs into the new one | Unchanged |
 | Range failed while connected | The price stays live. The change shows "—" for ranges other than 1D, and 1D keeps the 24-hour change. | "Couldn't load this period" with Retry, after automatic retries. Other ranges stay selectable. | Unchanged |
-| Range not cached while offline | The same | The dimmed line with "Loads when the connection is back", with no button. It loads on its own. | Unchanged |
+| Range not cached while offline | The same | The chart's skeleton, holding still, with the capsule explaining why. The range loads and fades in on its own once the connection is back. | Unchanged |
 | Detail failed, list cache present | From the cache, live | Loads on its own | Inline error, following the same rules as the chart |
-| Everything failed, no cache | A full-screen state, following the same connection rules as Stocks. Back still works. | | |
+| Nothing cached, connection down | Skeletons, holding still, with the capsule | Skeleton | Skeleton |
+| Everything failed while connected | A full-screen error with Try again. Back still works. | | |
 | Unknown id from a deep link | "This stock isn't available", with "Go to Stocks" and no retry | | |
 | Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Frozen at the last point; the live dot turns gray | Unchanged |
 
@@ -296,9 +297,9 @@ The status capsule is rendered once at app level and floats above the tab bar on
 3. The list arrives, and its rows cross-fade in with the list's prices.
 4. The stream's snapshot updates prices without a tint, and ticks tint from then on.
 
-- **The server is unreachable:** the waiting state appears, and the list loads on its own once the server answers.
+- **The server is unreachable:** the skeleton rows stay, holding still, the capsule explains why after its grace period, and the list loads on its own once the server answers.
 - **The stream fails but the list loads:** rows show, and the capsule follows after the grace period.
-- **A slow server:** skeletons stay until the request times out, after about 10 seconds, then the waiting state appears.
+- **A slow server:** skeletons stay, shimmering, while the request is in flight. If it fails because the server can't be reached, they stay and the capsule explains why; if the server answers with an error, the full-screen error with Try again appears.
 - **A deep link on a cold start:** the detail screen opens on top of Stocks, so back leads to Stocks.
 
 **Acceptance criterion:** with the server delayed by 5 seconds, the Stocks skeletons appear at once and the splash screen doesn't wait.
@@ -321,10 +322,10 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Header star | Off: an outline. On: filled in the accent. The shape carries the state, not only the color. | A 44-point or 48 dp target | React Native with `expo-symbols` and Reanimated, hosted through `Stack.Toolbar.View` |
 | Stat tile | A label above a value, on a grouped-card surface | Two per row, one per row at the largest text sizes | React Native |
 | Range selector | Six text segments, never disabled | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose connected button group or `SegmentedButton` |
-| Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels, live dot, scrub cursor with a dot and a time label clamped to the top edge. Variants: loading, dimmed, inline error, waiting, stale, scrubbing. | About 240 points tall, full-bleed | Victory Native and Skia |
+| Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels, live dot, scrub cursor with a dot and a time label clamped to the top edge. Variants: loading, dimmed, skeleton, inline error while connected, stale, scrubbing. | About 240 points tall, full-bleed | Victory Native and Skia |
 | Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | At least 48 tall | React Native, with `expo-glass-effect` on iOS |
 | Stale mark | Price and change in the secondary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
-| Skeletons | The same shapes as the final layout, with one shared shimmer per screen that turns static under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
+| Skeletons | The same shapes as the final layout, with one shared shimmer per screen while something is loading. They hold still while the connection is down, since nothing is loading, and under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
 | Empty and error states | A symbol, a title, a body and at most one action. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
 | Long-press preview | Monogram, name, live price with tint, 1D change and a non-interactive 1D chart | About 320 × 220 points | React Native inside `Link.Preview` |
 
@@ -339,10 +340,8 @@ These are directions, not final strings; each feature's catalog holds the final 
 | Empty Watchlist | "Nothing on your watchlist yet" / "Swipe any stock, or tap the star on its page, to follow it here." / "Browse Stocks" |
 | Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist |
 | Capsule | "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh" |
-| Waiting for the connection | "Waiting for the market" / "Prices will load as soon as the connection is back." |
 | Error while connected | "Couldn't load the market" / "Something went wrong on our side." / "Try again" |
 | Range error | "Couldn't load this period" / "Retry" |
-| Range waiting | "Loads when the connection is back" |
 | Not found | "This stock isn't available" / "The link may be wrong or out of date." / "Go to Stocks" |
 | Route error | "Something went wrong on this screen" / "Try again" |
 
