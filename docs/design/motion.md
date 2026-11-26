@@ -67,8 +67,9 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
 
 | Name | Moment | Motion token | iOS preset | Android preset | Fired from |
 |---|---|---|---|---|---|
-| `toggleOn` | Star | `spring.pop` | `Presets.System.impactLight()` | `Presets.System.Android.toggleOn()` | The press handler |
-| `toggleOff` | Unstar | `spring.settle` | `Presets.System.impactLight()` | `Presets.System.Android.toggleOff()` | The press handler |
+| `swipeThreshold` | A row swipe crossing its threshold | `spring.pop` | `Presets.System.selection()` | `Presets.System.Android.clockTick()` | A worklet, when the threshold is crossed |
+| `toggleOn` | Watch, from the header star, the menu or a swipe | `spring.pop` | `Presets.System.impactLight()` | `Presets.System.Android.toggleOn()` | The press handler |
+| `toggleOff` | Unwatch or remove | `spring.settle` | `Presets.System.impactLight()` | `Presets.System.Android.toggleOff()` | The press handler |
 | `selection` | Range switch | `duration.morph` | `Presets.System.selection()` | `Presets.System.Android.segmentTick()` | The native control's change event |
 | `scrubStart` | Holding starts a scrub | `duration.fast` | `Presets.System.impactLight()` | `Presets.System.Android.gestureStart()` | A worklet, when the gesture starts |
 | `scrubBoundary` | Crossing the range's high or low | none | `Presets.System.selection()` | `Presets.System.Android.clockTick()` | A worklet |
@@ -97,13 +98,14 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** shows that the row is live and which way the price moved, without moving anything.
 3. **Motion:** two layers sit behind the price, one for up and one for down, each absolutely positioned with no children. Only their opacity animates: it rises to the theme's peak over `duration.tintIn` and falls to 0 over `duration.tintOut`, both with `easing.out`. The colors come from theme tokens, so a theme change during a fade picks up the new color.
 4. **Choreography:**
-   - The price text updates in the same frame the tint starts, and the pill updates without animation.
+   - The price text updates in the same frame the tint starts, and the change label updates without animation.
+   - **The sparkline** takes a new point at most every few seconds, without animation, so the list stays calm while prices tick.
    - **Throttle:** within `interval.tintMin`, a tick in the same direction doesn't restart the tint, and the fade carries on.
    - **A tick during a fade,** after the interval, raises the tint again from its current opacity, never from zero, so nothing flickers.
    - **A change of direction mid-fade** switches the color over `duration.fast` while the opacity keeps falling. There's no new peak, so the color stays truthful without an extra flash.
    - **A recycled row or a new asset** resets both layers to 0 with no animation, and its first price shows without a tint.
    - **Catch-up:** prices that arrive by snapshot, after a reconnect, on returning to a screen or as a row scrolls into view update without a tint.
-   - **Stale:** no tints. The price and pill switch to the secondary tone with a clock glyph.
+   - **Stale:** no tints. The price and change switch to the secondary tone with a clock glyph.
 5. **Haptic:** none.
 6. **Reduced motion:** the tint stays, because it changes color rather than moving anything, with the same timing and `ReduceMotion.Never`.
 7. **Acceptance criteria:**
@@ -137,25 +139,28 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 **Considered:** swapping each glyph in and out. Set aside because every change would need a React render, and scrubbing needs updates on the UI thread.
 
-### 4.3 Star toggle
+### 4.3 Watching: the header star, the row swipe and the watched star
 
-1. **Trigger:** the user taps a row's star, the detail header's star or the menu action.
-2. **Purpose:** confirms the stock was saved, at the place the user touched.
-3. **Motion:** on press-in, the star scales to 0.9 over `duration.press`. When the toggle commits to starred, the filled glyph starts at scale 0.7 and opacity 0 and springs to 1 with `spring.pop`, peaking at about 1.04 to 1.08, while the outline fades out over `duration.fast`. Unstarring brings the outline back with `spring.settle`, with no overshoot.
+1. **Trigger:** the user taps the detail header's star, picks the long-press menu action, or swipes a row from its leading edge past the threshold.
+2. **Purpose:** confirms the stock was added or removed, at the place the user acted.
+3. **Motion:**
+   - **Header star:** on press-in it scales to 0.9 over `duration.press`. When the toggle commits to watched, the filled glyph starts at scale 0.7 and opacity 0 and springs to 1 with `spring.pop`, peaking at about 1.04 to 1.08, while the outline fades out over `duration.fast`. Removing brings the outline back with `spring.settle`, with no overshoot.
+   - **Row swipe:** the row follows the finger 1:1, revealing the accent action from the leading edge. Past the threshold, about 35% of the row's width, the action's star scales to 1.15 with `spring.pop` to show the release will commit. On release the row springs home with `spring.settle`, whichever side of the threshold it was on.
+   - **Watched star in the row:** when a swipe or the menu adds the stock, the small star pops in after the symbol from scale 0 with `spring.pop` as the row settles. Removing fades it out over `duration.fast`.
 4. **Choreography:**
-   - The store updates synchronously, so every mounted star renders the new state.
-   - Only the star that received the press animates, because the animation starts from the press handler rather than from the state change. Stars on other screens switch at once.
-   - **The detail header** hosts the same star component through `Stack.Toolbar.View`, so it gets the same spring. If plan 003's spike finds that animation doesn't run there, the header falls back to `Stack.Toolbar.Button` swapping `star` for `star.fill` with no animation.
-   - **From the long-press menu,** the row's star pops as the menu dismisses.
-   - **In the Watchlist,** unstarring removes the row at once.
-5. **Haptic:** `toggleOn` or `toggleOff`, at the commit.
-6. **Reduced motion:** the filled glyph cross-fades over `duration.fast`, with no scale.
+   - The store updates synchronously, so every mounted instance renders the new state at once. Only the place the user acted on animates; the others switch state immediately.
+   - **Gestures:** the swipe activates only after about 12 points of horizontal movement with little vertical movement, so vertical scrolling always wins. A second finger or a scroll cancels it. Only one row is open at a time. In right-to-left layouts the swipe starts from the right.
+   - **Recycling:** a recycled row resets its offset to 0 with no animation, so a reused row never shows another stock's swipe.
+   - **In the Watchlist,** a committed swipe removes the row at once.
+   - **The header star** is hosted through `Stack.Toolbar.View`. If plan 003's spike finds that animation doesn't run there, the header falls back to `Stack.Toolbar.Button` swapping `star` for `star.fill` with no animation.
+5. **Haptic:** `swipeThreshold` each time the swipe crosses the threshold in either direction, then `toggleOn` or `toggleOff` at the commit. The header star and the menu fire only the toggle haptic.
+6. **Reduced motion:** the row still follows the finger, because direct manipulation isn't decorative motion, but it returns with `duration.fast` and no overshoot. The stars cross-fade over `duration.fast`, with no scale.
 7. **Acceptance criteria:**
-   - One haptic per toggle.
-   - The scale goes above 1.0 once and settles at 1.0.
-   - No other instance animates.
-   - The star's touch target is at least 44 points on iOS and 48 dp on Android.
-   - Its label reads "Add to Watchlist" or "Remove from Watchlist" from the catalog.
+   - One toggle haptic per commit, and one threshold haptic per crossing.
+   - A swipe released before the threshold changes nothing.
+   - The header star's scale goes above 1.0 once and settles at 1.0; its touch target is at least 44 points on iOS and 48 dp on Android.
+   - Vertical scrolling never opens a swipe, and a recycled row never shows another stock's offset.
+   - Screen readers get "Add to Watchlist" or "Remove from Watchlist" as an action on every row, so the swipe is never the only way.
 
 ### 4.4 Range switch and morph
 
@@ -269,7 +274,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ### 4.10 Long-press
 
-- **iOS:** the system context menu provides the motion and the haptic. The compact preview's price follows the tint rules in 4.1, and its 1D sparkline is static.
+- **iOS:** the system context menu provides the motion and the haptic. The compact preview's price follows the tint rules in 4.1, and its 1D chart is static.
 - **Android:** `menuOpen` fires when the menu opens, with the native ripple.
 - **Reduced motion:** the system handles it on both platforms.
 
@@ -298,6 +303,7 @@ A nice-to-have from [plan 000, section 12.3](../../plans/000-approach.md#123-nic
 
 A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid-range and a high-end Android phone:
 
+- [ ] The swipe: its threshold, its activation distance against vertical scrolling, and the threshold haptic.
 - [ ] The overshoot of `spring.pop` on each platform, and whether the springs feel native next to the system controls.
 - [ ] The tint's peak opacity in both themes, the length of `duration.tintOut`, and the 400 ms throttle at full tick rate and in chaos mode.
 - [ ] Rolling digits during fast ticks, at the largest text sizes, and in es-ES.
@@ -322,7 +328,7 @@ Static screens can't show motion, so the Design System artifact's motion page co
 - **Live demos in HTML, CSS and JavaScript,** each with a reduced-motion switch that also follows `prefers-reduced-motion`:
   - the row tint, with buttons for a live tick, a fast tick, a change of direction and a snapshot;
   - rolling digits, with an en-US and es-ES switch and a digit count change;
-  - the star pop;
+  - the header star's pop, and a row swipe with its threshold;
   - the range morph, on paths with equal point counts;
   - the live dot's pulse;
   - the skeleton shimmer and its cross-fade;
