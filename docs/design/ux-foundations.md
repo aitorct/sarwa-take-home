@@ -212,7 +212,7 @@ The same chrome, caption and rows as Stocks, with the most recently starred stoc
 | A starred id missing from the list | That row is hidden, and the id stays in storage |
 | Refreshing, reconnecting, offline | The same as Stocks; the caption hides while the list is empty |
 
-**The empty state** sits centered between the title and the tab bar: a 48-point star in the tertiary tone, "Nothing on your watchlist yet", "Swipe any stock, or tap the star on its page, to follow it here.", and a "Browse Stocks" button that switches tabs. On iOS the button uses the bordered prominent style rather than glass, because Apple keeps Liquid Glass out of the content layer. On Android it's a Material 3 filled button.
+**The empty state** sits centered between the title and the tab bar: a 48-point star in the tertiary tone, "Nothing on your watchlist yet", "Swipe a stock or tap its star to add it here.", and a "Browse Stocks" button that switches tabs. On iOS the button uses the bordered prominent style rather than glass, because Apple keeps Liquid Glass out of the content layer. On Android it's a Material 3 filled button.
 
 ### Interactions
 
@@ -351,7 +351,7 @@ These are directions, not final strings; each feature's catalog holds the final 
 |---|---|
 | List caption | "Simulated market · 24-hour change", above both lists |
 | Detail footnote | "Simulated market data · Prices in USD" |
-| Empty Watchlist | "Nothing on your watchlist yet" / "Swipe any stock, or tap the star on its page, to follow it here." / "Browse Stocks" |
+| Empty Watchlist | "Nothing on your watchlist yet" / "Swipe a stock or tap its star to add it here." / "Browse Stocks" |
 | Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist |
 | Capsule | "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh" |
 | Error while connected | "Couldn't load the market" / "Something went wrong on our side." / "Try again" |
