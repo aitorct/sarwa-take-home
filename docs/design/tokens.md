@@ -125,6 +125,16 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | `radius-preview` | 22px | The long-press preview. |
 | `radius-capsule` | 999px | The iOS status capsule and pill-shaped buttons. |
 
+## Shadow
+
+Content never casts shadows: depth comes from blur in the iOS chrome. Shadows are limited to surfaces that float above content, mostly Android's, where Material uses elevation.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `shadow-overlay` | `0 3px 10px rgba(0, 0, 0, 0.18)` | `0 3px 10px rgba(0, 0, 0, 0.5)` | Android's status snackbar and menus, matching Material's elevation for floating surfaces. |
+| `shadow-lift` | `0 12px 40px rgba(0, 0, 0, 0.18)` | `0 12px 40px rgba(0, 0, 0, 0.55)` | The long-press preview lifted above the screen. On iOS the system draws it; the value is for mockups. |
+| `shadow-segment` | `0 1px 2px rgba(0, 0, 0, 0.08)` | `0 1px 2px rgba(0, 0, 0, 0.4)` | The selected segment of the range selector, as the native control draws it; for mockups only. |
+
 ## Mark
 
 The app icon is a line rising in two strokes, white on `accent`; the [`mark/`](mark/) folder holds the light icon, the dark icon and the glyph alone for the splash screen. Its farthest point sits 304 units from the center of the 1024 canvas, inside Android's adaptive-icon safe circle of about 313.
