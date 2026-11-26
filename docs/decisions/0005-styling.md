@@ -1,0 +1,55 @@
+# 0005: Styling with Unistyles 3
+
+| | |
+|---|---|
+| Status | Accepted |
+| Date | 2026-11-26 |
+| Decided in | [000 Approach](../../plans/000-approach.md) |
+| Validated by | The spike in plan 003 |
+
+## Context
+
+The app needs light and dark themes built from the design tokens, platform-aware typography, and up, down and neutral tones for prices, on screens whose rows update several times a second.
+
+## Decision
+
+Styles use Unistyles 3, with typed, platform-aware theme tokens.
+
+## Why
+
+- **Theming is a generic problem, so it goes to a library.** Plain StyleSheet can do light and dark: read `useColorScheme`, keep light and dark tokens, and build each component's styles for the current theme in a small hook. But that hook is custom code for a generic problem, every themed component must call it, a theme switch re-renders the whole tree including the live rows, and conditional styles such as up, down and neutral tones are built by hand.
+- **It scales with the product.** A production app needs real theming support eventually, so it is adopted from the start, as with [client state](0003-client-state.md). Version 3 has been stable since July 2025 and is actively released.
+- **It stays readable.** Styles are written with `StyleSheet.create(theme => ...)` imported from Unistyles, so colleagues who know StyleSheet can read them immediately.
+- **What it adds:**
+  - light and dark follow the system appearance and update native views from its C++ core, without re-rendering React components;
+  - variants for up, down and neutral tones, used by the change pill and the price tint;
+  - Reanimated helpers that animate theme and variant colors, used by the price tint;
+  - typed themes, so the design-system tokens are defined once and checked by TypeScript;
+  - runtime values such as safe-area insets and font scale, usable directly in styles;
+  - support for React Compiler, and an official agent skill for version 3 that stops agents from mixing in the version 2 API.
+
+## Validation
+
+- **Validated in the 003 spike** against three checks:
+  1. Unistyles and MMKV build together on one Nitro Modules version.
+  2. Switching the theme updates list rows, including recycled ones.
+  3. The chart and Expo UI controls pick up theme colors through Unistyles' hook.
+- **If a check fails,** the app uses plain StyleSheet with a small theme hook. The style code barely changes, so the switch is mechanical.
+
+## Alternatives considered
+
+- **Plain StyleSheet** stays the fallback, for the reasons in the first point under Why.
+- **NativeWind** is more widely used, but its Tailwind class model differs from StyleSheet, and it fits poorly with tokens shared across native SwiftUI and Compose controls.
+- **Tamagui** brings its own component kit and compiler, which clashes with using Expo UI for native controls.
+
+## Consequences
+
+- **Trade-offs:**
+  - its Metro setup swaps React Native's components for its own, which the team needs to understand when debugging styles;
+  - components that take colors as props, such as the Victory chart, Expo UI controls and native tab colors, read the theme through its hook and re-render on a theme change, which is rare;
+  - it depends on Nitro Modules, like MMKV 4, so both must agree on one Nitro version;
+  - it requires a development build, which the app already uses.
+
+## Revisit when
+
+- Another Nitro-based library needs a Nitro Modules version that Unistyles and MMKV can't share.
