@@ -170,6 +170,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 3. **Motion:** the selector keeps its own native motion. Victory Native's `animate` gets `{ type: 'timing', duration: duration.morph, easing: easing.move }` for the line and the area fill ([Victory Native docs](https://nearform.com/open-source/victory-native/docs/animated-paths/)), and the reference line moves with the same timing.
 4. **Choreography:**
    - **Different point counts:** Skia can only morph paths with the same number of points, so every range is resampled to the same count. The resampler keeps the true high and low points, so the chart, its labels and the boundary haptic agree.
+   - **The curve:** the line uses monotone cubic interpolation, so it's smooth and never overshoots the real high or low. Both shapes of a morph use the same curve, so the morph stays smooth throughout.
    - **Live ticks never trigger a morph.** Morphing is on only while a range switch is in flight, which meets the fourth check in the [charts record](../decisions/0004-charts.md): no whole-line wobble.
    - **A second switch before the first settles** starts from the shape currently drawn. If Victory restarts from the previous target instead, that piece becomes a custom interpolation on Victory's points, as the charts record's fallback describes.
    - **A late response** for a range the user has already left is ignored.
