@@ -79,15 +79,15 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
 `scrubStart` is an addition to plan 000's moments, kept or dropped by feel on device.
 
 - **iOS:** Pulsar maps these presets to `UIImpactFeedbackGenerator` and `UISelectionFeedbackGenerator` ([Pulsar iOS docs](https://docs.swmansion.com/pulsar/sdk/ios/)).
-- **Android uses only `Presets.System.Android.*`.** Those presets call `performHapticFeedback` on the window's root view ([source](https://raw.githubusercontent.com/software-mansion/pulsar/main/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/SystemViewBasedPresets.kt)), which respects the user's touch feedback setting and is Android's recommended way to play feedback ([Android docs](https://developer.android.com/develop/ui/views/haptics/haptic-feedback)). Pulsar's cross-platform presets play Pulsar's own pattern through the `Vibrator` API instead ([source](https://raw.githubusercontent.com/software-mansion/pulsar/main/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/CompatibilityPresets.kt)).
-- **Android versions:** `toggleOn`, `toggleOff` and `segmentTick` need Android 14 (API 34), and `gestureStart` needs Android 11 (API 30). On older versions, or whenever the system call returns false, Pulsar plays its fallback pattern. `clockTick` and `longPress` have no version limit, which is why the boundary tick uses `clockTick`.
+- **Android uses only `Presets.System.Android.*`.** Those presets call `performHapticFeedback` on the window's root view ([source](https://raw.githubusercontent.com/software-mansion/pulsar/main/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/SystemViewBasedPresets.kt)), Android's recommended way to play feedback ([Android docs](https://developer.android.com/develop/ui/views/haptics/haptic-feedback)). On Android 13 and later it respects the touch feedback setting. On Android 12 and earlier the call returns false while touch feedback is off ([Android 12 source](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android12-release/services/core/java/com/android/server/policy/PhoneWindowManager.java)), and Pulsar then plays its fallback through `Vibrator`, which ignores that setting ([source](https://raw.githubusercontent.com/software-mansion/pulsar/v1.7.0/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/Player.kt)). Pulsar's cross-platform presets play Pulsar's own pattern through the `Vibrator` API instead ([source](https://raw.githubusercontent.com/software-mansion/pulsar/main/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/CompatibilityPresets.kt)).
+- **Android versions:** `toggleOn`, `toggleOff` and `segmentTick` need Android 14 (API 34), and `gestureStart` needs Android 11 (API 30). On older versions, or whenever the system call returns false, Pulsar plays its fallback pattern, so below Android 14 the toggles and `segmentTick` always use it. `clockTick` and `longPress` have no version limit, which is why the boundary tick uses `clockTick`. Plan 003 decides whether, below Android 14, the toggles and the range switch map to presets with no version limit, such as `clockTick`, which leaves only Android 12 and earlier with touch feedback off still vibrating, or whether that case is accepted and recorded.
 - **Rules for every haptic:**
   - it fires in the same frame as the visual change;
   - one haptic per state change, so a swipe plays one as it arms and one as it commits;
   - ticks, snapshots and entrance animations never fire one;
   - if a native SwiftUI or Compose control already plays a haptic, the app doesn't add its own;
   - every haptic comes with a visual change that works on its own.
-- **Latency:** `Settings.preloadPresets` preloads the scrub presets when a detail screen opens. Plan 003 confirms the names it accepts.
+- **Latency:** the app preloads every preset in the feedback map once at startup with `Settings.preloadPresets`, by its native name, such as `'SystemSelection'` or `'SystemClockTick'` ([source](https://unpkg.com/react-native-pulsar@1.7.0/src/Presets.ts)). Preloading also turns on Pulsar's cache; without it, each play builds a new preset, and on iOS a new feedback generator.
 
 ## 4. Moments
 
@@ -115,7 +115,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** shows which digits changed and in which direction.
 3. **Motion:** each digit slot is clipped to one line height and holds a vertical strip of the digits 0 to 9, twice over. A changed digit moves its strip with `spring.digit`: up on an up tick and down on a down tick, wrapping around like an odometer. Once the roll settles, the strip jumps back to its first copy, out of sight. Line height is measured with `onLayout`, never hard-coded, because of Dynamic Type and font scaling.
 4. **Choreography:**
-   - **Layout** comes from the formatting module's `formatToParts` output. Plan 003 checks that Hermes supports it.
+   - **Layout** comes from the formatting module's parts. Hermes doesn't define `NumberFormat.prototype.formatToParts` on iOS, and its iOS formatter ignores `notation: 'compact'` and `signDisplay` ([Hermes source](https://raw.githubusercontent.com/facebook/hermes/hermes-v260318099.0.5/lib/VM/JSLib/Intl.cpp), [Hermes Intl docs](https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md)). The module therefore takes parts, compact values and signs from FormatJS's `@formatjs/intl-numberformat` polyfill on both platforms, which also keeps iOS and Android output identical. Jest runs on Node's `Intl`, so plan 003 checks it on device in en-US and es-ES.
    - **Slots are keyed** by place value relative to the decimal separator, not by position in the string.
    - **When the digit count changes,** for example from 999.99 to 1,000.01, the new leading slot fades in over `duration.fast` while it rolls, and the existing slots shift by one digit width with `spring.digit`, so the number lands in one beat.
    - **Releasing a scrub:** the direction rule applies to live ticks only. On release, each changed slot rolls the shortest way, at most 5 places, with `spring.digit`, so a precise gesture doesn't end in a spin through every digit.
@@ -132,7 +132,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - The digit glyphs are hidden from screen readers, and the container's label is the full formatted price. It isn't a live region.
    - The number stays left to right in right-to-left layouts.
 
-**Considered:** swapping each glyph in and out. Set aside because every change would need a React render, and scrubbing needs updates on the UI thread.
+**Considered:** swapping each glyph in and out. Set aside because every change would mount and unmount glyphs through React, while the strips move on the UI thread.
 
 ### 4.3 Watching: the header star, the row swipe and the watched star
 
@@ -152,7 +152,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **The action holds until it's hidden:** in Stocks, after a commit, the revealed action keeps its label and icon, such as "Watch" with the popped star, while the row springs home. It switches to the next action, such as "Unwatch", only once the row covers it, so the user never sees the opposite action on the way back. The row's own watched star changes as described above.
    - **Recycling:** a recycled row resets its offset to 0 with no animation, so a reused row never shows another stock's swipe.
    - **In the Watchlist,** the store updates at release, and the list keeps the leaving row until it has slid out.
-   - **The header star** is hosted through `Stack.Toolbar.View`. If plan 003's spike finds that animation doesn't run there, the header falls back to `Stack.Toolbar.Button` swapping `star` for `star.fill` with no animation.
+   - **The header star** is hosted through `Stack.Toolbar.View`. If plan 003's spike finds that animation doesn't run there, the header falls back to `Stack.Toolbar.Button` swapping `star` for `star.fill` with no animation, using SF Symbols on iOS and a vector drawable on Android.
 5. **Haptic:** `swipeThreshold` each time the swipe arms or disarms, then `toggleOn` or `toggleOff` at a committed release. The header star and the menu fire only the toggle haptic, the menu's at the menu action.
 6. **Reduced motion:** the row still follows the finger, because direct manipulation isn't decorative motion, but it returns over `duration.fast` with `easing.out`, and in the Watchlist a committed row is removed at release. The stars cross-fade over `duration.fast`, with no scale, and the header star's press-in dims it to 0.6 opacity over `duration.press` instead of shrinking it.
 7. **Acceptance criteria:**
@@ -171,19 +171,19 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 1. **Trigger:** the native selector commits a new range.
 2. **Purpose:** shows the same stock seen over another period.
-3. **Motion:** the selector keeps its own native motion. Victory Native's `animate` gets `{ type: 'timing', duration: duration.morph, easing: easing.move }` for the line and the area fill ([Victory Native docs](https://nearform.com/open-source/victory-native/docs/animated-paths/)), and the reference line moves with the same timing.
+3. **Motion:** the selector keeps its own native motion. The line and fill are Skia paths on Victory's computed points, animated by a small morph hook in `features/asset-detail` with `{ duration: duration.morph, easing: easing.move }` in a module-level configuration, and the reference line moves with the same timing. Victory Native 43.1.0's `animate` prop isn't used: switching it on remounts the path, so nothing morphs, and a retarget starts from the previous target ([Line.tsx](https://unpkg.com/victory-native@43.1.0/src/cartesian/components/Line.tsx), [useAnimatedPath.ts](https://unpkg.com/victory-native@43.1.0/src/hooks/useAnimatedPath.ts)).
 4. **Choreography:**
    - **Different point counts:** Skia can only morph paths with the same number of points, so every range is resampled to the same count. The resampler keeps the true high and low points, so the chart, its labels and the boundary haptic agree.
    - **The curve:** the line uses monotone cubic interpolation, so it's smooth and never overshoots the real high or low. Both shapes of a morph use the same curve, so the morph stays smooth throughout.
-   - **Live ticks never trigger a morph.** Morphing is on only while a range switch is in flight, which meets the fourth check in the [charts record](../decisions/0004-charts.md): no whole-line wobble.
-   - **A second switch before the first settles** starts from the shape currently drawn. If Victory restarts from the previous target instead, that piece becomes a custom interpolation on Victory's points, as the charts record's fallback describes.
+   - **Live ticks never trigger a morph.** The hook animates only while a range switch is in flight, and a tick redraws the last point directly, which meets the fourth check in the [charts record](../decisions/0004-charts.md): no whole-line wobble.
+   - **A second switch before the first settles** starts from the shape currently drawn: the hook snapshots the interpolated path as the new start. This is the charts record's fallback, chosen now.
    - **A late response** for a range the user has already left is ignored.
    - **Returning from the background:** the refetched line replaces the old one in one cross-fade over `duration.standard` with `easing.fade`, never a morph, so the time away doesn't animate as a change.
    - **The header:** the change and the context label keep the previous range until the new range's data arrives or `delay.dimLoading` passes, whichever comes first, so a fast load never flashes "—". When the data comes first, both cross-fade over `duration.fast` as the morph starts; otherwise 4.5 applies.
 5. **Haptic:** `selection`, once per committed change, and none when the selected range is tapped again.
 6. **Reduced motion:** the old and new lines cross-fade over `duration.standard` with `easing.fade`, as two paths in one canvas.
 7. **Acceptance criteria:**
-   - A cached range starts morphing in the frame after the tap.
+   - A cached range starts morphing within two frames of the selection event.
    - Tapping quickly across all six ranges never shows a jump.
    - One haptic per switch.
 
@@ -214,9 +214,9 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
    - **Exit:** on lift or cancel, the cursor fades out over `duration.fast`, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
 4. **Choreography:**
-   - **Scrolling** locks while scrubbing. Plan 007 checks how the current Victory Native release handles the gesture's offsets, which were reported wired to the wrong axis in 41.20.2 ([source](https://cdn.jsdelivr.net/npm/victory-native@41.20.2/src/cartesian/CartesianChart.tsx)).
+   - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan is left exclusive with it. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)), and Victory Native still builds its pan with `Gesture.Pan()`. Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis, and 43.1.0 is current.
    - **The header** jumps to the scrubbed point's price and change, with no roll, and the context label shows the point's time. The label on the chart shows only the time.
-   - **Header updates** come from shared values on the UI thread, at most once per change of the matched point, and never as one React render per frame.
+   - **Header updates:** when a range's data arrives, the JavaScript thread prepares each point's formatted price, change, percent, tone and time label with big.js and the formatter, as arrays indexed like the chart's points, as the [numbers record](../decisions/0007-numbers.md) requires. During a scrub the UI thread only picks the matched index, and the header re-renders at most once per change of the matched point, never once per frame.
    - **Live ticks** during a scrub update the store, not the header.
    - **Crossing the high or low** means the matched point reaches or passes the index of the range's high or low:
      - with tied values, the first occurrence counts;
@@ -229,7 +229,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 6. **Reduced motion:** the cursor appears and disappears at once, and the header returns at once. Tracking the finger doesn't change, because direct manipulation isn't decorative motion.
 7. **Acceptance criteria:**
    - A pure `boundaryCrossed(prevIndex, nextIndex, highIndex, lowIndex, armed)` function has tests for jumps, ties, flat series and the 2-point re-arm.
-   - The React profiler shows no React renders during a scrub.
+   - The React profiler shows the header re-rendering at most once per change of the matched point during a scrub, and nothing else re-rendering.
    - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. When focus leaves the chart, the header returns to live.
 
 ### 4.7 Live dot on 1D
@@ -250,7 +250,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Into content:** the content mounts underneath at full opacity and is never faded. The skeleton sits on top as an opaque layer, its own surface behind the blocks, covering exactly the content's frame, with `pointerEvents="none"` and hidden from screen readers once the fade starts. It fades from 1 to 0 over `duration.standard` with `easing.fade`, then unmounts. Because the top layer is opaque, this is a true cross-fade, and the list, its recycled cells and live ticks never carry opacity.
    - **During the fade** the shimmer holds its frame, so only opacity changes. On Android the overlay sets `needsOffscreenAlphaCompositing` and `renderToHardwareTextureAndroid` for those 200 ms, so the blocks and their surface fade as one layer.
    - **The chart** fades its skeleton line and the real line with complementary linear opacities, in one Skia canvas.
-   - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. Plan 006 settles how.
+   - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. The recommended way is an opaque overlay inside each cell, over the rows that replace the placeholder rows, sharing one shimmer value, so it inherits the inset, scrolling and pull to refresh; a sibling laid over the list would have to track the content inset. Plan 006 confirms it.
 4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again.
 5. **Haptic:** none.
 6. **Reduced motion:** static blocks. The cross-fade stays, with `ReduceMotion.Never`.
@@ -262,7 +262,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** says what's wrong with the prices, in one place, and that the app is already handling it.
 3. **Motion:**
    - **Entering:** the capsule rises 16 points with `spring.capsule` as its content fades in over `duration.fast`.
-   - **On iOS,** the opacity of the `GlassView` itself never animates, because glass doesn't render at low opacity. Its `glassEffectStyle` animates from `'none'` to `'regular'`, or a wrapper view fades while the style changes, as Expo documents for iOS 26.1 and later ([Expo glass effect](https://docs.expo.dev/versions/v58.0.0/sdk/glass-effect/)).
+   - **On iOS,** the opacity of the `GlassView` itself never animates, because glass doesn't render at low opacity. Its `glassEffectStyle` animates from `'none'` to `'regular'`, or a wrapper view fades while the style changes, as Expo documents for iOS 26.1 and later ([Expo glass effect](https://docs.expo.dev/versions/v58.0.0/sdk/glass-effect/)). Below iOS 26, or when `isLiquidGlassAvailable()` is false, the solid fallback shows.
    - **On Android,** the snackbar rises the same way, with `spring.capsule`'s Android values.
    - **Leaving:** it moves down 16 points with `easing.out` while its opacity goes to 0 with `easing.fade`, over `duration.standard`.
    - **Content swaps** cross-fade over `duration.fast`, while the capsule's width follows with a layout transition. The capsule sits outside the layout flow.
@@ -307,14 +307,14 @@ A nice-to-have from [plan 000, section 12.3](../../plans/000-approach.md#123-nic
 - **App wiring:**
   - `useMotionPreference()` in `ui/motion` takes its first value from Reanimated's synchronous `useReducedMotion()`, which only reports the setting at launch ([docs](https://docs.swmansion.com/react-native-reanimated/docs/device/useReducedMotion/)).
   - It stays current through `AccessibilityInfo.addEventListener('reduceMotionChanged')`, and mirrors the value into a shared value so worklets can read it.
-  - Every token helper passes `reduceMotion` explicitly: `ReduceMotion.Never` for the fallback fades, and the fallback configuration otherwise. Nothing relies on the default `ReduceMotion.System`, which jumps straight to the end value and skips steps inside `withSequence` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/)).
+  - Every token helper passes `reduceMotion` explicitly: `ReduceMotion.Never` for the fallback fades, and the fallback configuration otherwise. That includes `withDelay`, `withRepeat`, `withSequence`, layout transitions through `.reduceMotion()`, and the chart's timing configuration. Nothing relies on the default `ReduceMotion.System`, which jumps straight to the end value and skips steps inside `withSequence` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/)).
   - The app-wide `ReducedMotionConfig` isn't used.
 - **Fallbacks:** listed in point 6 of each moment. Native controls and screen transitions follow the system on their own.
 - **Haptics under reduced motion:** unchanged. Reduce Motion is about visual motion, and each platform has its own switch for haptics.
 - **Haptics switched off:**
   - iOS plays feedback only while the system Haptics setting is on, and Apple advises letting the system decide rather than checking the setting ([HIG: Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
-  - Android's `performHapticFeedback` respects the touch feedback setting.
-  - The app has no setting of its own, because the system switches already make haptics optional. `Settings.enableHaptics` is where one would plug in.
+  - Android's `performHapticFeedback` respects the touch feedback setting on Android 13 and later; section 3 covers Android 12 and earlier.
+  - The app has no setting of its own, because the system switches already make haptics optional. An in-app switch would gate the feedback map itself, because on Android `Settings.enableHaptics` gates only Pulsar's own engine, not the system presets.
 
 ## 6. Tuned by feel on a physical device
 
@@ -326,7 +326,7 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] Whether `duration.morph` feels instant, `easing.move` during rapid range switching, and the 300 ms dim with 800 ms of latency.
 - [ ] `delay.scrubHold` against scrolling, how closely the cursor follows the finger, and the haptic timing at the high and low.
 - [ ] Whether `scrubStart` helps or nags.
-- [ ] Each preset's feel. On Android 14 and later compared with older versions: whether Pulsar's fallback pattern is acceptable, and whether it stays silent with touch feedback off. If not, those names move to presets with no version limit.
+- [ ] Each preset's feel. On Android 14 and later compared with older versions, including an Android 12 emulator: whether Pulsar's fallback pattern is acceptable, and what plays with touch feedback off.
 - [ ] Silence with System Haptics off on iOS.
 - [ ] First-play latency with and without preloading, and that Pulsar's audio stand-in is off in release builds.
 - [ ] The cadence of both pulses, and the gray when stale.

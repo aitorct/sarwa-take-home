@@ -26,7 +26,7 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 | Caption | "Simulated market · 24-hour change" in the secondary tone, as the list's first header, scrolling away with it | Same |
 | List | Rows in a grouped card with 16 pt margins, a highlight on press, and a swipe toward the trailing edge | Rows in a grouped card with 16 dp margins, a bounded ripple, and a swipe toward the trailing edge |
 | Status capsule | Floats 8 pt above the tab bar while needed | Floats 8 dp above the navigation bar while needed |
-| Tabs | Liquid Glass tab bar with Stocks and Watchlist, content scrolling beneath. It's sized to its two tabs, each a standard width, and floats centered above the home indicator rather than spanning the screen; the selected tab sits on its own highlight. Minimize-on-scroll is off. | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
+| Tabs | Liquid Glass tab bar with Stocks and Watchlist, content scrolling beneath. The system lays out the bar; the mockup shows it sized to its two tabs and floating centered above the home indicator, which plan 003's spike checks with a screenshot. Minimize on scroll is off (`minimizeBehavior="never"`). | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
 
 Tab icons are SF Symbols `chart.line.uptrend.xyaxis` and `star` on iOS, and Material Symbols `show_chart` and `star` on Android, through `expo-symbols`.
 
@@ -107,7 +107,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 | Price | Display-size number, about 40 points, with rolling digits | Same |
 | Change line | "▲ +$2.31 (+1.25%)" in its tone, then the context label | Same |
 | Chart | Chart-first: edge-to-edge and tall, about a third of the screen, with high and low labels at their points, a dotted reference line at the range's start price, and a live dot on 1D | Same |
-| Range selector | Native segmented control, full width | Single-select connected button group, or `SegmentedButton` |
+| Range selector | Native segmented control, full width | Expo UI's single-choice `SegmentedButton`, or a row of toggle buttons, as plan 003's spike settles |
 | Stat tiles | A 2 × 2 grid: 24-hour low, 24-hour high, market cap, 24-hour volume | Same |
 | About, footnote | An "About" section title over the full description in a card, then "Simulated market data · Prices in USD" | Same |
 
@@ -337,7 +337,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Watched star | A small filled star in the accent after the symbol; absent when the stock isn't watched | 14 points, scaling with the text; not a touch target | `expo-symbols` |
 | Header star | Off: an outline. On: filled in the accent. The shape carries the state, not only the color. Both share the same outer edge, so the star doesn't change size when it fills: SF Symbols' `star` and `star.fill` are drawn to match, and any custom star gives its filled version the same stroke as the outline. | A 44-point or 48 dp target | React Native with `expo-symbols` and Reanimated, hosted through `Stack.Toolbar.View` |
 | Stat tile | A label above a value, on a grouped-card surface | Two per row, one per row at the largest text sizes | React Native |
-| Range selector | Six text segments, never disabled. iOS: a capsule track with a capsule thumb. Android: separate connected buttons, round at the group's ends, the selected one filled with the accent and fully round. | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose connected button group or `SegmentedButton` |
+| Range selector | Six text segments, never disabled. iOS: a capsule track with a capsule thumb. Android: Expo UI's single-choice `SegmentedButton` row, whose selected segment shows Compose's checkmark; if six labels and the checkmark don't fit at 360 dp and 200% text, a row of toggle buttons, Material's standard button group. Plan 003's spike settles which, and the Android mockup, which shows a connected group, is updated to match. | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose `SegmentedButton` or `ToggleButton` row |
 | Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels set above the high and below the low and kept 16 points inside the edges, live dot. While scrubbing: the line dims after the cursor, a soft fading cursor with a haloed dot, and a time chip centered on it and clamped to the chart's edges. Variants: loading, dimmed, skeleton, inline error while connected (the still skeleton line with a glyph, the message and a bordered Try again), stale, scrubbing. | About 240 points tall, full-bleed. The line and fill reach the screen edge; with a live dot, the line ends at the dot, inset by its radius. | Victory Native and Skia |
 | Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (connecting, reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | About 40 points tall on iOS; at least 48 dp on Android | React Native, with `expo-glass-effect` on iOS |
 | Stale mark | Price, change and sparkline in the tertiary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
@@ -360,6 +360,8 @@ SF Symbols on iOS and Material Symbols on Android, through `expo-symbols`.
 | Open, in the Android menu | None | `north_east`, mirrored in right-to-left layouts |
 
 Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
+
+On Android, `expo-symbols` draws Material Symbols as text in an outline font. The filled glyphs, such as the watched star, the header star when on and the unwatch action, use a custom weight built from the `_Filled` Material Symbols font. Where the toolbar or a Compose menu needs an image rather than a symbol, such as the header star's fallback and the menu's "Open" icon, it uses a vector drawable.
 
 ## 7. Content direction
 

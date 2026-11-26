@@ -56,10 +56,10 @@ The three subagents drafted the foundations in sequence, each building on the pr
 
 ### 3. The detail star is a native header item that hosts the shared animated star
 
-**Decision:** the detail screen's star sits in the native header, as the trailing toolbar item on iOS and an app bar action on Android. It is rendered through `Stack.Toolbar.View`, which hosts a React Native view as a native header item ([Expo SDK 58 docs](https://docs.expo.dev/versions/v58.0.0/sdk/router/stack.md)). That item is the same star component the rows use, so starring has one spring and one haptic everywhere.
+**Decision:** the detail screen's star sits in the native header, as the trailing toolbar item on iOS and an app bar action on Android. It is rendered through `Stack.Toolbar.View`, which hosts a React Native view as a native header item ([Expo SDK 58 docs](https://docs.expo.dev/versions/v58.0.0/sdk/router/stack.md)). That item hosts the animated star from `features/watchlist`, the app's only star button since Decision 10.
 
 - **Considered:**
-  - `Stack.Toolbar.Button` with `star` and `star.fill`. It offers no symbol animation, so the swap would be instant. It stays as the fallback if the spike finds that animation doesn't run inside a header view.
+  - `Stack.Toolbar.Button` with SF Symbols `star` and `star.fill` on iOS, and a vector drawable image on Android, where its icon takes only an image source. It offers no symbol animation, so the swap would be instant. It stays as the fallback if the spike finds that animation doesn't run inside a header view.
   - A star in the screen's content. Set aside because the header is where both platforms put this kind of action.
 
 ### 4. The range selector is native, with six segments
@@ -67,11 +67,14 @@ The three subagents drafted the foundations in sequence, each building on the pr
 **Decision:**
 
 - **iOS:** a full-width segmented control from Expo UI's SwiftUI layer.
-- **Android:** a single-select connected button group, or Expo UI's `SegmentedButton` if connected shapes aren't available. Plan 003's spike settles which.
+- **Android:** Expo UI's single-choice `SegmentedButton` row. SDK 58's Expo UI has no button group, and its `ToggleButton` takes no shape, so connected shapes would need a custom Compose view. The selected segment shows Compose's default checkmark. If six labels plus the checkmark don't fit at 360 dp and 200% text, the fallback is a row of Expo UI `ToggleButton`s, Material's standard button group. Plan 003's spike settles which, and the Android mockup, which shows a connected group, is updated to match. The staff engineer found this.
 
-Six segments is one more than Apple's guidance of about five, and the designer accepts it: the labels are two characters each and equal in width, about 55 points per segment.
+Six segments is one more than Apple's guidance of about five and Material's two to five, and the designer accepts it: the labels are two characters each and equal in width, about 55 points per segment.
 
-**Considered:** a custom row of text buttons. It carries more brand, but it would reverse plan 000's decision on native controls.
+**Considered:**
+
+- A custom row of text buttons. It carries more brand, but it would reverse plan 000's decision on native controls.
+- A custom Compose view for a connected button group on Android. It matches the first mockup, but it adds native code to maintain.
 
 ### 5. Unstarring in the Watchlist has no undo
 
@@ -235,7 +238,7 @@ Aitor proposed the swipe while choosing the visual direction. The product manage
 |---|---|---|
 | Lists | Large title over a transparent bar with the scroll-edge effect; Liquid Glass tab bar | Top app bar; Material 3 navigation bar with the indicator color set explicitly; edge-to-edge |
 | Detail header | Glass back button, the symbol fading in as the title, the star as the trailing item | Back arrow (mirrors in RTL), the symbol as title, the star as an action |
-| Range selector | SwiftUI segmented control | Connected button group, or `SegmentedButton` |
+| Range selector | SwiftUI segmented control | `SegmentedButton`, or a row of toggle buttons |
 | Long-press | `Link.Menu` with `Link.Preview` | Expo UI `DropdownMenu`, one per screen, anchored to the measured row |
 | Press feedback | Highlight | Bounded ripple |
 | Status capsule | Liquid Glass capsule above the tab bar (`expo-glass-effect`) | Material 3 snackbar above the navigation bar |
@@ -265,18 +268,30 @@ Aitor proposed the swipe while choosing the visual direction. The product manage
 |---|---|
 | 003 spike | The status capsule floats above the native tab bar on every screen, including detail, with the list's bottom padding growing to match; on iOS, `GlassView` enters and leaves cleanly next to the system tab bar |
 | 003 spike | `Stack.Toolbar.View` runs the star's animation, keeps the glass background and a 44 pt target |
-| 003 spike | Expo UI on Android: connected button group or `SegmentedButton` |
+| 003 spike | Expo UI on Android: `SegmentedButton` with its checkmark at 360 dp and 200% text, or a row of `ToggleButton`s; the Android mockup follows the result |
 | 003 spike | Legend List's pull to refresh under the iOS large title |
-| 003 | `Intl.NumberFormat.formatToParts` on Hermes; Pulsar preset names and `preloadPresets` |
-| 004 | `GET /assets` carries each asset's sector, 24-hour reference and a downsampled 1D series taken from the same seeded series as the 1D history, so a row, the long-press preview and the detail header's first frame render from the list alone. The 24-hour high and low come from the series the 1D history samples, and the 1D history includes both extreme points. |
-| 004 | Development-only failure switches, off by default, through environment flags or a local control route. They make `GET /assets`, `GET /assets/:id` or one range of `GET /assets/:id/history` answer with a 5xx, or delay a single endpoint, so Argent flows reach the connected-error and slow-load states. |
+| 003 spike | The iOS tab bar as the system lays it out for two tabs, with a screenshot against the mockup |
+| 003 spike | Shared routes: `asset/[id]` inside each tab's stack under `NativeTabs`, so the tab bar and the capsule stay on the detail screen, and a cold deep link opens on top of Stocks |
+| 003 spike | Scrub and scroll, with the scroll view in the legacy `Gesture.Native()`: holding 150 ms then dragging scrubs without scrolling, a quick vertical drag scrolls, and pull to refresh still works, on both platforms |
+| 003 spike | One recycled row: tap, swipe, long-press and vertical scroll each work, none triggers another, and recycling resets the swipe offset with `useRecyclingEffect` |
+| 003 spike | Fast scrolling on an Android release build with live prices and one Skia sparkline canvas per row across the full Stocks list. This replaces the lists record's check with live price tints, and the result is added to records 0001 and 0004. |
+| 003 spike | `expo-symbols` on Android: filled glyphs from the `_Filled` Material Symbols font, no blank first frame on a recycled row, and glyph size at 200% font scale. If a check fails, an Android icon wrapper in `ui` draws the font itself with `allowFontScaling={false}`. |
+| 003 | Number formatting on Hermes through FormatJS's `@formatjs/intl-numberformat` polyfill (`formatToParts`, compact notation, signs) on both platforms, checked on device in en-US and es-ES; the result is added to the localization record |
+| 003 | Pulsar below Android 14: map the toggles and the range switch to presets with no version limit, or accept and record the fallback, including Android 12 and earlier with touch feedback off; preload every preset at startup by its native name |
+| 003 | `jest-expo` is ~58.0.16 for SDK 58.1.0, while the testing record names 58.0.15 |
+| 004 | `GET /assets` carries each asset's sector, 24-hour reference and a downsampled 1D series taken from the same seeded series as the 1D history, as decimal strings at the asset's precision with a start time and a fixed step, about 48 to 96 points, so a row, the long-press preview and the detail header's first frame render from the list alone. The 24-hour high and low come from the series the 1D history samples, and the 1D history includes both extreme points. |
+| 004 | Development-only failure switches, off by default, as environment flags; an optional control route exists only in development, listens only on the development host and stays out of `contracts`. They make `GET /assets`, `GET /assets/:id` or one range of `GET /assets/:id/history` answer with a 5xx, or delay a single endpoint, so Argent flows reach the connected-error and slow-load states. |
 | 004, 005 | The 24-hour reference, high, low and volume keep moving forward, so they reach the app with the quotes or with periodic snapshots. This was found by the product manager. |
-| 005 | Problem states come from the stream, and the network status only picks the wording: "You're offline" or "Can't reach the market". The staff engineer checks a network-status library, and the plan checks that airplane mode on the Android emulator cuts the route to the host. |
+| 004, 005 | The server sends a heartbeat at least every second on every connection, including one with no subscriptions. The client counts any message as alive and sets the dead-connection timeout from the same numbers, so a quiet, healthy connection never shows "Reconnecting…". |
+| 005 | Problem states come from the stream, and the network status only picks the wording: "You're offline" or "Can't reach the market". `expo-network`'s `isConnected`, through `addNetworkStateListener`, picks "You're offline"; NetInfo is set aside because it probes a Google endpoint by default. The plan checks that airplane mode on the Android emulator cuts the route to the host. |
+| 005, 006 | The capsule's state machine and its inputs live in `core`: the `MarketStream` status, notices that features post, such as a failed refresh, and a full-screen flag that features set. The root layout renders it from `ui`, and lists read its height from `core`. |
 | 005 | Returning from the background: the snapshot updates prices without a roll, and the open chart and sparklines refetch |
-| 005, 006 | A sparkline's last point is always the current price. It adds a point at most every few seconds, a row that comes back on screen draws the missed time as one segment to the current price, pull to refresh replaces the series, and a list refetch never replaces a newer streamed price. |
+| 005, 006 | A sparkline's last point is always the current price. It adds a point at most every few seconds, a row that comes back on screen draws the missed time as one segment to the current price, pull to refresh replaces the series, and a list refetch never replaces a newer streamed price. `QuoteStore` keeps a bounded, sampled tail of points for each subscribed asset, with a test for the cap, and sparklines and the 1D chart draw the fetched series plus that tail. |
 | 006 | The watchlist store, saved to MMKV and ordered by when each stock was starred, with the row swipe and the watched star, exported from `features/watchlist`, as Decision 10 explains; the long-press menu's watchlist item; the Android menu anchored to the measured row |
 | 006 | The first profile includes a full screen of sparklines on Android. If it misses plan 000's performance goals, the sparklines are hidden. |
-| 007 | Resampling every range to equal point counts while keeping the high and low; the scrub's scroll lock in the current Victory Native |
+| 006 | The skeleton's fade into content: an opaque overlay inside each cell, sharing one shimmer value, as `motion.md` 4.8 recommends |
+| 007 | Resampling every range to equal point counts while keeping the high and low; the range morph through a small hook on Victory's points; the scrub's scroll lock, as `motion.md` 4.4 and 4.6 describe |
+| 007 | The scrub header from values prepared per point when a range loads, re-rendering at most once per change of the matched point |
 | 007 | The header star through `Stack.Toolbar.View`; "Last updated" with the date when it isn't today, through the formatter in `lib` |
 | 008 | The Watchlist tab: its order, empty state and removal from the swipe, the menu and screen readers, with the criteria in `ux-foundations.md` sections 4 and 5.1 |
 | 009 | Whether to unlock 120 Hz on iOS, weighed against plan 000's 60 fps target and battery |
@@ -335,7 +350,7 @@ Aitor proposed the swipe while choosing the visual direction. The product manage
 | Risk | Mitigation |
 |---|---|
 | A custom glass capsule next to the system tab bar doesn't look native, or doesn't animate cleanly | Plan 003's spike checks it, using the glass style animation that `expo-glass-effect` documents. The fallback is a solid capsule in the theme's elevated surface color. |
-| Animation doesn't run inside `Stack.Toolbar.View` | `Stack.Toolbar.Button` with an instant swap and the toggle haptic; the rows keep the spring |
+| Animation doesn't run inside `Stack.Toolbar.View` | `Stack.Toolbar.Button` with an instant swap and the toggle haptic; the rows' watched star keeps its pop |
 | HTML mockups can't reproduce Liquid Glass exactly | Chrome is layered over the actual content, with Apple's and Google's official kits as references for platform detail |
 | An API named in the specs changes or doesn't exist | The staff engineer verifies them in task 6; plan 003's spike checks the ones that affect the build |
 | Six segments at the largest text sizes | Checked at the largest iOS size and at 200% on Android in the spike; the labels stay two characters |
