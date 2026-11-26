@@ -1,0 +1,314 @@
+# 002: Design spec
+
+| | |
+|---|---|
+| Status | Accepted |
+| Date | 2026-11-26 |
+| Scope | UX foundations, the motion and haptics spec, visual direction and tokens, and key-screen mockups for iOS and Android, exported into `docs/design/` |
+| Depends on | [000 Approach](000-approach.md), [001 AI workspace](001-ai-workspace.md) |
+| Branch | `plan/002-design-spec` |
+
+## Context
+
+[Plan 000, section 4](000-approach.md#4-decision-a-design-spec-before-implementation) decides that the UI is designed before any product UI code, and [section 5](000-approach.md#5-decision-motion-is-part-of-the-product) that motion is specified in writing and tuned on device. Plan 001 committed the `product-manager`, `product-designer` and `motion-designer` subagents for this work. No app code exists yet, and plan 003 takes this plan's tokens straight into its Unistyles themes.
+
+The three subagents drafted the foundations in sequence, each building on the previous draft. The product manager settled each screen's question, content, state matrix and interactions. The product designer settled hierarchy, anatomy, components and platform conventions, checked against Apple's and Google's current guidance. The motion designer wrote the motion and haptics page, checked against Reanimated 4, Pulsar and Expo SDK 58. Aitor then settled the open questions recorded under Decisions.
+
+## Goal
+
+`docs/design/` holds a spec that a reviewer or agent can build against: UX foundations for every screen, a motion and haptics spec, a design system with tokens and component previews, and seven mockups for iOS and Android, all consistent with each other. Plan 003 can move the tokens into code with no design question left open.
+
+## Non-goals
+
+- Themes and motion tokens in code, which belong to plan 003.
+- Implementing the app icon and splash screen, which belongs to plan 009. This plan designs the mark only.
+- The LIVE range, decided in plan 007, and search, a nice-to-have.
+- Mockups of every combination of platform, theme and state, set aside in [plan 000, section 4.3](000-approach.md#43-tools-and-alternatives-considered).
+- Full Spanish catalogs, which arrive with each feature. This plan checks the length of the key strings.
+
+## Decisions
+
+### 1. Written specs live in the repository; visuals live in artifacts
+
+**Decision:** the UX foundations and the motion and haptics spec are Markdown files in `docs/design/`. The Design System artifact holds the tokens, component previews, live motion demos and the app mark. The Design artifact holds the artboards. Every artboard and design system page is also exported as PNG into `docs/design/exports/`.
+
+- The written specs are reviewed line by line in the pull request, versioned with the code, and readable by agents in later plans without network access.
+- The artifacts show what text can't: color, type, layout and motion.
+
+**Considered:** keeping everything inside the artifacts. Set aside because text inside an HTML page can't be reviewed line by line in a pull request.
+
+### 2. Connection status is an app-level capsule above the tab bar
+
+**Decision:** a status capsule is rendered once at app level and floats above the tab bar on every screen.
+
+- **iOS:** a Liquid Glass capsule. It sits next to the glass tab bar without overlapping it, the same arrangement Apple uses for the tab bar's bottom accessory, such as the Music mini player.
+- **Android:** a Material 3 snackbar, 8 dp above the navigation bar, full width with 16 dp margins. It uses the inverse surface color, the snackbar's small corners and a shadow, and it stays up for as long as the outage lasts.
+- **It informs, and asks nothing of the user.** The stream reconnects on its own with backoff, so the capsule has no button.
+- **Together with the stale marks** on every price, it says that all of the app's data is stale.
+- **Nothing moves when it appears:** rows and headers stay in place, and the list's bottom padding grows so every row stays reachable.
+
+**Considered:**
+
+- **A strip at the top of the app,** between the status bar and the navigation bar. It shifts the whole app, native headers included, each time it appears, and it needs custom layout around the native navigators.
+- **The iOS 26 tab bar bottom accessory** (`NativeTabs.BottomAccessory`). It's built for persistent controls such as a mini player, it exists only on iOS, and developers report that it won't hide on iOS 26.1 ([Apple forums](https://developer.apple.com/forums/thread/803404)).
+- **An inline row at the top of a list.** It reads as part of one list, while the state covers the whole app.
+- **A banner pinned under the navigation bar.** It sits inside the iOS scroll-edge blur and has to follow the collapsing large title.
+
+### 3. The detail star is a native header item that hosts the shared animated star
+
+**Decision:** the detail screen's star sits in the native header, as the trailing toolbar item on iOS and an app bar action on Android. It is rendered through `Stack.Toolbar.View`, which hosts a React Native view as a native header item ([Expo SDK 58 docs](https://docs.expo.dev/versions/v58.0.0/sdk/router/stack.md)). That item is the same star component the rows use, so starring has one spring and one haptic everywhere.
+
+- **Considered:**
+  - `Stack.Toolbar.Button` with `star` and `star.fill`. It offers no symbol animation, so the swap would be instant. It stays as the fallback if the spike finds that animation doesn't run inside a header view.
+  - A star in the screen's content. Set aside because the header is where both platforms put this kind of action.
+
+### 4. The range selector is native, with six segments
+
+**Decision:**
+
+- **iOS:** a full-width segmented control from Expo UI's SwiftUI layer.
+- **Android:** a single-select connected button group, or Expo UI's `SegmentedButton` if connected shapes aren't available. Plan 003's spike settles which.
+
+Six segments is one more than Apple's guidance of about five, and the designer accepts it: the labels are two characters each and equal in width, about 55 points per segment.
+
+**Considered:** a custom row of text buttons. It carries more brand, but it would reverse plan 000's decision on native controls.
+
+### 5. Unstarring in the Watchlist has no undo
+
+**Decision:** the row leaves at once, with the toggle haptic, as [plan 000, section 1.1](000-approach.md#11-the-product) describes.
+
+- Starring it again is one tap away, in Markets or on the detail screen.
+- **Considered:** an "Undo" message in the capsule after removal. Set aside to keep the capsule dedicated to the connection.
+
+### 6. Seven artboards
+
+**Decision:** the product designer's revision of the list in [plan 000, section 4.1](000-approach.md#41-what-the-spec-contains). Each artboard settles decisions no other one covers.
+
+| Artboard | Platform | Theme | What it settles |
+|---|---|---|---|
+| Markets | iOS | Light | Large title, rows, caption, Liquid Glass tab bar |
+| Markets, context menu with preview | iOS | Light | Preview layout and the menu item |
+| Markets, long-press menu open | Android | Light | Top app bar, row measurements with Roboto, menu anchoring |
+| Stock detail | iOS | Light | Header, chart, selector, stats |
+| Stock detail, scrubbing | iOS | Dark | Dark theme, scrub readout, cursor and labels |
+| Stock detail | Android | Light | App bar star, button group, Material layout |
+| Watchlist, empty | iOS | Light | Empty state in context |
+
+A component board covers:
+
+- the stale row and stale detail header;
+- the status capsule in each of its states, shown in context above the tab bar on both platforms;
+- the inline chart error, skeletons, the waiting-for-connection state and the route error;
+- a row at the largest text size;
+- Spanish variants of the row, the stats card and the capsule.
+
+### 7. Visual direction is chosen from three proposals
+
+**Decision:** the product designer proposes three directions on one comparison page in the Design System artifact. Each sets an app name, an accent, a numeric typeface, the monogram palette and the chart style. Aitor picks one, and only then are the tokens finalized.
+
+**Considered:** a single proposal, which leaves no real choice, and Argent Lens, which compares variants in a running app and is reserved for details on device ([plan 000, section 4.2](000-approach.md#42-from-spec-to-code)).
+
+### 8. Android haptics go through the system feedback call
+
+**Decision:** on Android, the feedback map uses only Pulsar's `Presets.System.Android.*` presets.
+
+- Those presets call `performHapticFeedback`, which respects the user's touch feedback setting.
+- Pulsar's cross-platform presets play Pulsar's own vibration pattern on Android.
+- iOS uses the system presets backed by UIKit's feedback generators.
+
+This was found by the motion designer.
+
+## Design
+
+### Deliverables
+
+| Path or artifact | Contents |
+|---|---|
+| `docs/design/README.md` | Index: links to the artifacts, the exports and the hand-offs below |
+| `docs/design/ux-foundations.md` | Shared rules, one section per screen and per cross-cutting flow, the component specs, accessibility, text robustness and acceptance criteria |
+| `docs/design/motion.md` | Principles, tokens per platform, the feedback map, each moment in seven points, reduced motion, the on-device tuning checklist |
+| `docs/design/tokens.md` | Token tables for plan 003: colors in light and dark with contrast ratios, the type scale per platform, spacing, radii, motion |
+| Design System artifact | README, the three directions with the chosen one marked, tokens, component previews, live motion demos, the app mark |
+| Design artifact | The seven artboards and the component board, with system chrome layered over the content as plan 000 describes |
+| `docs/design/exports/` | A PNG of every artboard and design system page |
+
+### UX foundations, in short
+
+**Shared rules:**
+
+- **One number, one source:** a stock shows the same price, change and star everywhere, in the same frame.
+- **Failures stay local:** data the user already has is never cleared.
+- **App-wide problems use the status capsule;** full-screen states appear only when there is nothing to show, and the two never appear together.
+- **Connection problems recover on their own:** no connection state has a button. A manual Retry appears only when a request fails while the app is connected, after its automatic retries.
+- **Catch-up updates aren't tinted:** after a reconnect or on returning to a screen, prices update without a tint.
+
+| Screen | The question it answers | First | Second | Third |
+|---|---|---|---|---|
+| Markets | How are stocks doing right now, and which one do I want to look at? | Symbol and live price | 24-hour change pill: percent only, with a sign and an arrow, neutral at 0.00% | Name, monogram, star |
+| Stock detail | What is this stock worth now, and how has it moved over the period I care about? | Live price with rolling digits | Change over the range, absolute and percent, then a context label | Chart, with the range selector below it; 1D on every open |
+| Watchlist | How are the stocks I follow doing? | The same rows, most recently starred first | | |
+
+**Markets and Watchlist:**
+
+- A caption scrolls above both lists: "Simulated market · 24-hour change".
+- Markets keeps its market-cap order while prices tick.
+- Pull to refresh works on every screen except the empty Watchlist. It also reconnects the stream immediately.
+
+**Stock detail:**
+
+- A small identity row with the name, symbol and sector sits above the price.
+- The context label shows one of three things, in this order of priority: the scrubbed point's time, "Last updated 2:31 PM" while stale, or the period, such as "Past week".
+- Below the chart:
+  - a stats card with the 24-hour range bar, market cap, 24-hour volume and sector;
+  - About;
+  - a footnote, "Simulated market data · Prices in USD".
+
+**Watchlist empty state:** "Nothing on your watchlist yet", a line on how to star a stock, and "Browse Markets".
+
+**States:**
+
+- **Loading:** skeletons match the final layout. The detail header renders at once from the list cache.
+- **Errors:**
+  - if the list can't load at launch because the server is unreachable, a full-screen state says the app is waiting for the connection, and the list loads on its own once it's back;
+  - a range's history failing while connected shows Retry inside the chart, after its automatic retries, while the header and stats stay;
+  - an unknown id from a deep link shows "This stock isn't available";
+  - a render failure shows the route's recovery view, while the header, back and tabs keep working.
+
+**Connection:**
+
+- Drops that recover within 3 seconds show nothing.
+- **Reconnecting:** "Reconnecting…" with a pulsing dot.
+- **Still down:** "You're offline" when the device has no network, or "Can't reach the market" when the server is unreachable. Neither has a button, and the app keeps reconnecting with backoff.
+- **Recovered:** "Live" for a moment, then the capsule leaves, and data that failed to load refetches on its own.
+- **Stale marks:** while the capsule shows, every price is marked stale. Price and pill switch to a secondary tone with a clock glyph, and screen readers add "may be out of date".
+- **Failed refresh:** if a pull to refresh fails while data stays on screen, the capsule briefly shows "Couldn't refresh".
+
+**Long-press:**
+
+- **iOS:** a context menu with a live compact preview showing the name, price, 1D pill and 1D sparkline. Its one action is "Add to Watchlist" or "Remove from Watchlist", and tapping the preview opens the stock.
+- **Android:** a dropdown anchored to the row, with the watchlist item and "Open".
+
+**Accessibility:**
+
+- **Rows:** each row is one element, and the star is a custom action on it.
+- **Chart:** an adjustable element with about 12 steps, each updating the header as a scrub would.
+- **Range segments:** read as full words, such as "1 week".
+- **Live updates:** ticks are never announced. The capsule announces only going offline and recovering.
+
+**Text robustness:**
+
+- **Largest text sizes:** above a font scale of about 1.5, the row stacks into three lines, and the price never truncates.
+- **Spanish:** stats labels sit above their values, and price columns are sized from each locale's formatted values. One short Spanish term for the watchlist is used in the tab, the menu and the empty state.
+
+### Platform chrome
+
+| | iOS | Android |
+|---|---|---|
+| Lists | Large title over a transparent bar with the scroll-edge effect; Liquid Glass tab bar | Top app bar; Material 3 navigation bar with the indicator color set explicitly; edge-to-edge |
+| Detail header | Glass back button, the symbol fading in as the title, the star as the trailing item | Back arrow (mirrors in RTL), the symbol as title, the star as an action |
+| Range selector | SwiftUI segmented control | Connected button group, or `SegmentedButton` |
+| Long-press | `Link.Menu` with `Link.Preview` | Expo UI `DropdownMenu`, one per screen, anchored to the measured row |
+| Press feedback | Highlight | Bounded ripple |
+| Status capsule | Liquid Glass capsule above the tab bar (`expo-glass-effect`) | Material 3 snackbar above the navigation bar |
+
+### Motion and haptics, in short
+
+| Moment | Motion | Haptic |
+|---|---|---|
+| Price tick in a row | A tint behind the price rises in 80 ms and fades over 600 ms, at most once every 400 ms per row; a change of direction mid-fade switches color without a new peak | None |
+| Detail price | Rolling digits: only the digit slots that changed roll, and separators fade | None |
+| Star | Press-in to 0.9, then a spring with a small overshoot; only the star that was tapped animates, and the others switch at once | `toggleOn` / `toggleOff` |
+| Range switch | The native selector's own motion, plus a 350 ms line morph over equal point counts. If data hasn't arrived after 300 ms, the old line dims | `selection` |
+| Scrub | Starts after a 150 ms hold and locks scrolling; the cursor follows the finger 1:1; the header rolls back on release | `scrubBoundary` when crossing the high or low; `scrubStart` is judged on device |
+| Live dot on 1D | A slow halo pulse that stops and turns gray when stale | None |
+| Skeleton | One shared shimmer per screen, then a 200 ms cross-fade into content | None |
+| Status capsule | Rises 16 points with a spring as its content fades in; the dot pulses while reconnecting; "Live" holds for 1.5 s, then the capsule leaves. On iOS the glass style animates in rather than the view's opacity, because glass doesn't render at low opacity. | None |
+
+- **Springs:** iOS springs use a duration and a damping ratio, like SwiftUI's springs. Android springs use Material 3 stiffness and damping values with `mass: 1`, because Reanimated defaults to `mass: 4`.
+- **Reduced motion:** `useMotionPreference()` stays current through `AccessibilityInfo` events. Every animation passes `reduceMotion` explicitly, because Reanimated's default jumps straight to the end value and would turn the fallback fades into instant changes. Haptics don't change under reduced motion, and they follow the system's own haptics switches.
+- **The motion spec covers the hard cases:** a digit count change, Spanish grouping, ticks arriving mid-roll, a second range switch before the first settles, late responses, and repeated haptics at the high and low.
+
+### Hand-offs to later plans
+
+| Plan | Item |
+|---|---|
+| 003 spike | The status capsule floats above the native tab bar on every screen, including detail, with the list's bottom padding growing to match; on iOS, `GlassView` enters and leaves cleanly next to the system tab bar |
+| 003 spike | `Stack.Toolbar.View` runs the star's animation, keeps the glass background and a 44 pt target |
+| 003 spike | Expo UI on Android: connected button group or `SegmentedButton` |
+| 003 spike | Legend List's pull to refresh under the iOS large title |
+| 003 | `Intl.NumberFormat.formatToParts` on Hermes; Pulsar preset names and `preloadPresets` |
+| 004, 005 | The 24-hour reference, high, low and volume keep moving forward, so they reach the app with the quotes or with periodic snapshots. This was found by the product manager. |
+| 005 | Telling "offline" from "can't reach the market", with the staff-engineer checking a network-status library |
+| 006 | The Android menu anchored to the measured row; the pure tint decision function |
+| 007 | Resampling every range to equal point counts while keeping the high and low; the scrub's scroll lock in the current Victory Native |
+
+## Tasks
+
+0. Save this plan as `plans/002-design-spec.md` with status Accepted, and add it to `plans/README.md`: `docs(plans): add 002-design-spec`.
+1. Write `docs/design/ux-foundations.md` from the product manager's and the designer's drafts, with the decisions above: `docs(design): add UX foundations`.
+2. Write `docs/design/motion.md` from the motion designer's draft, updated for a capsule without buttons, the header star and no undo: `docs(design): add motion and haptics spec`.
+3. Create the Design System artifact with the three visual directions. Aitor picks one.
+4. Complete the Design System artifact:
+   - the README and tokens, with a contrast table;
+   - the component previews, with Spanish variants;
+   - live motion demos that follow `prefers-reduced-motion`;
+   - the app mark.
+
+   Write `docs/design/tokens.md`: `docs(design): add design system and tokens`.
+5. Create the Design artifact with the seven artboards and the component board: `docs(design): add key-screen mockups`.
+6. **Review:**
+   - the `product-designer` checks the mockups against the foundations and platform guidance;
+   - the `motion-designer` checks the motion page and its demos;
+   - the `product-manager` checks the acceptance criteria against the brief;
+   - the `staff-engineer` checks every API, preset and version named in the specs.
+
+   Fix the findings: `docs(design): apply review findings`.
+7. Export the PNGs into `docs/design/exports/`, and write `docs/design/README.md` with the artifact links and hand-offs. Add `docs/design/` to the layout in `CLAUDE.md`: `docs(design): add exports and index`.
+8. Close the plan: Outcome and AI notes, status Done, `plans/README.md`: `docs(plans): close 002-design-spec`.
+
+## Acceptance criteria
+
+- **UX foundations:** `ux-foundations.md` gives every screen and flow its question, prominence order, states, interactions and acceptance criteria. Every state it lists appears on an artboard or the component board.
+- **Contrast:** every text color and every up, down and neutral pair meets WCAG AA in both themes: 4.5:1 for text and 3:1 for controls and the unstarred star. The tokens page shows the ratios.
+- **Accent:** the accent isn't green, red or yellow. The monogram palette leaves out the performance hues.
+- **Mockups:** the seven artboards exist with system chrome layered over the content. On iOS, the tab bar and headers blur the content actually drawn behind them.
+- **Spanish:** the Spanish variants of the row, stats card and capsule show prices and percentages in full, with no truncation.
+- **No manual recovery for connection problems:** no connection state on any artboard or in the specs has a button.
+- **Motion:**
+  - `motion.md` specifies every moment in seven points, with tokens per platform and a reduced-motion fallback;
+  - every Pulsar preset and Reanimated API it names is linked to its source;
+  - the live demos honor `prefers-reduced-motion`.
+- **Identity:** the app has an original name and mark, with no third-party branding.
+- **Self-contained:** the repository works without the artifacts: the Markdown specs and PNG exports cover everything, and the README links the artifacts.
+
+## Verification
+
+- **No app code changes,** so no Argent check applies. The device checks come in plan 003's spike and in each feature plan.
+- **Contrast:** ratios are computed from the token values on the tokens page, and checked again by the product designer.
+- **Review:** the four subagent reviews in task 6, with every finding fixed or answered in the pull request.
+- **Facts:** the staff engineer checks every API, preset and version named in the specs against current docs or npm.
+- **Visual check:** the artifacts are viewed in light and dark, and at phone width.
+- **Consistency:** every state in `ux-foundations.md` maps to an artboard or a component-board variant.
+- **Aitor's review:** the direction choice in task 3 and the final spec.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| A custom glass capsule next to the system tab bar doesn't look native, or doesn't animate cleanly | Plan 003's spike checks it, using the glass style animation that `expo-glass-effect` documents. The fallback is a solid capsule in the theme's elevated surface color. |
+| Animation doesn't run inside `Stack.Toolbar.View` | `Stack.Toolbar.Button` with an instant swap and the toggle haptic; the rows keep the spring |
+| HTML mockups can't reproduce Liquid Glass exactly | Chrome is layered over the actual content, with Apple's and Google's official kits as references for platform detail |
+| An API named in the specs changes or doesn't exist | The staff engineer verifies them in task 6; plan 003's spike checks the ones that affect the build |
+| Six segments at the largest text sizes | Checked at the largest iOS size and at 200% on Android in the spike; the labels stay two characters |
+| Designs change during the build | A versioned spec with documented refinements, and a review against the spec in plan 009, as [plan 000, section 4.2](000-approach.md#42-from-spec-to-code) describes |
+
+## Outcome
+
+To be filled in when the plan closes.
+
+### AI notes
+
+- **Agents and tools:** …
+- **Suggestions accepted, changed or declined, and why:** …
+- **Decisions Aitor challenged, and where each landed:** …
+- **AI mistakes caught:** …
