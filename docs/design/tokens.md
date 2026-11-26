@@ -23,6 +23,7 @@ The Markets design tokens, generated from the design system's `tokens.json`. Pla
 | `chart-fill` | `#2E4BFF29` | `#6E86FF3D` | Top stop of the chart's gradient, fading to clear at the base. |
 | `chart-reference` | `{text-tertiary}` | `{text-tertiary}` | The dotted line at the range's start price. |
 | `skeleton` | `#ECEEF1` | `#252A33` | Skeleton blocks while content loads. |
+| `skeleton-highlight` | `#FFFFFF` | `#313743` | The shimmer's moving highlight, swept across skeleton blocks once loading has lasted 300 ms. Lighter than `skeleton` in both themes. |
 | `inverse-surface` | `#262A31` | `#E6E8EC` | Android's status snackbar. |
 | `on-inverse-surface` | `#F3F4F6` | `#16191F` | Text on the Android snackbar. |
 | `on-inverse-secondary` | `#B8BDC6` | `#4A515C` | Secondary marks on the Android snackbar: the reconnecting dot and the offline glyph. At least 3:1 on inverse-surface. |

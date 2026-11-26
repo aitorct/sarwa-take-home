@@ -142,7 +142,7 @@ The sector sits in the identity line.
 |---|---|---|---|
 | Opened from a row | Name and price from the list cache on the first frame, live at once | Skeleton line, then the chart | Skeleton, then the stats |
 | Deep link on a cold start | Skeleton | Skeleton | Skeleton |
-| Range not cached yet | The price stays live, and the change shows "—" until the range arrives | After 300 ms the previous line dims, then morphs into the new one | Unchanged |
+| Range not cached yet | The price stays live. The change and its period label keep the previous range until the new one arrives or 300 ms pass; after that the label shows the new period and the change shows "—" until the range arrives | After 300 ms the previous line dims, then morphs into the new one | Unchanged |
 | Range failed while connected | The price stays live. The change shows "—" for ranges other than 1D, and 1D keeps the 24-hour change. | "Couldn't load this period" with Retry, after automatic retries. Other ranges stay selectable. | Unchanged |
 | Range not cached while offline | The same | The chart's skeleton, holding still, with the capsule explaining why. The range loads and fades in on its own once the connection is back. | Unchanged |
 | Detail failed, list cache present | From the cache, live | Loads on its own | Inline error, following the same rules as the chart |
@@ -216,7 +216,7 @@ The same chrome, caption and rows as Stocks, with the most recently starred stoc
 
 ### Interactions
 
-- **Swipe toward the trailing edge:** reveals "Remove". Releasing past the threshold removes the stock, and the row leaves at once, with the toggle haptic. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
+- **Swipe toward the trailing edge:** reveals "Remove". Releasing past the threshold removes the stock with the toggle haptic: the row slides out toward the trailing edge, and the rows below close the gap. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
 - **Star elsewhere:** the stock appears at the top.
 - **Tap, press-in, long-press:** the same as Stocks.
 - **Pull to refresh:** the same as Stocks, and not offered while the list is empty.
@@ -240,7 +240,7 @@ Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a
 - **Local and instant.** Starring updates the watchlist store synchronously and saves it at once. It never waits for the network and works offline, so nothing can fail and need rolling back.
 - **Three entry points:** a swipe on a row, the long-press menu and the detail header's star, all with the toggle haptic. Screen readers get the same action on every row.
 - **Rows show state, not a control:** a watched stock shows a small filled star after its symbol; an unwatched one shows nothing.
-- **Every instance reflects the change at once.** Only the place the user acted on animates: the header star springs, or the swiped row's watched star pops in. Everything else switches state immediately.
+- **Every instance reflects the change at once.** Only the place the user acted on animates: the header star springs, or the swiped row's watched star pops in. A menu action switches the row's star at once, because the menu is still closing. Everything else switches state immediately.
 - **Labels:** "Add to Watchlist" and "Remove from Watchlist" in menus and accessibility actions.
 - **Acceptance criterion:** starring from the iOS preview menu and dismissing it shows a filled star on the row underneath.
 
