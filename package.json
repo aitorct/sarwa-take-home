@@ -1,0 +1,8 @@
+{
+  "name": "mini-trading-app",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": "^26.13.1"
+  }
+}
