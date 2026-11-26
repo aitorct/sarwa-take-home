@@ -5,7 +5,7 @@ Every unit of work starts here: a plan is drafted, refined and committed before 
 | Plan | Title | Main output | Status |
 |---|---|---|---|
 | [000](000-approach.md) | Approach | The product, the architecture, and how the work is split into plans | Accepted |
-| [001](001-ai-workspace.md) | AI workspace | The committed AI setup: guide, settings, rules, subagents, skills, Argent, templates, brief | Accepted |
+| [001](001-ai-workspace.md) | AI workspace | The committed AI setup: guide, settings, rules, subagents, skills, Argent, templates, brief | Done |
 | 002 | Design spec | UX foundations, visual direction and tokens, key-screen mockups for iOS and Android | Planned |
 | 003 | Foundation | Workspace, Expo app, tooling, theme and motion tokens, development builds on both platforms, library spike | Planned |
 | 004 | Contracts and mock server | REST, socket protocol, price engine, tests | Planned |
