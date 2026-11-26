@@ -1,6 +1,6 @@
 # UX foundations
 
-This document defines each screen of Markets, the app, whose name stays the same in every language: the question it answers, what's most prominent, its states and its interactions, followed by the components and the cross-cutting flows. The `product-manager` and `product-designer` subagents drafted it from the brief and [plan 000](../../plans/000-approach.md#11-the-product), and [plan 002](../../plans/002-design-spec.md) records the decisions behind it. Feature plans build against it. Refinements made during the build follow [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code).
+This document defines each screen of Markets, the app, whose name stays the same in every language. Its first tab is Stocks. For each screen it gives the question it answers, what's most prominent, its states and its interactions, followed by the components and the cross-cutting flows. The `product-manager` and `product-designer` subagents drafted it from the brief and [plan 000](../../plans/000-approach.md#11-the-product), and [plan 002](../../plans/002-design-spec.md) records the decisions behind it. Feature plans build against it. Refinements made during the build follow [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code).
 
 Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`tokens.md`](tokens.md).
 
@@ -13,7 +13,7 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 - **Live but calm.** A tick tints the price. Prices that catch up after a reconnect, a snapshot or a return to the screen update without a tint, so rows never flash together.
 - **Native chrome, one brand.** Navigation, menus and controls follow each platform. The brand lives in color, numeric typography, the row and the chart.
 
-## 2. Markets
+## 2. Stocks
 
 **The question it answers:** "How are stocks doing right now, and which one do I want to look at?"
 
@@ -22,11 +22,11 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 | Layer | iOS | Android |
 |---|---|---|
 | System bar | Status bar over the content | Transparent status bar, with the app bar drawn behind it (edge-to-edge) |
-| Header | Large title "Markets" on a transparent bar with the scroll-edge effect, collapsing to inline on scroll. No bar items. | Top app bar with the title "Markets" at the start, changing color on scroll. No actions. |
+| Header | Large title "Stocks" on a transparent bar with the scroll-edge effect, collapsing to inline on scroll. No bar items. | Top app bar with the title "Stocks" at the start, changing color on scroll. No actions. |
 | Caption | "Simulated market · 24-hour change" in the secondary tone, as the list's first header, scrolling away with it | Same |
 | List | Rows in a grouped card with 16 pt margins, a highlight on press, and a swipe from the leading edge | Rows in a grouped card with 16 dp margins, a bounded ripple, and a swipe from the leading edge |
 | Status capsule | Floats 8 pt above the tab bar while needed | Floats 8 dp above the navigation bar while needed |
-| Tabs | Liquid Glass tab bar with Markets and Watchlist, content scrolling beneath. Minimize-on-scroll is off. | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
+| Tabs | Liquid Glass tab bar with Stocks and Watchlist, content scrolling beneath. Minimize-on-scroll is off. | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
 
 Tab icons are SF Symbols `chart.line.uptrend.xyaxis` and `star` on iOS, and Material Symbols `show_chart` and `star` on Android, through `expo-symbols`.
 
@@ -146,8 +146,8 @@ The sector sits in the identity line.
 | Range failed while connected | The price stays live. The change shows "—" for ranges other than 1D, and 1D keeps the 24-hour change. | "Couldn't load this period" with Retry, after automatic retries. Other ranges stay selectable. | Unchanged |
 | Range not cached while offline | The same | The dimmed line with "Loads when the connection is back", with no button. It loads on its own. | Unchanged |
 | Detail failed, list cache present | From the cache, live | Loads on its own | Inline error, following the same rules as the chart |
-| Everything failed, no cache | A full-screen state, following the same connection rules as Markets. Back still works. | | |
-| Unknown id from a deep link | "This stock isn't available", with "Go to Markets" and no retry | | |
+| Everything failed, no cache | A full-screen state, following the same connection rules as Stocks. Back still works. | | |
+| Unknown id from a deep link | "This stock isn't available", with "Go to Stocks" and no retry | | |
 | Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Frozen at the last point; the live dot turns gray | Unchanged |
 
 ### Interactions
@@ -192,7 +192,7 @@ The sector sits in the identity line.
 - After the screen has been open briefly while online, switching to any range shows no loading state.
 - While scrubbing, the header shows the scrubbed price, its change and its time. On release, it shows the live price and the period again.
 - If 1W history fails while connected, the header and stats still show, the chart offers Retry, and the other ranges keep working.
-- A deep link to an unknown id shows the not-available state, and "Go to Markets" leads to Markets.
+- A deep link to an unknown id shows the not-available state, and "Go to Stocks" leads to Stocks.
 
 ## 4. Watchlist
 
@@ -200,25 +200,25 @@ The sector sits in the identity line.
 
 ### Layout and prominence
 
-The same chrome, caption and rows as Markets, with the most recently starred stock first.
+The same chrome, caption and rows as Stocks, with the most recently starred stock first.
 
-### States that differ from Markets
+### States that differ from Stocks
 
 | State | The user sees |
 |---|---|
 | Empty | The empty state on the first frame, with no skeleton, because the watchlist loads from storage synchronously |
 | First load with starred stocks | As many skeleton rows as there are starred stocks, capped at the screen height |
 | A starred id missing from the list | That row is hidden, and the id stays in storage |
-| Refreshing, reconnecting, offline | The same as Markets; the caption hides while the list is empty |
+| Refreshing, reconnecting, offline | The same as Stocks; the caption hides while the list is empty |
 
-**The empty state** sits centered between the title and the tab bar: a 48-point star in the tertiary tone, "Nothing on your watchlist yet", "Swipe any stock in Markets, or tap the star on its page, to follow it here.", and a "Browse Markets" button that switches tabs. On iOS the button uses the bordered prominent style rather than glass, because Apple keeps Liquid Glass out of the content layer. On Android it's a Material 3 filled button.
+**The empty state** sits centered between the title and the tab bar: a 48-point star in the tertiary tone, "Nothing on your watchlist yet", "Swipe any stock, or tap the star on its page, to follow it here.", and a "Browse Stocks" button that switches tabs. On iOS the button uses the bordered prominent style rather than glass, because Apple keeps Liquid Glass out of the content layer. On Android it's a Material 3 filled button.
 
 ### Interactions
 
-- **Swipe from the leading edge:** reveals "Remove". Releasing past the threshold removes the stock, and the row leaves at once, with the toggle haptic. Watching it again is one swipe away in Markets, or one tap on the detail screen.
+- **Swipe from the leading edge:** reveals "Remove". Releasing past the threshold removes the stock, and the row leaves at once, with the toggle haptic. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
 - **Star elsewhere:** the stock appears at the top.
-- **Tap, press-in, long-press:** the same as Markets.
-- **Pull to refresh:** the same as Markets, and not offered while the list is empty.
+- **Tap, press-in, long-press:** the same as Stocks.
+- **Pull to refresh:** the same as Stocks, and not offered while the list is empty.
 - **Live prices:** already live when the tab opens, because starred stocks stay subscribed for the session.
 
 ### Spanish
@@ -227,8 +227,8 @@ Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a
 
 ### Acceptance criteria
 
-- Starring B and then A in Markets shows A above B in the Watchlist.
-- Swiping a row away in the Watchlist removes it, and the Markets row then shows no watched star.
+- Starring B and then A in Stocks shows A above B in the Watchlist.
+- Swiping a row away in the Watchlist removes it, and the Stocks row then shows no watched star.
 - Stars survive a force quit and show correctly on the first frame after relaunch.
 - Starring with the server stopped works and is saved.
 
@@ -292,22 +292,22 @@ The status capsule is rendered once at app level and floats above the tab bar on
 ### 5.4 Cold launch
 
 1. The splash screen hides on the first frame, without waiting for the network.
-2. Markets shows skeleton rows. Stars and an empty Watchlist are already known from storage.
+2. Stocks shows skeleton rows. Stars and an empty Watchlist are already known from storage.
 3. The list arrives, and its rows cross-fade in with the list's prices.
 4. The stream's snapshot updates prices without a tint, and ticks tint from then on.
 
 - **The server is unreachable:** the waiting state appears, and the list loads on its own once the server answers.
 - **The stream fails but the list loads:** rows show, and the capsule follows after the grace period.
 - **A slow server:** skeletons stay until the request times out, after about 10 seconds, then the waiting state appears.
-- **A deep link on a cold start:** the detail screen opens on top of Markets, so back leads to Markets.
+- **A deep link on a cold start:** the detail screen opens on top of Stocks, so back leads to Stocks.
 
-**Acceptance criterion:** with the server delayed by 5 seconds, the Markets skeletons appear at once and the splash screen doesn't wait.
+**Acceptance criterion:** with the server delayed by 5 seconds, the Stocks skeletons appear at once and the splash screen doesn't wait.
 
 ### 5.5 Route error recovery
 
 - When a component fails while rendering, the route's content becomes "Something went wrong on this screen" with Try again, which renders the route again. The header, back and tabs keep working, and the failure goes to the app's logger.
 - Data errors name what failed. The route error covers render failures only.
-- **Acceptance criterion:** a development-only trigger in the chart shows the recovery view. Back returns to a working Markets screen, and Try again restores the detail screen.
+- **Acceptance criterion:** a development-only trigger in the chart shows the recovery view. Back returns to a working Stocks screen, and Try again restores the detail screen.
 
 ## 6. Components
 
@@ -336,14 +336,14 @@ These are directions, not final strings; each feature's catalog holds the final 
 |---|---|
 | List caption | "Simulated market · 24-hour change", above both lists |
 | Detail footnote | "Simulated market data · Prices in USD" |
-| Empty Watchlist | "Nothing on your watchlist yet" / "Swipe any stock in Markets, or tap the star on its page, to follow it here." / "Browse Markets" |
-| Swipe actions | "Watch" / "Unwatch" in Markets, "Remove" in the Watchlist |
+| Empty Watchlist | "Nothing on your watchlist yet" / "Swipe any stock, or tap the star on its page, to follow it here." / "Browse Stocks" |
+| Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist |
 | Capsule | "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh" |
 | Waiting for the connection | "Waiting for the market" / "Prices will load as soon as the connection is back." |
 | Error while connected | "Couldn't load the market" / "Something went wrong on our side." / "Try again" |
 | Range error | "Couldn't load this period" / "Retry" |
 | Range waiting | "Loads when the connection is back" |
-| Not found | "This stock isn't available" / "The link may be wrong or out of date." / "Go to Markets" |
+| Not found | "This stock isn't available" / "The link may be wrong or out of date." / "Go to Stocks" |
 | Route error | "Something went wrong on this screen" / "Try again" |
 
 All of them are short, so they leave room for Spanish, which often runs longer. The capsule and the row's change are the first to check in Spanish.
