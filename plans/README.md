@@ -10,9 +10,9 @@ Every unit of work starts here: a plan is drafted, refined and committed before 
 | 003 | Foundation | Workspace, Expo app, tooling, theme and motion tokens, development builds on both platforms, library spike | Planned |
 | 004 | Contracts and mock server | REST, socket protocol, price engine, tests | Planned |
 | 005 | Realtime client | MarketStream, QuoteStore, hooks, tests | Planned |
-| 006 | Markets list | Live rows with price tint, long-press menus, connection banner, states | Planned |
-| 007 | Stock detail | Chart with range morph and scrubbing, rolling header price, period selector, stats | Planned |
-| 008 | Watchlist | Persisted store, star toggle motion, Watchlist tab | Planned |
+| 006 | Markets list | Live rows with sparklines and the swipe to watch, the watchlist store, long-press menus, status capsule, states | Planned |
+| 007 | Stock detail | Chart with range morph and scrubbing, rolling header price, period selector, stats, header star | Planned |
+| 008 | Watchlist | Watchlist tab: order, empty state and removal | Planned |
 | 009 | Motion and platform polish | App icon and splash screen, motion tuning on device, review against the design spec | Planned |
 | 010 | QA and performance | Argent flows on both platforms, check against the performance goals | Planned |
 | 011 | Submission | README, AI workflow summary, demo recordings, final review | Planned |

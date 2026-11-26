@@ -28,7 +28,7 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; the scrub cursor fading in and out; capsule content swaps |
 | `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out, the capsule leaving, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
-| `duration.pulseLive` / `duration.pulseReconnect` | 1600 / 1200 ms | One loop of the live dot's halo and of the reconnecting dot |
+| `duration.pulseLive` / `duration.pulseReconnect` | 1600 / 1200 ms | One loop of the live dot's halo and of the connecting and reconnecting dot |
 | `duration.shimmer` | 1300 ms | One skeleton sweep |
 | `delay.dimLoading` | 300 ms | Wait before a slow load shows: dimming the old line, switching the header to the new period, and starting the shimmer |
 | `delay.starPop` | 120 ms | Wait before the row's watched star pops in or out, so it lands as the row settles |
@@ -45,7 +45,7 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering; small swaps at `duration.fast` |
 | `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
 | `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, the capsule's opacity as it leaves, reduced-motion cross-fades. Opacity has no mass, and a linear fade reads as an even dissolve. |
-| `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The reconnecting dot's pulse |
+| `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The connecting and reconnecting dot's pulse |
 | `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer and the halo |
 
 No token uses an ease-in curve, because it delays the moment the user is watching. The pulse eases both ways because it loops, so there's no moment to delay.
@@ -99,7 +99,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** keeps the list current while staying calm, with about one tick per second per stock.
 3. **Motion:** none. The price and the change update in place, in the same frame. Tabular figures keep the digits from shifting.
 4. **Choreography:**
-   - **The sparkline** takes a new point at most every few seconds, without animation.
+   - **The sparkline** takes a new point at most every few seconds, without animation, and its last point is always the current price. After a return from the background it refetches and cross-fades, as the chart does in 4.4.
    - **Stale:** the price and change switch to the tertiary tone with a clock glyph.
 5. **Haptic:** none.
 6. **Reduced motion:** the same, since nothing moves.
@@ -145,7 +145,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Release in Stocks:** the row springs home with `spring.swipeReturn`, whichever side of the threshold it was on. It takes the release velocity only when the finger is moving toward home, since velocity away from home would carry it past the limit. It never passes its resting position, and the action only ever spans the revealed width from the leading edge, so no accent shows on the trailing side.
    - **Release in the Watchlist:** a commit slides the row from where it is to the trailing edge over `duration.standard` with `easing.out`, while "Remove" fills the space it leaves. Then the row is removed and the rows below close the gap at once, or with 4.11 if that's built. A release before the threshold springs home, as in Stocks.
    - **Watched star in the row:** when a swipe adds the stock, the small star after the symbol starts at scale 0.4 and opacity 0, and after `delay.starPop` it springs to 1 with `spring.pop`, peaking at about 1.08 on iOS and 1.06 on Android as the row settles. Its opacity follows over `duration.fast` with `easing.out`. Removing shrinks it to 0.4 and fades it out over `duration.fast` with `easing.out`, after the same delay.
-   - **From the long-press menu,** the row's star switches at once on both platforms, because on iOS the system menu is still animating away.
+   - **From the long-press menu,** the row's star switches at once on both platforms, because on iOS the system menu is still animating away. In the Watchlist, "Remove from Watchlist" removes the row once the menu has closed, sliding out as a committed swipe does.
 4. **Choreography:**
    - The store updates synchronously, so every mounted instance renders the new state at once. Only the place the user acted on animates; the others switch state immediately.
    - **Gestures:** the swipe activates only after about 12 points of horizontal movement with little vertical movement, so vertical scrolling always wins. A second finger or a scroll cancels it. Only one row is open at a time. In right-to-left layouts the swipe starts from the right, and the offset is mirrored.
@@ -178,6 +178,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Live ticks never trigger a morph.** Morphing is on only while a range switch is in flight, which meets the fourth check in the [charts record](../decisions/0004-charts.md): no whole-line wobble.
    - **A second switch before the first settles** starts from the shape currently drawn. If Victory restarts from the previous target instead, that piece becomes a custom interpolation on Victory's points, as the charts record's fallback describes.
    - **A late response** for a range the user has already left is ignored.
+   - **Returning from the background:** the refetched line replaces the old one in one cross-fade over `duration.standard` with `easing.fade`, never a morph, so the time away doesn't animate as a change.
    - **The header:** the change and the context label keep the previous range until the new range's data arrives or `delay.dimLoading` passes, whichever comes first, so a fast load never flashes "—". When the data comes first, both cross-fade over `duration.fast` as the morph starts; otherwise 4.5 applies.
 5. **Haptic:** `selection`, once per committed change, and none when the selected range is tapped again.
 6. **Reduced motion:** the old and new lines cross-fade over `duration.standard` with `easing.fade`, as two paths in one canvas.
@@ -196,11 +197,11 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Data after the dim:** the line morphs and returns to full opacity over the same `duration.morph`, as one movement.
    - **The header:** as the line dims, the context label switches to the new period and the change to "—", cross-fading over `duration.fast`. The change itself doesn't dim. When the data arrives, the change cross-fades to its value over `duration.fast` as the morph starts.
    - **Waiting for the connection:** the dimmed line cross-fades to the chart's skeleton over `duration.standard` with `easing.fade`, so no other range's line stands in for this one. Once the connection is back, the range fades in on its own, the same way.
-   - **An error while connected:** the line stays dimmed and the chart shows its message with Retry.
+   - **An error while connected:** the line stays dimmed and the chart shows its message with Try again.
    - **Scrubbing** is disabled while the line is dimmed.
 5. **Haptic:** none.
 6. **Reduced motion:** the dim stays, because it's an opacity change, and the return to full opacity is a cross-fade with `easing.fade`.
-7. **Acceptance criterion:** with the server's latency flag at 0 ms the line never dims; at 800 ms it dims, then morphs and brightens in one movement.
+7. **Acceptance criterion:** a component test with fake timers and a mocked API: a history response delayed by 200 ms never dims the line, and one delayed by 800 ms dims it at 300 ms, then morphs and brightens in one movement. On device the prefetch usually wins this race, so the feel is checked in plan 009.
 
 ### 4.6 Scrubbing
 
@@ -265,7 +266,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **On Android,** the snackbar rises the same way, with `spring.capsule`'s Android values.
    - **Leaving:** it moves down 16 points with `easing.out` while its opacity goes to 0 with `easing.fade`, over `duration.standard`.
    - **Content swaps** cross-fade over `duration.fast`, while the capsule's width follows with a layout transition. The capsule sits outside the layout flow.
-   - **The reconnecting dot** is gray and pulses its opacity from 1 to 0.35 and back over `duration.pulseReconnect`, with `easing.pulse`.
+   - **The connecting and reconnecting dot** is gray and pulses its opacity from 1 to 0.35 and back over `duration.pulseReconnect`, with `easing.pulse`.
    - **The mark swaps with the content:** the gray dot, the Wi-Fi-slash glyph and the accent dot for "Live" cross-fade with the text over `duration.fast`. None of them is red or green.
 4. **Choreography:**
 
@@ -285,6 +286,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 7. **Acceptance criteria:**
    - A pure state machine for the capsule has tests for every row of the table above.
    - Stopping and restarting the server shows "Reconnecting…", then "Live", then the capsule leaves, with no user action.
+   - Launching with the server stopped shows "Connecting…" after the grace period, then "Can't reach the market".
    - Drops shorter than the stream's grace period show nothing.
 
 ### 4.10 Long-press
@@ -334,7 +336,7 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android. If it still reads as a cut, raise it to 250 ms and keep the curve.
 - [ ] Reduced motion switched on in the middle of a session, on both platforms.
 - [ ] No double haptic from the native range selector.
-- [ ] 120 Hz unlocked on iOS through `CADisableMinimumFrameDurationOnPhone`.
+- [ ] Whether to unlock 120 Hz on iOS through `CADisableMinimumFrameDurationOnPhone`. It's a plan 009 decision, weighed against plan 000's 60 fps target and its battery cost.
 
 ## 7. Showing motion in the design system
 

@@ -26,7 +26,7 @@ The Markets design tokens, generated from the design system's `tokens.json`. Pla
 | `skeleton-highlight` | `#FFFFFF` | `#313743` | The shimmer's moving highlight, swept across skeleton blocks once loading has lasted 300 ms. Lighter than `skeleton` in both themes. |
 | `inverse-surface` | `#262A31` | `#E6E8EC` | Android's status snackbar. |
 | `on-inverse-surface` | `#F3F4F6` | `#16191F` | Text on the Android snackbar. |
-| `on-inverse-secondary` | `#B8BDC6` | `#4A515C` | Secondary marks on the Android snackbar: the reconnecting dot and the offline glyph. At least 3:1 on inverse-surface. |
+| `on-inverse-secondary` | `#B8BDC6` | `#4A515C` | Secondary marks on the Android snackbar: the connecting and reconnecting dot and the offline glyph. At least 3:1 on inverse-surface. |
 | `inverse-accent` | `#8FA2FF` | `#2E4BFF` | The accent on inverse-surface, such as the Live dot on the Android snackbar, where the regular accent would reach only 2.45:1. At least 3:1 on inverse-surface. |
 | `nav-indicator` | `#DDE3FF` | `#232E66` | Android navigation bar's active indicator, set explicitly so dynamic color can't replace the brand. The accent icon on it reaches 3:1. |
 | `glass` | `#FFFFFFB8` | `#1E222AB8` | Mockups only: approximates Liquid Glass over content. The app uses the system material. |

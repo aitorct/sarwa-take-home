@@ -129,6 +129,19 @@ This was found by the motion designer.
 
 Aitor raised the noise of the flashing rows and chose to remove the tint rather than throttle it.
 
+### 10. Rows show the watched state, and watching from a list is a swipe
+
+**Decision:** rows carry no star button. A watched stock shows a small filled star after its symbol, and an unwatched one shows nothing. From a list, a stock is watched with a swipe toward the trailing edge, capped at the action's width, or from the long-press menu, and screen readers get the same action on every row. The detail screen's header star stays the visible way to star.
+
+- **Why:** a star on every row is a touch target for an occasional action, and rows stay calmer without it. Swiping is how both platforms' mail apps handle row actions.
+- **Discoverability:** the swipe can't be seen until it's tried, so the header star stays visible, the empty Watchlist names both ways to add a stock, and plan 011's demo recordings show the swipe. A first-run hint was set aside as new scope.
+- **What it replaces in plan 000:** the row star in sections 1.1 and 5.2. Section 7.7's star touch target now applies to the header star, and section 8's third journey becomes "Swipe a row in Stocks to star it, see it on detail and in Watchlist, remove it from Watchlist."
+- **Sequence:** plan 006's swipe and watched star need the watchlist store, and plan 007's header star needs it too, so the store, the swipe and the watched star move into 006, and the header star into 007. Plan 008 keeps the Watchlist tab. This replaces those rows of plan 000, section 11.
+
+**Considered:** a star button on every row, as plan 000 planned. Set aside because it puts a control on every row for something people do occasionally.
+
+Aitor proposed the swipe while choosing the visual direction. The product manager found that the change had never been recorded, and that the store was scheduled after the plans that need it.
+
 ## Design
 
 ### Deliverables
@@ -150,7 +163,7 @@ Aitor raised the noise of the flashing rows and chose to remove the tint rather 
 - **One number, one source:** a stock shows the same price, change and star everywhere, in the same frame.
 - **Failures stay local:** data the user already has is never cleared.
 - **App-wide problems use the status capsule;** full-screen states appear only when there is nothing to show, and the capsule hides while one is on screen.
-- **Connection problems recover on their own:** no connection state has a button. Content that can't load while the connection is down shows its skeleton, holding still, because the capsule already says why. A manual Retry appears only when a request fails while the app is connected, after its automatic retries.
+- **Connection problems recover on their own:** no connection state has a button. Content that can't load while the connection is down shows its skeleton, holding still, because the capsule already says why. A manual "Try again" appears only when a request fails while the app is connected, after its automatic retries.
 - **Live but calm:** in lists, prices update in place on every tick with no tint, as Decision 9 explains. The detail screen's price rolls its digits.
 
 | Screen | The question it answers | First | Second | Third |
@@ -163,7 +176,7 @@ Aitor raised the noise of the flashing rows and chose to remove the tint rather 
 
 - A caption scrolls above both lists: "Simulated market · 24-hour change".
 - Stocks keeps its market-cap order while prices tick.
-- **Rows carry no star button.** A watched stock shows a small filled star after its symbol. A swipe toward the trailing edge, capped at the action's width, watches or unwatches a stock in Stocks and removes it in the Watchlist. The long-press menu and the detail screen's star do the same.
+- **Rows carry no star button,** as Decision 10 explains. A watched stock shows a small filled star after its symbol. A swipe toward the trailing edge, capped at the action's width, watches or unwatches a stock in Stocks and removes it in the Watchlist. The long-press menu and the detail screen's star do the same.
 - Pull to refresh works on every screen except the empty Watchlist. It also reconnects the stream immediately.
 
 **Stock detail:**
@@ -176,7 +189,7 @@ Aitor raised the noise of the flashing rows and chose to remove the tint rather 
   - About, in a card;
   - a footnote, "Simulated market data · Prices in USD".
 
-**Watchlist empty state:** "Nothing on your watchlist yet", "Swipe a stock or tap its star to add it here.", and "Browse Stocks".
+**Watchlist empty state:** "Nothing on your Watchlist yet", "Swipe a stock, or open it and tap the star, to add it here.", and "Browse Stocks".
 
 **States:**
 
@@ -184,15 +197,16 @@ Aitor raised the noise of the flashing rows and chose to remove the tint rather 
 - **Waiting for the connection:** content that can't load shows its skeleton, holding still, with the capsule explaining why, and loads on its own once the connection is back.
 - **Errors while connected:**
   - the list failing with no data on screen shows a full-screen error with Try again, after automatic retries;
-  - a range's history failing shows "Couldn't load this period" with Retry inside the chart, while the header and stats stay;
+  - a range's history failing shows "Couldn't load this period" with Try again inside the chart, while the header and stats stay;
   - an unknown id from a deep link shows "This stock isn't available";
   - a render failure shows the route's recovery view, while the header, back and tabs keep working.
 
 **Connection:**
 
-- Drops that recover within 3 seconds show nothing.
-- **Reconnecting:** "Reconnecting…" with a pulsing gray dot.
-- **Still down:** "You're offline" when the device has no network, or "Can't reach the market" when the server is unreachable, each with a Wi-Fi-slash glyph. Neither has a button, and the app keeps reconnecting with backoff.
+- Drops that recover within 3 seconds show nothing. Problem states come from the stream, and the network status only picks the wording.
+- **Connecting:** at first launch, "Connecting…" with a pulsing gray dot after 3 seconds without prices.
+- **Reconnecting:** "Reconnecting…" with the same dot.
+- **Still down:** "You're offline" when the device has no network, or "Can't reach the market" after about 10 seconds when it has one, each with a Wi-Fi-slash glyph. Neither has a button, and the app keeps reconnecting with backoff.
 - **Recovered:** "Live" with an accent dot for a moment, then the capsule leaves, and data that failed to load refetches on its own.
 - **Never red or green:** both stay reserved for performance, so the mark carries the state.
 - **Stale marks:** while the capsule shows a problem, every price is marked stale. Rows switch the price, change and sparkline to the tertiary tone with a clock glyph; the detail screen shows "Last updated 2:31 PM", and its chart line and live dot turn gray. Screen readers add "may be out of date".
@@ -238,7 +252,7 @@ Aitor raised the noise of the flashing rows and chose to remove the tint rather 
 | Scrub | Starts after a 150 ms hold and locks scrolling; the cursor follows the finger 1:1; the header rolls back on release | `scrubBoundary` when crossing the high or low; `scrubStart` is judged on device |
 | Live dot on 1D | A slow halo pulse that stops and turns gray when stale | None |
 | Skeleton | One shared shimmer per screen, starting once loading has lasted 300 ms. The opaque skeleton then fades out over the content in 200 ms, linear. | None |
-| Status capsule | Rises 16 points with a spring as its content fades in; the dot pulses while reconnecting; "Live" holds for 1.5 s, then the capsule leaves. On iOS the glass style animates in rather than the view's opacity, because glass doesn't render at low opacity. | None |
+| Status capsule | Rises 16 points with a spring as its content fades in; the dot pulses while connecting or reconnecting; "Live" holds for 1.5 s, then the capsule leaves. On iOS the glass style animates in rather than the view's opacity, because glass doesn't render at low opacity. | None |
 
 - **Springs:** iOS springs use a duration and a damping ratio, like SwiftUI's springs. Android springs use Material 3 stiffness and damping values with `mass: 1`, because Reanimated defaults to `mass: 4`.
 - **Curves:** none eases in. Cross-fades are linear, so they read as even dissolves, and the range morph uses one curve on both platforms.
@@ -254,10 +268,18 @@ Aitor raised the noise of the flashing rows and chose to remove the tint rather 
 | 003 spike | Expo UI on Android: connected button group or `SegmentedButton` |
 | 003 spike | Legend List's pull to refresh under the iOS large title |
 | 003 | `Intl.NumberFormat.formatToParts` on Hermes; Pulsar preset names and `preloadPresets` |
+| 004 | `GET /assets` carries each asset's sector, 24-hour reference and a downsampled 1D series taken from the same seeded series as the 1D history, so a row, the long-press preview and the detail header's first frame render from the list alone. The 24-hour high and low come from the series the 1D history samples, and the 1D history includes both extreme points. |
+| 004 | Development-only failure switches, off by default, through environment flags or a local control route. They make `GET /assets`, `GET /assets/:id` or one range of `GET /assets/:id/history` answer with a 5xx, or delay a single endpoint, so Argent flows reach the connected-error and slow-load states. |
 | 004, 005 | The 24-hour reference, high, low and volume keep moving forward, so they reach the app with the quotes or with periodic snapshots. This was found by the product manager. |
-| 005 | Telling "offline" from "can't reach the market", with the staff-engineer checking a network-status library |
-| 006 | The Android menu anchored to the measured row |
+| 005 | Problem states come from the stream, and the network status only picks the wording: "You're offline" or "Can't reach the market". The staff engineer checks a network-status library, and the plan checks that airplane mode on the Android emulator cuts the route to the host. |
+| 005 | Returning from the background: the snapshot updates prices without a roll, and the open chart and sparklines refetch |
+| 005, 006 | A sparkline's last point is always the current price. It adds a point at most every few seconds, a row that comes back on screen draws the missed time as one segment to the current price, pull to refresh replaces the series, and a list refetch never replaces a newer streamed price. |
+| 006 | The watchlist store, saved to MMKV and ordered by when each stock was starred, with the row swipe and the watched star, exported from `features/watchlist`, as Decision 10 explains; the long-press menu's watchlist item; the Android menu anchored to the measured row |
+| 006 | The first profile includes a full screen of sparklines on Android. If it misses plan 000's performance goals, the sparklines are hidden. |
 | 007 | Resampling every range to equal point counts while keeping the high and low; the scrub's scroll lock in the current Victory Native |
+| 007 | The header star through `Stack.Toolbar.View`; "Last updated" with the date when it isn't today, through the formatter in `lib` |
+| 008 | The Watchlist tab: its order, empty state and removal from the swipe, the menu and screen readers, with the criteria in `ux-foundations.md` sections 4 and 5.1 |
+| 009 | Whether to unlock 120 Hz on iOS, weighed against plan 000's 60 fps target and battery |
 
 ## Tasks
 
