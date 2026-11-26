@@ -1,0 +1,14 @@
+# Decision records
+
+Each record explains one lasting choice: its context, the decision, why it won, the alternatives considered, its consequences and when to revisit it. Small decisions stay in their plan. How records are proposed, accepted and replaced is described in [plan 000, section 10](../../plans/000-approach.md#10-workflow-one-plan-one-pr).
+
+| Record | Decision | Status |
+|---|---|---|
+| [0001](0001-lists.md) | Lists with Legend List v3 | Accepted |
+| [0002](0002-live-data.md) | Live data on the built-in WebSocket | Accepted |
+| [0003](0003-client-state.md) | Client state with Zustand on MMKV | Accepted |
+| [0004](0004-charts.md) | Charts with Victory Native | Accepted |
+| [0005](0005-styling.md) | Styling with Unistyles 3 | Accepted |
+| [0006](0006-localization.md) | Localization with i18next, RTL-ready | Accepted |
+| [0007](0007-numbers.md) | Numbers as decimal strings with big.js | Accepted |
+| [0008](0008-testing.md) | Testing with Jest, React Native Testing Library, Vitest and Argent flows | Accepted |
