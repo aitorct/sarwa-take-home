@@ -1,1 +1,7 @@
 .DS_Store
+
+# Dependencies
+node_modules/
+
+# Personal Claude Code settings
+.claude/settings.local.json

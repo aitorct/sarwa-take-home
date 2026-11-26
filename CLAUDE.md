@@ -1,0 +1,152 @@
+# CLAUDE.md
+
+The guide for agents and contributors working in this repository.
+
+## What this is
+
+A mini trading app for iOS and Android, built from a take-home brief: a live stock list, a stock detail screen with a chart across ranges, and a watchlist. A local mock server streams a simulated market over a WebSocket. Read these first:
+
+- [`docs/brief.md`](docs/brief.md): the brief, word for word.
+- [`plans/000-approach.md`](plans/000-approach.md): the product, the architecture, and how the work is split into plans.
+- [`docs/decisions/`](docs/decisions/README.md): one record for each lasting decision.
+
+## Order of authority
+
+When sources disagree, the higher one wins:
+
+1. The brief.
+2. Accepted plans and decision records.
+3. This file and the rules in `.claude/rules/`.
+4. Third-party skills.
+
+A skill that recommends another library or pattern yields to the decision record for that area. Changing a decision takes a new record that replaces the old one, never a quiet edit, as described in [plan 000, section 10](plans/000-approach.md#10-workflow-one-plan-one-pr).
+
+Where an installed skill says otherwise, follow this project:
+
+| Topic | Skills that differ | This project |
+|---|---|---|
+| Builds | `expo-native-ui` suggests Expo Go first, and EAS builds through `@expo/agent-cli` | Local development builds with `expo run:ios` and `expo run:android`, because MMKV and Unistyles need native modules that Expo Go doesn't include |
+| Styles and colors | `expo-native-ui` suggests inline styles, and both it and `expo-router` suggest system colors | Unistyles `StyleSheet.create` with the theme tokens in `ui/theme`; brand colors are set explicitly, on Android too |
+| Long lists | `expo-ui`, `expo-native-ui` and `react-native-best-practices` suggest FlatList or FlashList | Legend List v3, as the [lists record](docs/decisions/0001-lists.md) explains |
+| Haptics | `expo-native-ui` and `expo-animation` use expo-haptics | Pulsar, through the feedback map in `ui/motion`; it fires from worklets directly |
+| Storage | `expo-native-ui` covers AsyncStorage, SQLite and SecureStore | MMKV for client state, as the [client state record](docs/decisions/0003-client-state.md) explains |
+| Profiling and device checks | `react-native-best-practices` uses agent-device | Argent and its profiler skills |
+| Expo UI platform files | `expo-ui` places them in `components/` | `ui/native/` |
+| Pre-approved tools | `expo-ui` pre-approves some `node` and `npx` commands, and `react-native-unistyles-v3` pre-approves `npx` commands and file edits | Every `node` and `npx` command asks first, set in `.claude/settings.json`, because either can run arbitrary code. File edits stay reviewable in the diff. |
+
+Each area's record:
+
+| Area | Record |
+|---|---|
+| Lists | [0001](docs/decisions/0001-lists.md) |
+| Live data | [0002](docs/decisions/0002-live-data.md) |
+| Client state and storage | [0003](docs/decisions/0003-client-state.md) |
+| Charts | [0004](docs/decisions/0004-charts.md) |
+| Styling | [0005](docs/decisions/0005-styling.md) |
+| Localization | [0006](docs/decisions/0006-localization.md) |
+| Numbers | [0007](docs/decisions/0007-numbers.md) |
+| Testing | [0008](docs/decisions/0008-testing.md) |
+
+## Repository layout
+
+This is the target layout; each plan adds its part.
+
+```
+apps/mobile/          Expo app with Expo Router
+apps/mock-server/     Simulated market: REST and WebSocket
+packages/contracts/   Zod schemas and types for REST payloads and socket messages
+plans/                One plan per unit of work, with an index
+docs/                 Brief, decision records, design spec exports, AI workflow notes
+.claude/              Settings, rules, skills and subagents
+.agents/skills/       Installed skills, linked into .claude/skills/ and pinned in skills-lock.json
+```
+
+## Architecture rules
+
+- **Native chrome, shared content.** Navigation and controls are native: Expo Router's native tabs and stack, Expo UI controls and `expo-symbols` icons. The live list and the chart are shared React Native and Skia code carrying one brand.
+- **Module boundaries in `apps/mobile/src/`**, enforced with ESLint import restrictions from plan 003 on:
+  - routes in `app/` import features, and features import `core`, `ui` and `lib`;
+  - each feature exposes a public `index.ts`, and other features import only from it;
+  - `core` never imports a feature, so app-wide wiring lives in the root layout;
+  - only `ui/native` imports `@expo/ui/swift-ui` or `@expo/ui/jetpack-compose`.
+- **Each kind of state has one home:**
+  - fetched data in TanStack Query;
+  - live quotes in `QuoteStore`, fed by `MarketStream`, never through Query or React state;
+  - global client state, such as the watchlist, in Zustand saved to MMKV.
+- **Naming:** the domain type is `MarketAsset`. "Assets" always means tradable things; holdings, if added, are positions. Each asset has a stable `id`, separate from its display `symbol`.
+
+## Conventions
+
+- **TypeScript strict.** Every inbound message and payload is validated against `contracts` before the app uses it.
+- **Numbers:** prices and money travel as decimal strings at each asset's precision and are computed with big.js. Plain numbers appear only where exactness can't show, such as chart coordinates and animations. See the [numbers record](docs/decisions/0007-numbers.md).
+- **Text:** every user-facing string, accessibility labels included, comes from the feature's English and Spanish catalogs through typed i18next keys. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`. See the [localization record](docs/decisions/0006-localization.md).
+- **RTL-ready layout:**
+  - styles use start and end, never left or right, and text alignment stays on its default;
+  - directional icons such as chevrons and back arrows mirror, while logos, checkmarks and the chart don't;
+  - horizontal animations and swipe directions follow the layout direction;
+  - prices and percentages stay left to right inside RTL text.
+- **Accessibility:**
+  - color is never the only signal: changes carry a sign and an arrow next to green and red;
+  - up, down and text colors meet WCAG AA contrast in both themes;
+  - touch targets are at least 44 points on iOS and 48 dp on Android;
+  - ticking prices are not live regions, so screen readers read the price on focus.
+- **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product).
+- **Dependencies:** a new library solves a generic problem, is a stable release, is maintained, and supports the New Architecture and React Compiler. Custom code covers only what's specific to this app.
+- **Writing:** US English everywhere except quoted sources, such as the brief. Commits follow Conventional Commits, for example `feat(markets): add live price tint`.
+
+## Workflow
+
+One plan, one pull request, as described in [plan 000, section 10](plans/000-approach.md#10-workflow-one-plan-one-pr). The `write-plan` skill holds the templates, numbering and lifecycle.
+
+1. Draft the plan in plan mode, which writes into `plans/`, then refine and approve it. Plans that shape the architecture or the product are also reviewed by the `staff-engineer` and `product-manager` subagents.
+2. Create the branch `plan/NNN-slug` and commit the plan first, with any decision records it adds.
+3. Implement in small conventional commits on that branch.
+4. Open the pull request from `.github/pull_request_template.md`.
+
+**Definition of done:**
+
+- typecheck, lint and tests pass;
+- the change is checked with Argent on an iOS simulator and an Android emulator, with screenshots of both in the pull request;
+- `/code-review` and the `code-reviewer` subagent have reviewed the diff, a person has reviewed it too, and the findings are fixed or answered;
+- a changed lasting decision has a new record;
+- this file and the area's rule reflect what changed;
+- the plan's Outcome and AI notes are filled in.
+
+## Agents, skills and tools
+
+**Path-scoped rules** in `.claude/rules/` load when an agent works on matching files: docs and plans, the realtime layer, the Expo UI wrappers, the mock server, contracts and tests. `argent.md` always loads.
+
+**Subagents** in `.claude/agents/` start with a fresh context and are read-only: they advise and draft, and the main session makes the changes.
+
+| Subagent | Use it to |
+|---|---|
+| `product-manager` | Check scope and product decisions against the brief; draft UX foundations with the designer |
+| `product-designer` | Define screen hierarchy, states, interactions and platform conventions |
+| `motion-designer` | Specify and review motion and haptics |
+| `staff-engineer` | Challenge a plan's architecture and check technical claims against current sources |
+| `code-reviewer` | Review a diff against this file, the rules, the plan's acceptance criteria and the records |
+
+**Project skills** in `.claude/skills/`: `write-plan` for plans and decision records. The plans that first need them add `verify-on-device`, `new-feature`, `charts` and `perf-check`.
+
+**Third-party skills** are installed with the skills CLI, committed, and pinned to a commit in `skills-lock.json`:
+
+- Expo: `expo-ui`, `expo-native-ui`, `expo-router` and `expo-animation`;
+- Callstack: `react-native-best-practices`;
+- Unistyles: `react-native-unistyles-v3`.
+
+To move a skill to a newer version, read the new version first, because a skill is instructions an agent follows. Then reinstall it pinned to the new commit with `npx skills add <owner>/<repo>#<commit> --skill <name> --agent claude-code codex -y`. Those two agents give the shared layout: the files in `.agents/skills/`, linked from `.claude/skills/`.
+
+**Argent** drives simulators, emulators and the app for checking, profiling and QA flows, through its MCP server and its `argent-*` skills. It is a pinned devDependency, so `pnpm install` sets it up, and Argent Lens is enabled for comparing design variants on the simulator. To upgrade it, change the pinned version, run `pnpm install`, then `node node_modules/@swmansion/argent/dist/cli.js init --local -y` to re-sync its skills and rules. Keep only the Claude Code configuration it writes.
+
+## Library docs
+
+- Legend List v3 is newer than most agents' training data, so read its [`llms-full.txt`](https://www.legendapp.com/open-source/list/v3/llms-full.txt) before changing a list.
+
+## Commands
+
+Each plan adds the commands it introduces. Prerequisites: nvm, and pnpm 12, installed with `npm install -g pnpm@12.23.0`, because Node 26 doesn't bundle Corepack.
+
+| Command | What it does |
+|---|---|
+| `nvm use` | Switches to the pinned Node version from `.nvmrc` |
+| `pnpm install` | Installs dependencies, including Argent |

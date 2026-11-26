@@ -1,0 +1,12 @@
+allowBuilds:
+  '@fails-components/webtransport-transport-http3-quiche': true
+  node-pty: false
+  tree-sitter: false
+  tree-sitter-javascript: false
+  tree-sitter-typescript: false
+# Remove once Argent 0.35.0 is older than pnpm's minimum release age.
+minimumReleaseAgeExclude:
+  - '@swmansion/argent@0.35.0'
+permissions:
+  '@swmansion/argent':
+    skills: false
