@@ -27,6 +27,8 @@ The Markets design tokens, generated from the design system's `tokens.json`. Pla
 | `skeleton` | `#ECEEF1` | `#252A33` | Skeleton blocks while content loads. |
 | `inverse-surface` | `#262A31` | `#E6E8EC` | Android's status snackbar. |
 | `on-inverse-surface` | `#F3F4F6` | `#16191F` | Text on the Android snackbar. |
+| `on-inverse-secondary` | `#B8BDC6` | `#4A515C` | Secondary marks on the Android snackbar: the reconnecting dot and the offline glyph. At least 3:1 on inverse-surface. |
+| `inverse-accent` | `#8FA2FF` | `#2E4BFF` | The accent on inverse-surface, such as the Live dot on the Android snackbar, where the regular accent would reach only 2.45:1. At least 3:1 on inverse-surface. |
 | `nav-indicator` | `#DDE3FF` | `#232E66` | Android navigation bar's active indicator, set explicitly so dynamic color can't replace the brand. The accent icon on it reaches 3:1. |
 | `glass` | `#FFFFFFB8` | `#1E222AB8` | Mockups only: approximates Liquid Glass over content. The app uses the system material. |
 | `monogram-ink` | `#0E1116` | `#F3F4F6` | The letter on every monogram circle; at least 10:1 on each. |
@@ -67,6 +69,8 @@ Every ratio below is computed with the WCAG 2 formula from the values above. Tex
 | `accent` | `surface-elevated` | 5.89 | 4.89 | 4.5:1 |
 | `on-accent` | `accent` | 5.89 | 6.03 | 4.5:1 |
 | `on-inverse-surface` | `inverse-surface` | 13.09 | 14.35 | 4.5:1 |
+| `on-inverse-secondary` | `inverse-surface` | 7.64 | 6.53 | 3.0:1 |
+| `inverse-accent` | `inverse-surface` | 6.02 | 4.80 | 3.0:1 |
 | `accent` | `nav-indicator` | 4.63 | 3.94 | 3.0:1 |
 | `monogram-ink` | `monogram-1` | 14.69 | 11.81 | 4.5:1 |
 | `monogram-ink` | `monogram-2` | 14.19 | 12.42 | 4.5:1 |

@@ -265,15 +265,15 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Status | Shown when | The capsule shows |
 |---|---|---|
 | Connecting | The first launch, before the first snapshot | Nothing |
-| Reconnecting | The stream has dropped, or gone silent for 3 seconds | "Reconnecting…" with a pulsing dot |
-| Offline | The device has no network | "You're offline" |
-| Can't reach the market | The device has a network, but the server hasn't answered for about 30 seconds | "Can't reach the market" |
-| Back to live | The first snapshot after a problem was shown | "Live" for a moment, then the capsule leaves |
-| Refresh failed | A pull to refresh failed while data stays on screen | "Couldn't refresh" for a few seconds |
+| Reconnecting | The stream has dropped, or gone silent for 3 seconds | "Reconnecting…" with a pulsing gray dot |
+| Offline | The device has no network | "You're offline" with a Wi-Fi-slash glyph |
+| Can't reach the market | The device has a network, but the server hasn't answered for about 30 seconds | "Can't reach the market" with the same glyph |
+| Back to live | The first snapshot after a problem was shown | "Live" with a solid accent dot, the same as the chart's live dot, for a moment; then the capsule leaves |
+| Refresh failed | A pull to refresh failed while data stays on screen | "Couldn't refresh" with a static gray dot, for a few seconds |
 
 - **No buttons.** The stream keeps reconnecting with backoff, and pull to refresh reconnects at once for anyone who wants to try.
 - **The grace period:** drops and returns from the background that recover within 3 seconds show nothing. Ticks arrive several times a second, so 3 seconds of silence is clearly abnormal: short enough that a stale price never passes for live, and long enough to hide quick reconnects.
-- **"Live" isn't green,** because green stays reserved for performance.
+- **No red or green:** "Live" isn't green and "Reconnecting…" isn't red, because both colors stay reserved for performance, a red alarm would overstate a problem that fixes itself, and red and green are the pair color-blind users confuse most. The mark carries the state instead: a dot, a glyph or the accent. On the Android snackbar the marks use `on-inverse-secondary` and `inverse-accent`, so they reach 3:1 on its dark surface.
 - **Nothing moves:** rows and headers stay in place, and the list's bottom padding grows by the capsule's height while it shows.
 - **Stale means "this is the last price we received, and it may have moved since."** While the capsule shows a problem, every price is marked stale:
   - rows switch the price and change to the secondary tone and add a clock glyph at the price's start, so the mark doesn't rely on color, and tints are suppressed;
@@ -322,7 +322,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Stat tile | A label above a value, on a grouped-card surface | Two per row, one per row at the largest text sizes | React Native |
 | Range selector | Six text segments, never disabled | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose connected button group or `SegmentedButton` |
 | Chart card | Line, soft gradient, dotted reference line, high and low labels, live dot, scrub cursor with a dot and a time label clamped to the top edge. Variants: loading, dimmed, inline error, waiting, stale, scrubbing. | About 240 points tall, full-bleed | Victory Native and Skia |
-| Status capsule | A dot or glyph and one line of text, up to two lines in Spanish. Variants: reconnecting, offline, can't reach the market, live, refresh failed. | At least 48 tall | React Native, with `expo-glass-effect` on iOS |
+| Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | At least 48 tall | React Native, with `expo-glass-effect` on iOS |
 | Stale mark | Price and change in the secondary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
 | Skeletons | The same shapes as the final layout, with one shared shimmer per screen that turns static under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
 | Empty and error states | A symbol, a title, a body and at most one action. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |

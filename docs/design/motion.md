@@ -252,7 +252,8 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **On Android,** the snackbar rises the same way, with `easing.out`.
    - **Leaving:** down and out over `duration.capsuleExit`.
    - **Content swaps** cross-fade over `duration.fast`, while the capsule's width follows with a layout transition. The capsule sits outside the layout flow.
-   - **The reconnecting dot** pulses its opacity from 1 to 0.35 and back over `duration.pulseReconnect`.
+   - **The reconnecting dot** is gray and pulses its opacity from 1 to 0.35 and back over `duration.pulseReconnect`.
+   - **The mark swaps with the content:** the gray dot, the Wi-Fi-slash glyph and the accent dot for "Live" cross-fade with the text over `duration.fast`. None of them is red or green.
 4. **Choreography:**
 
    | From | To | Behavior |
