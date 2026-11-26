@@ -26,7 +26,7 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 | Caption | "Simulated market · 24-hour change" in the secondary tone, as the list's first header, scrolling away with it | Same |
 | List | Rows in a grouped card with 16 pt margins, a highlight on press, and a swipe from the leading edge | Rows in a grouped card with 16 dp margins, a bounded ripple, and a swipe from the leading edge |
 | Status capsule | Floats 8 pt above the tab bar while needed | Floats 8 dp above the navigation bar while needed |
-| Tabs | Liquid Glass tab bar with Stocks and Watchlist, content scrolling beneath. Minimize-on-scroll is off. | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
+| Tabs | Liquid Glass tab bar with Stocks and Watchlist, content scrolling beneath. It's sized to its two tabs, each a standard width, and floats centered above the home indicator rather than spanning the screen; the selected tab sits on its own highlight. Minimize-on-scroll is off. | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
 
 Tab icons are SF Symbols `chart.line.uptrend.xyaxis` and `star` on iOS, and Material Symbols `show_chart` and `star` on Android, through `expo-symbols`.
 
