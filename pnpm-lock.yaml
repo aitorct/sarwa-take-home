@@ -186,8 +186,8 @@ importers:
   .:
     devDependencies:
       '@swmansion/argent':
-        specifier: 0.34.0
-        version: 0.34.0(zod@4.6.7)
+        specifier: 0.35.0
+        version: 0.35.0(zod@4.6.7)
 
 packages:
 
@@ -227,8 +227,8 @@ packages:
       '@cfworker/json-schema':
         optional: true
 
-  '@swmansion/argent@0.34.0':
-    resolution: {integrity: sha512-2orCUjTWBvyz9nLc7WK7TJsxxRzZZyRr1O/FE9sUmHrpTQ5g0hi1H3dVtu0rb8Olip1mXcoIFOuOgL1rEw9l8A==}
+  '@swmansion/argent@0.35.0':
+    resolution: {integrity: sha512-ibRVGPpP0w8DeLMZCGFfwfOS0vSYC5eZudG/ve74ePc8+WKOTawE0CYW02W0UA3zq9QHaPuv9gGDoo3usehxsg==}
     engines: {node: ^22.18.0 || >=23.8.0}
     hasBin: true
 
@@ -953,7 +953,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@swmansion/argent@0.34.0(zod@4.6.7)':
+  '@swmansion/argent@0.35.0(zod@4.6.7)':
     dependencies:
       '@fails-components/webtransport': 1.6.12
       '@fails-components/webtransport-transport-http3-quiche': 1.6.12

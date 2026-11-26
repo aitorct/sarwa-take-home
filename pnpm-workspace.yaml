@@ -4,6 +4,8 @@ allowBuilds:
   tree-sitter: false
   tree-sitter-javascript: false
   tree-sitter-typescript: false
+minimumReleaseAgeExclude:
+  - '@swmansion/argent@0.35.0'
 permissions:
   '@swmansion/argent':
     skills: false
