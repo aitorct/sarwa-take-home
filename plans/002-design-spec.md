@@ -118,6 +118,17 @@ A component board covers:
 
 This was found by the motion designer.
 
+### 9. Rows update in place, with no tint
+
+**Decision:** a live tick updates a row's price and change in place, in the same frame, with no tint and no movement. Tabular figures keep the digits still, and liveness shows through the changing numbers and the 1D sparkline. The detail screen's rolling digits stay the one expressive moment for a single number. This replaces the row tint in [plan 000, section 5.2](000-approach.md#52-signature-moments) and the change tint among section 5.3's shared primitives.
+
+**Considered:**
+
+- **A tint behind the price on each tick,** as plan 000 planned. At about one tick per second per stock, a screen of rows would flash several times a second, against the calm list.
+- **At most one flash per row every few seconds,** proposed by the agent to keep the tint but quiet it. Set aside because a tick would sometimes flash and sometimes not, which reads as inconsistent.
+
+Aitor raised the noise of the flashing rows and chose to remove the tint rather than throttle it.
+
 ## Design
 
 ### Deliverables
@@ -138,67 +149,71 @@ This was found by the motion designer.
 
 - **One number, one source:** a stock shows the same price, change and star everywhere, in the same frame.
 - **Failures stay local:** data the user already has is never cleared.
-- **App-wide problems use the status capsule;** full-screen states appear only when there is nothing to show, and the two never appear together.
-- **Connection problems recover on their own:** no connection state has a button. A manual Retry appears only when a request fails while the app is connected, after its automatic retries.
-- **Catch-up updates aren't tinted:** after a reconnect or on returning to a screen, prices update without a tint.
+- **App-wide problems use the status capsule;** full-screen states appear only when there is nothing to show, and the capsule hides while one is on screen.
+- **Connection problems recover on their own:** no connection state has a button. Content that can't load while the connection is down shows its skeleton, holding still, because the capsule already says why. A manual Retry appears only when a request fails while the app is connected, after its automatic retries.
+- **Live but calm:** in lists, prices update in place on every tick with no tint, as Decision 9 explains. The detail screen's price rolls its digits.
 
 | Screen | The question it answers | First | Second | Third |
 |---|---|---|---|---|
-| Markets | How are stocks doing right now, and which one do I want to look at? | Symbol and live price | 24-hour change pill: percent only, with a sign and an arrow, neutral at 0.00% | Name, monogram, star |
-| Stock detail | What is this stock worth now, and how has it moved over the period I care about? | Live price with rolling digits | Change over the range, absolute and percent, then a context label | Chart, with the range selector below it; 1D on every open |
+| Stocks | How are stocks doing right now, and which one do I want to look at? | Symbol and live price | The 24-hour change as colored text: percent only, with a sign and an arrow, neutral at 0.00% | The 1D sparkline, then the name, monogram and watched star |
+| Stock detail | What is this stock worth now, and how has it moved over the period I care about? | Live price with rolling digits | Change over the range, absolute and percent, then a context label | A chart-first layout, edge to edge, with the range selector below it; 1D on every open |
 | Watchlist | How are the stocks I follow doing? | The same rows, most recently starred first | | |
 
-**Markets and Watchlist:**
+**Stocks and Watchlist:**
 
 - A caption scrolls above both lists: "Simulated market · 24-hour change".
-- Markets keeps its market-cap order while prices tick.
+- Stocks keeps its market-cap order while prices tick.
+- **Rows carry no star button.** A watched stock shows a small filled star after its symbol. A swipe toward the trailing edge, capped at the action's width, watches or unwatches a stock in Stocks and removes it in the Watchlist. The long-press menu and the detail screen's star do the same.
 - Pull to refresh works on every screen except the empty Watchlist. It also reconnects the stream immediately.
 
 **Stock detail:**
 
-- A small identity row with the name, symbol and sector sits above the price.
+- A small identity line, such as "Apple Inc. · Technology", sits above the price, and the symbol is the header's title.
 - The context label shows one of three things, in this order of priority: the scrubbed point's time, "Last updated 2:31 PM" while stale, or the period, such as "Past week".
 - Below the chart:
-  - a stats card with the 24-hour range bar, market cap, 24-hour volume and sector;
-  - About;
+  - the range selector;
+  - a 2 × 2 grid of stat tiles: 24-hour low and high, market cap and 24-hour volume;
+  - About, in a card;
   - a footnote, "Simulated market data · Prices in USD".
 
-**Watchlist empty state:** "Nothing on your watchlist yet", a line on how to star a stock, and "Browse Markets".
+**Watchlist empty state:** "Nothing on your watchlist yet", "Swipe a stock or tap its star to add it here.", and "Browse Stocks".
 
 **States:**
 
-- **Loading:** skeletons match the final layout. The detail header renders at once from the list cache.
-- **Errors:**
-  - if the list can't load at launch because the server is unreachable, a full-screen state says the app is waiting for the connection, and the list loads on its own once it's back;
-  - a range's history failing while connected shows Retry inside the chart, after its automatic retries, while the header and stats stay;
+- **Loading:** skeletons match the final layout. The detail header renders at once from the list cache, and cached data shows with no skeleton.
+- **Waiting for the connection:** content that can't load shows its skeleton, holding still, with the capsule explaining why, and loads on its own once the connection is back.
+- **Errors while connected:**
+  - the list failing with no data on screen shows a full-screen error with Try again, after automatic retries;
+  - a range's history failing shows "Couldn't load this period" with Retry inside the chart, while the header and stats stay;
   - an unknown id from a deep link shows "This stock isn't available";
   - a render failure shows the route's recovery view, while the header, back and tabs keep working.
 
 **Connection:**
 
 - Drops that recover within 3 seconds show nothing.
-- **Reconnecting:** "Reconnecting…" with a pulsing dot.
-- **Still down:** "You're offline" when the device has no network, or "Can't reach the market" when the server is unreachable. Neither has a button, and the app keeps reconnecting with backoff.
-- **Recovered:** "Live" for a moment, then the capsule leaves, and data that failed to load refetches on its own.
-- **Stale marks:** while the capsule shows, every price is marked stale. Price and pill switch to a secondary tone with a clock glyph, and screen readers add "may be out of date".
+- **Reconnecting:** "Reconnecting…" with a pulsing gray dot.
+- **Still down:** "You're offline" when the device has no network, or "Can't reach the market" when the server is unreachable, each with a Wi-Fi-slash glyph. Neither has a button, and the app keeps reconnecting with backoff.
+- **Recovered:** "Live" with an accent dot for a moment, then the capsule leaves, and data that failed to load refetches on its own.
+- **Never red or green:** both stay reserved for performance, so the mark carries the state.
+- **Stale marks:** while the capsule shows a problem, every price is marked stale. Rows switch the price, change and sparkline to the tertiary tone with a clock glyph; the detail screen shows "Last updated 2:31 PM", and its chart line and live dot turn gray. Screen readers add "may be out of date".
 - **Failed refresh:** if a pull to refresh fails while data stays on screen, the capsule briefly shows "Couldn't refresh".
 
 **Long-press:**
 
-- **iOS:** a context menu with a live compact preview showing the name, price, 1D pill and 1D sparkline. Its one action is "Add to Watchlist" or "Remove from Watchlist", and tapping the preview opens the stock.
+- **iOS:** a context menu with a compact live preview showing the monogram, name, price, 1D change and a static 1D chart. Its one action is "Add to Watchlist" or "Remove from Watchlist", and tapping the preview opens the stock.
 - **Android:** a dropdown anchored to the row, with the watchlist item and "Open".
 
 **Accessibility:**
 
-- **Rows:** each row is one element, and the star is a custom action on it.
+- **Rows:** each row is one element, and watching is a custom action on it, so the swipe is never the only way.
 - **Chart:** an adjustable element with about 12 steps, each updating the header as a scrub would.
 - **Range segments:** read as full words, such as "1 week".
 - **Live updates:** ticks are never announced. The capsule announces only going offline and recovering.
 
 **Text robustness:**
 
-- **Largest text sizes:** above a font scale of about 1.5, the row stacks into three lines, and the price never truncates.
-- **Spanish:** stats labels sit above their values, and price columns are sized from each locale's formatted values. One short Spanish term for the watchlist is used in the tab, the menu and the empty state.
+- **Largest text sizes:** the row keeps its single-line layout and grows taller. The price never truncates: the name gives way first, then the sparkline hides.
+- **Spanish:** stat tile labels sit above their values, and price columns are sized from each locale's formatted values. One short Spanish term, "Favoritos", is used in the tab, the menu and the empty state.
 
 ### Platform chrome
 
@@ -215,18 +230,20 @@ This was found by the motion designer.
 
 | Moment | Motion | Haptic |
 |---|---|---|
-| Price tick in a row | A tint behind the price rises in 80 ms and fades over 600 ms, at most once every 400 ms per row; a change of direction mid-fade switches color without a new peak | None |
-| Detail price | Rolling digits: only the digit slots that changed roll, and separators fade | None |
-| Star | Press-in to 0.9, then a spring with a small overshoot; only the star that was tapped animates, and the others switch at once | `toggleOn` / `toggleOff` |
-| Range switch | The native selector's own motion, plus a 350 ms line morph over equal point counts. If data hasn't arrived after 300 ms, the old line dims | `selection` |
+| Price tick in a row | None: the price and change update in place, as Decision 9 explains. The sparkline takes a new point at most every few seconds. | None |
+| Detail price | Rolling digits: only the digit slots that changed roll, and separators fade. Releasing a scrub rolls each slot back the shortest way. | None |
+| Header star | Press-in to 0.9, then a spring with a small overshoot; removing settles without one | `toggleOn` / `toggleOff` |
+| Row swipe | The row follows the finger, capped at the action's width with resistance beyond it, and arms at the threshold. In Stocks it springs home without overshoot, and the row's star pops in or out; in the Watchlist a committed row slides out. A menu action switches the star at once. | `swipeThreshold` as the swipe arms or disarms; `toggleOn` / `toggleOff` on commit |
+| Range switch | The native selector's own motion, plus a 350 ms line morph over equal point counts. If data hasn't arrived after 300 ms, the old line dims and the header shows the new period with "—". | `selection` |
 | Scrub | Starts after a 150 ms hold and locks scrolling; the cursor follows the finger 1:1; the header rolls back on release | `scrubBoundary` when crossing the high or low; `scrubStart` is judged on device |
 | Live dot on 1D | A slow halo pulse that stops and turns gray when stale | None |
-| Skeleton | One shared shimmer per screen, then a 200 ms cross-fade into content | None |
+| Skeleton | One shared shimmer per screen, starting once loading has lasted 300 ms. The opaque skeleton then fades out over the content in 200 ms, linear. | None |
 | Status capsule | Rises 16 points with a spring as its content fades in; the dot pulses while reconnecting; "Live" holds for 1.5 s, then the capsule leaves. On iOS the glass style animates in rather than the view's opacity, because glass doesn't render at low opacity. | None |
 
 - **Springs:** iOS springs use a duration and a damping ratio, like SwiftUI's springs. Android springs use Material 3 stiffness and damping values with `mass: 1`, because Reanimated defaults to `mass: 4`.
+- **Curves:** none eases in. Cross-fades are linear, so they read as even dissolves, and the range morph uses one curve on both platforms.
 - **Reduced motion:** `useMotionPreference()` stays current through `AccessibilityInfo` events. Every animation passes `reduceMotion` explicitly, because Reanimated's default jumps straight to the end value and would turn the fallback fades into instant changes. Haptics don't change under reduced motion, and they follow the system's own haptics switches.
-- **The motion spec covers the hard cases:** a digit count change, Spanish grouping, ticks arriving mid-roll, a second range switch before the first settles, late responses, and repeated haptics at the high and low.
+- **The motion spec covers the hard cases:** a digit count change, Spanish grouping, ticks arriving mid-roll, a second range switch before the first settles, late responses, a finger held at the swipe's threshold, and repeated haptics at the high and low.
 
 ### Hand-offs to later plans
 
@@ -239,7 +256,7 @@ This was found by the motion designer.
 | 003 | `Intl.NumberFormat.formatToParts` on Hermes; Pulsar preset names and `preloadPresets` |
 | 004, 005 | The 24-hour reference, high, low and volume keep moving forward, so they reach the app with the quotes or with periodic snapshots. This was found by the product manager. |
 | 005 | Telling "offline" from "can't reach the market", with the staff-engineer checking a network-status library |
-| 006 | The Android menu anchored to the measured row; the pure tint decision function |
+| 006 | The Android menu anchored to the measured row |
 | 007 | Resampling every range to equal point counts while keeping the high and low; the scrub's scroll lock in the current Victory Native |
 
 ## Tasks
