@@ -45,8 +45,8 @@ Curves use Reanimated's `Easing` functions, passed to `withTiming` ([docs](https
 | Token | iOS | Android | Use |
 |---|---|---|---|
 | `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering and leaving; small swaps at `duration.fast` |
-| `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
-| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, the capsule's opacity as it leaves, reduced-motion cross-fades. Opacity has no mass, and a linear fade reads as an even dissolve. |
+| `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph and the capsule leaving. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
+| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, reduced-motion cross-fades. Opacity has no mass, and a linear fade reads as an even dissolve. |
 | `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The connecting and reconnecting dot's pulse |
 | `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer and the halo |
 
@@ -266,11 +266,11 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** the connection state changes, or a pull to refresh fails while data stays on screen.
 2. **Purpose:** says what's wrong with the prices, in one place, and that the app is already handling it.
 3. **Motion:**
-   - **Entering:** the capsule rises 16 points with `spring.capsule` as its content fades in over `duration.fast`.
+   - **Entering:** the capsule rises 16 points and fades in on one progress, driven by `spring.capsule`, so its opacity arrives with its position. On iOS, a wrapper fades the glass and its content together.
    - **On iOS,** the opacity of the `GlassView` itself never animates, because glass doesn't render at low opacity. Its `glassEffectStyle` animates from `'none'` to `'regular'`, or a wrapper view fades while the style changes, as Expo documents for iOS 26.1 and later ([Expo glass effect](https://docs.expo.dev/versions/v58.0.0/sdk/glass-effect/)). Below iOS 26, or when `isLiquidGlassAvailable()` is false, the solid fallback shows.
    - **On Android,** the snackbar rises the same way, with `spring.capsule`'s Android values.
-   - **Leaving:** it moves down 16 points with `easing.out` while its opacity goes to 0 with `easing.fade`, over `duration.standard`.
-   - **Content swaps** cross-fade over `duration.fast`, while the capsule's width follows with a layout transition. The capsule sits outside the layout flow.
+   - **Leaving:** it moves down 16 points and fades to 0 on the same progress, over `duration.standard` with `easing.move`, so it never stands still while fading.
+   - **Content swaps** cross-fade over `duration.fast`, while the capsule's width and height follow over `duration.fast`. The capsule sits outside the layout flow.
    - **The connecting and reconnecting dot** is gray and pulses its opacity from 1 to 0.35 and back over `duration.pulseReconnect`, with `easing.pulse`.
    - **The mark swaps with the content:** the gray dot, the Wi-Fi-slash glyph and the accent dot for "Live" cross-fade with the text over `duration.fast`. None of them is red or green.
 4. **Choreography:**
