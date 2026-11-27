@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-27 |
 | Scope | The pnpm workspace and the Expo app, tooling, themes, motion tokens and the rolling-digit number, translation and number formatting, development builds on both platforms, the skills for checking on device and scaffolding features, and the checks the foundation rests on |
 | Depends on | [000 Approach](000-approach.md), [001 AI workspace](001-ai-workspace.md), [002 Design spec](002-design-spec.md) |
@@ -370,6 +370,8 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 | 007 | `RangeSelector` from `ui/native`; the formatting cost this plan measured, with the points prepared in chunks if one range takes more than a frame on a release build; the percent setting the detail change line's single tone, so on 1D the header always matches the row, and "+$0.01 (0.00%)" is neutral with no arrow; the longest Spanish compact value, for the stat tile's width; the development-only render failure in the chart, with [`ux-foundations.md`, section 5.5](../docs/design/ux-foundations.md#55-route-error-recovery)'s criterion |
 | 006 to 010 | The development-only gallery at `markets://gallery`: each plan adds its shared components and their states |
 | 008 | Watchlist rows animating in and out, before the tab's list is built; if it fails, rows close the gap at once and Legend List stays. "Browse Stocks" links to `/`, which switches tabs |
+| 007 | The price display caps its text scaling: at iOS's largest accessibility size, `RollingNumber` clipped a Spanish price to "189,2…" on the checks screen |
+| 009 | On Android, the window shows the system's gray instead of the theme's background for the moment before the first render, most visibly in dark mode; the splash screen sets it |
 
 ## Tasks
 
@@ -468,11 +470,107 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 
 ## Outcome
 
-To be written when the plan closes.
+The foundation is in place. A fresh clone installs with `pnpm install`, passes `pnpm expo-doctor`, and opens on Stocks as a development build on the iOS 27.2 simulator and the Pixel_10_Pro emulator. The app has:
+
+- native tabs for Stocks and Watchlist, with one detail route in both stacks;
+- light and dark themes built from the tokens;
+- English and Spanish catalogs with typed keys, and formatting through FormatJS by locale;
+- the motion tokens, the feedback map and the rolling-digit number;
+- MMKV storage;
+- the overlay where plans 005 and 006 place the status capsule;
+- the native range selector;
+- a development-only component gallery.
+
+Typecheck, lint with the boundary, string, right-to-left and import rules, the tests and the pre-commit hook run from the root. The `verify-on-device` and `new-feature` skills and the editing hooks are in place. Every check this plan kept ran on both platforms, except the two that need an Android 12 emulator.
+
+The differences from the plan, and why:
+
+- **Android's range selector is Material 3's connected button group, from a local Expo module.**
+  - The plan's first choice, Expo UI's `SegmentedButton` row, worked, but it puts a checkmark on every segment, which suits a set of filters rather than one choice of range, and it didn't match the design system's card.
+  - Expo UI 58's `ToggleButton` takes no connected shapes, and its Compose primitives animate color but not corner radii, so a version built from them changed shape with no motion.
+  - Material 3's own `ToggleButton`s with `ButtonGroupDefaults`' connected shapes morph on press and on selection, and Expo UI already ships that Material 3 version, 1.5.0-beta01. So `apps/mobile/modules/connected-button-group` is one Kotlin file that renders them inside Expo UI's `Host`, pinned to the Compose and Material 3 versions Expo UI uses, so the app carries one copy of each.
+  - Each segment draws at 40 dp with a 48 dp touch target, as Material's buttons do. The shape morphs over about 300 ms, and the color switches at once, as in Material's own control.
+  - It takes the place of the custom Compose view that plan 002 had set aside. The spec, the card, `tokens.json`, the Expo UI rule and `CLAUDE.md` now describe it.
+- **iOS keeps the segmented control at the system's 32 points,** below the 44-point target. SwiftUI's next native size, `controlSize('large')`, gives 49 points, which looked too large on device, and there's no native size between them. `ux-foundations.md` records the exception. The control also keeps the system's thumb colors, because the `surface-elevated` thumb that `tokens.md` names almost disappeared into the track in dark mode.
+- **The capsule's offset is measured on Android.** The template's fixed 80 dp held at default settings, but at 200% font scale Material's navigation bar grows by about 12 dp, and the capsule overlapped it by about 3 dp. Each tab's stack now reports where its content ends, through `measureInWindow`, and the capsule sits 8 dp above that. iOS's tab bar doesn't grow with text size, so iOS keeps the fixed 50 points. The capsule is still rendered once at app level, so plan 002's Decision 2 holds and the per-tab fallback wasn't needed.
+- **Dates follow each platform's wording.** Only `NumberFormat` is polyfilled, so dates come from Hermes's own `DateTimeFormat`. In en-US, iOS writes "Nov 26 at 2:31 PM" where Android and Node write "Nov 26, 2:31 PM". The shared test cases accept both, and record 0009 records it.
+- **Feature catalogs register in `src/i18n.ts`,** which the entry file imports before Expo Router, rather than in the root layout. Translation is ready before the first route renders, and the boundary rules let entry files import features, while `core` can't. The `new-feature` skill follows the code.
+- **A development-only gallery stays.** Decision 10 had set one aside. After the checks screen left, Aitor asked for a screen showing the shared components, so `markets://gallery` shows the rolling-digit number and the range selector with controls for their hard-to-reach states, in development builds only. Each later plan adds its components. Decision 10, the tasks and the acceptance criteria were amended before it was built.
+- **ESLint stays on version 9, which reached end of life on 2026-08-06.** Decision 6 first called it maintained. Expo SDK 58's `expo lint` still installs ESLint 9 with `eslint-config-expo`, whose React plugin breaks on ESLint 10, so Decision 6 now says so and names when to revisit it.
+- **The doctor script is `pnpm expo-doctor`,** because pnpm 12 has a built-in `doctor` command.
+- **The Android 12 checks didn't run:** AndroidX's haptic fallbacks below Android 14, and silence with touch feedback off. The emulator image wasn't installed. Unit tests cover the mapping by Android version, and on API 37 each feedback name played its expected constant through the system call.
+- **Two new hand-offs,** in the table above: plan 007 caps the price display's text scaling, and plan 009 sets Android's window background before the first render.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Commands | `pnpm typecheck`, `pnpm lint` and all 209 tests pass; `pnpm expo-doctor` passes 20 of 20 checks |
+| Lint rules | The lint test fails every boundary rule in its aliased and relative forms, a platform Expo UI import outside `ui/native`, the deprecated native tabs import, a raw JSX string, a hard-coded accessibility label and a left or right style |
+| Pre-commit | On a scratch branch, a misformatted staged file was formatted, an unstaged change in the same file stayed unstaged, and a lint error stopped the commit |
+| Fresh clone | A clean clone of the branch installed with no prompt and passed typecheck, lint, the tests and `pnpm expo-doctor`; `CI=1 pnpm ios` and `CI=1 pnpm android` built with no prompt and opened on Stocks |
+| AI workspace | The format hook formatted a file on a real edit, and the typecheck hook ran when turns ended. A fresh subagent with only `verify-on-device` reached Stocks and its screenshot on both platforms |
+| Native tabs | Both tabs show their labels and symbols in English and Spanish, and each header shows the tab's title. Against the Stocks mockup on iOS 27.2: the specified `chart.line.uptrend.xyaxis` symbol draws axes and an arrow where the mockup drew a bare line; the tab bar is about 190 points wide against about 196; unselected icons and labels use the system's primary color, not `text-secondary`; labels and icons keep the system's sizes. On Android, a green dynamic palette leaves the selected tab in `accent` and `nav-indicator` |
+| Shared routes | Detail opens inside the tab it was opened from, with that tab selected, and back returns to it. A cold `markets://asset/AAPL` opens detail with Stocks selected, and back shows Stocks. `markets://watchlist` from Stocks switches tabs. An unknown route opens Stocks. Android back from the Watchlist root shows Stocks |
+| Themes | Switching the appearance while the app runs updates screens, headers, tabs, the range selector and the status bar on both platforms. No frame of a recorded push and pop in dark mode averages brighter than 16 of 255. The contrast test passes for all 33 pairs |
+| Storage | The lockfile holds one `react-native-nitro-modules`, 0.37.2, and a value saved by MMKV shows again after a force quit and relaunch on both platforms |
+| Range selector | Six segments in both languages. Every label shows in full at iOS's largest accessibility size and at 360 dp and 200% in Spanish on Android. VoiceOver and TalkBack read "1 week" and "1 semana" with the selected state. On Android each change plays one `SEGMENT_TICK` and tapping the selected range plays none, with nothing added by Material's control; whether iOS's native control plays its own haptic can't be observed on the simulator |
+| Formatting | All 24 number cases match on both platforms in en-US, es-ES and es-MX, and es-MX shows es-ES values. Dates match except iOS's en-US wording above. Spanish compact values and the timing of 1,000 prices, about 20 to 31 ms in development builds, are in record 0009 |
+| Plural rules | Both platforms read "1 month", "3 months", "1 mes" and "3 meses" |
+| Haptics | On the iOS simulator each preset played with no warning in the log; the simulator's sound couldn't be heard by the agent. On API 37, `dumpsys vibrator_manager` showed each feedback name's constant through the system call, such as `SEGMENT_TICK` for `selection` and `GESTURE_START` for `scrubStart`. Android 12: not run |
+| jest-expo | 58.0.16, matching SDK 58.1.0's ~58.0.16 |
+| Rolling digits | On both platforms, ticks roll only the changed slots in their direction; 999.99 to 1,000.01 and 9999,99 US$ to 10.000,01 US$ add the slot and separator and settle together; a scrub release rolls the changed slots and fades removed ones; a snapshot or an unchanged price doesn't roll; screen readers get one element with the full price. Whether a tick announces anything while focused can't be tested on simulators |
+| Reduced motion | Turning Reduce Motion or Remove animations on while the app runs makes the next change jump, and turning it off restores the roll, with no restart, on both platforms |
+| Capsule | 8.7 points above the tab bar on iOS and 8.0 dp on Android, the same on Stocks, Watchlist and detail; 8.0 dp with three-button navigation; 8.7 points on iOS at its largest text size in Spanish; 7.9 dp on Android at 360 dp and 200% in Spanish, after the fix. It stays put through pushes and pops, taps beside it reach the content and the tabs, and an iOS recording shows no solid or blank glass frame |
+| Checks screen removed | `markets://checks` opens Stocks on both platforms, and the routes, catalogs and features match their state before the checks screen was added |
+| Gallery | `markets://gallery` opens in the Stocks tab with both sections, in English and Spanish, on both platforms. The redirect outside development builds comes from the route's `__DEV__` guard; no release build ran in this plan |
+| Records and spec | Records 0005, 0006 and 0009 hold their results, and 0001 and 0004 name the plans that run their checks. The RangeSelector card and its PNG exports show the connected group, which the Android mockup already drew |
 
 ### AI notes
 
-- **Agents and tools:** …
-- **Suggestions accepted, changed or declined, and why:** …
-- **Decisions Aitor challenged, and where each landed:** …
-- **AI mistakes caught:** …
+- **Agents and tools:**
+  - **Reviews of the draft:** the `staff-engineer` subagent checked the plan against npm, package source and official docs, with 23 findings. The `product-manager` subagent then checked scope, owners and acceptance criteria, with 19 findings and 8 questions. They ran one at a time, and the agent brought each review's findings to Aitor with a recommendation before changing the draft.
+  - **Skills:** `write-plan` for the plan and record 0009, `expo-ui` for the range selector, Argent's app workflow and emulator skills, and `update-config` for the hooks. The agent wrote the `verify-on-device` and `new-feature` skills in task 13.
+  - **Device checks:** the agent ran every check through Argent: full-resolution screenshots for measurements, accessibility trees for labels and touch targets, screen recordings for motion, and Metro's log. `xcrun simctl` and `adb` set the appearance, language, display density, font scale, navigation mode and animation scales, and `dumpsys vibrator_manager` showed which haptic played.
+  - **Fresh session:** a fresh general-purpose subagent, given only the `verify-on-device` skill, reached Stocks on both platforms. It reported what the skill left unclear: the device names, what each Metro status means, how to tell a rebuild is needed, where screenshots go, and restarting the app before checking. The agent proposed fixes, and Aitor had them applied before task 15.
+- **Working pattern:** Aitor approved each task before the next began, and the agent reported every result and waited.
+- **Decisions Aitor challenged, and where each landed:**
+  - **The Android range selector:**
+    - The agent first built Expo UI's `SegmentedButton` row, as the plan said. On the emulator, Aitor found it looked nothing like the design system's card, and judged a checkmark on each segment bad UX for a tabbed choice of range.
+    - The agent then rebuilt the card from Expo UI's Compose primitives. Aitor confirmed it matched the spec, but noticed that the shape and color changed at once, with no motion.
+    - The agent found that Expo UI 58 can't animate corner radii, and that Material 3's connected button group, already bundled with Expo UI, morphs on its own. It offered four options.
+    - Aitor chose Material's group in a local Expo module, the agent's recommendation, judging that rendering the platform's actual component is worth the extra native code. The Expo UI rule and `CLAUDE.md` now name that path for controls Expo UI lacks.
+  - **The gallery:** after the checks screen was removed, Aitor asked whether the app would have a screen with all the design system's components. The agent pointed to Decision 10, which had set a gallery aside, and recommended keeping it that way, since the design system and its exports show every state, while describing a development-only route and Storybook. Aitor chose the development-only route, then the agent's recommended options: building it now, in this plan, with components and their states.
+  - **The iOS segment height:** the agent found the native control 32 points tall, under the 44-point rule, and recommended trying a larger native size. Aitor judged `controlSize('large')`'s 49 points too large on device, so the system size stays as a recorded exception.
+  - **Dates:** the agent recommended formatting the date and the time separately and joining them, so both platforms match. Aitor chose to keep each platform's own wording.
+  - **Locales:** the staff engineer found that loading only English and Spanish data couldn't follow the device's full locale. The agent recommended six locales. Aitor first chose languages only, then decided to format by locale but ship only en-US and es-ES. Record 0009 partly replaces 0006 through a row in 0006's header, which the agent recommended over a full replacement record.
+  - **The minus sign:** the product manager found that the spec writes a true minus where `Intl` gives a hyphen-minus. The agent recommended switching to the true minus; Aitor chose `Intl`'s hyphen-minus, and the spec's example changed.
+  - **Smaller calls:**
+    - Aitor asked for the checks screen's buttons to size to their text.
+    - Aitor declined installing the Android 12 emulator image, so those checks are recorded as not run.
+    - For the fresh-session check, the agent recommended that Aitor open a new session; Aitor chose a fresh subagent instead.
+- **Suggestions accepted, changed or declined, and why:**
+  - **Accepted from the agent:**
+    - splitting the spike's checks by where each answer is used, from three options, so each runs on real data before the code that depends on it;
+    - keeping `RollingNumber` in this plan, where the staff engineer had suggested moving the component to plan 007;
+    - running the checks on iOS 27.2, which Aitor had already started downloading;
+    - ESLint 9 with Expo's config, after the agent found ESLint 9 past its end of life during install;
+    - handing the route error boundary to plans 005 to 007;
+    - "No se puede conectar con el mercado" for the capsule's Spanish, the product manager's draft;
+    - measuring the capsule's offset on Android rather than rendering the capsule per tab;
+    - the agent's additions to the product manager's review: Android back returning to Stocks, per-app languages, `supportsRTL: false`, the percent setting the detail line's tone, and a threshold for the formatting cost.
+  - **Staff engineer's review:** Aitor approved every other finding with the agent's recommendations. They included AndroidX's haptic mapping with Pulsar's engine off on Android, the TypeScript resolver for the boundary rules, the checks screen inside a tab's stack, app IDs for non-interactive builds, and pnpm's release-age exclusions for the Expo packages published the day before.
+  - **Product manager's review:** it found that the project skills, the hooks and the route error boundary had no owner, that the Pulsar check targeted an Android version where it would pass either way, that moved checks had lost parts, and that some acceptance criteria couldn't be observed. Aitor approved every finding with the agent's recommendations. They included the rewritten criteria and two tab groups sharing only `asset/[id]`, which the agent proposed after the reviewer found that `markets://watchlist` would open inside Stocks.
+- **AI mistakes caught:**
+  - **In the draft, by the staff engineer:**
+    - Decision 3 reversed two of AndroidX's three haptic fallbacks.
+    - Record 0009 said FormatJS's detection would load the polyfill on iOS alone, when Hermes lacks the same features on both platforms.
+    - A checks route at the root would have silently opened Stocks.
+    - Decision 9 credited the first anchor for where cold links land, where Expo Router takes the first match alphabetically.
+    - The app config lacked the app IDs a non-interactive build needs.
+
+    All were fixed before the plan was accepted.
+  - **ESLint 9:** the plan called ESLint 9 maintained, and the review didn't catch it. The agent found it past its end of life while installing it, and Decision 6 was corrected before Aitor chose to keep it.
+  - **A hidden build failure:** a background build piped through `tail` hid an Xcode error 65. The agent caught it, and builds now log to a file and report their exit code, as `verify-on-device` says.
+  - **Build output in a commit:** the range selector's first commit included the local module's Gradle build folder. The agent caught it before pushing, amended the commit, and added an ignore rule.
+  - **Commands outside the rules:** twice the agent ran a `node` command without asking first, against the project's rule: once inside a compound search command, and once to check the version before the fresh clone. Neither changed anything, and the agent told Aitor both times.
