@@ -73,5 +73,5 @@ Leave both devices in light mode and English when done.
 
 ## 6. Report
 
-- Keep full-resolution screenshots of each changed screen on both platforms, named `<screen>-<platform>-<theme>.png`, for the Verification table in the pull request. Save them in the session's scratchpad, outside the repository; Argent's own recordings land in `.argent/recordings/`; keep that folder out of commits too.
+- Keep full-resolution screenshots of each changed screen on both platforms, named `<screen>-<platform>-<theme>.png`, for the Verification table in the pull request. Save them in the session's scratchpad, outside the repository; Argent's own recordings land in `.argent/recordings/`, which git ignores.
 - Report what was checked, on which devices and OS versions, and what couldn't be checked.

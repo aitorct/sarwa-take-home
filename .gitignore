@@ -5,3 +5,6 @@ node_modules/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Argent's screen recordings
+.argent/recordings/
