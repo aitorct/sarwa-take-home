@@ -13,3 +13,4 @@ Each record explains one lasting choice: its context, the decision, why it won, 
 | [0007](0007-numbers.md) | Numbers as decimal strings with big.js | Accepted |
 | [0008](0008-testing.md) | Testing with Jest, React Native Testing Library, Vitest and Argent flows | Accepted |
 | [0009](0009-number-formatting.md) | Number and date formatting with FormatJS's NumberFormat, by locale | Accepted |
+| [0010](0010-market-api.md) | The market API: REST payloads and a versioned socket protocol | Accepted |
