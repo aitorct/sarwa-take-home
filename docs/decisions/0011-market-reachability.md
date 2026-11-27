@@ -21,7 +21,7 @@ Problem states come from the stream, and the device's network only picks the wor
 
 ## Decision
 
-The stream's health decides whether the market is reachable, for the status capsule, the stale marks and TanStack Query alike. `onlineManager` is online while health reports no problem, and offline once a problem shows, after the 3-second grace period. Queries use `networkMode: 'offlineFirst'`; their retries continue without limit while the stream isn't live, and 3 failures while it is live end in an error. `expo-network` only tells "You're offline" from "Can't reach the market".
+The stream's health decides whether the market is reachable, for the status capsule, the stale marks and TanStack Query alike. `onlineManager` is online while health reports no problem, and offline once a problem shows, after the 3-second grace period. Queries use `networkMode: 'offlineFirst'`; their retries continue without limit, a second apart, while the stream isn't live, and after 3 retries while it is live, the next failure ends in an error. `expo-network` only tells "You're offline" from "Can't reach the market".
 
 ## Why
 
