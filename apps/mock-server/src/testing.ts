@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp, type AppOptions } from './app.ts';
 import { Market } from './engine/market.ts';
 import { createLogger } from './log.ts';
+import { StreamHub } from './stream.ts';
 import { ANCHOR, DEFAULT_SEED, UNIVERSE } from './universe.ts';
 
 /** A moment off every grid, about four weeks after the anchor. */
@@ -25,6 +26,7 @@ export function testMarket(): Market {
 
 export type TestApp = {
   readonly app: FastifyInstance;
+  readonly hub: StreamHub;
   /** Every wait the app asked for, in milliseconds, in order. */
   readonly waits: number[];
   readonly lines: string[];
@@ -33,15 +35,20 @@ export type TestApp = {
 export function testApp(overrides: Partial<AppOptions> = {}): TestApp {
   const waits: number[] = [];
   const lines: string[] = [];
+  const log = createLogger('debug', (line) => lines.push(line));
+  const market = overrides.market ?? testMarket();
+  const clock = overrides.clock ?? (() => TEST_NOW);
+  const hub = overrides.hub ?? new StreamHub({ market, clock, log });
   const app = buildApp({
-    log: createLogger('debug', (line) => lines.push(line)),
-    market: testMarket(),
-    clock: () => TEST_NOW,
+    log,
+    hub,
+    market,
+    clock,
     latency: () => 0,
     sleep: async (milliseconds) => {
       waits.push(milliseconds);
     },
     ...overrides,
   });
-  return { app, waits, lines };
+  return { app, hub, waits, lines };
 }

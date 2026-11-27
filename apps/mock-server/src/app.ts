@@ -1,18 +1,21 @@
+import fastifyWebsocket from '@fastify/websocket';
 import { fastify, type FastifyInstance } from 'fastify';
 
 import { apiError } from './errors.ts';
 import type { Logger } from './log.ts';
 import { assetRoutes, type RestOptions } from './rest.ts';
+import { MAX_MESSAGE_BYTES, type StreamHub } from './stream.ts';
 
 export type AppOptions = RestOptions & {
   readonly log: Logger;
+  readonly hub: StreamHub;
 };
 
 /**
  * The server's routes and socket, for `main.ts` and for tests, which call it through Fastify's
  * `inject`. Each plan task adds what its feature needs to the options.
  */
-export function buildApp({ log, ...rest }: AppOptions): FastifyInstance {
+export function buildApp({ log, hub, ...rest }: AppOptions): FastifyInstance {
   // Fastify's own JSON logger stays off; the server prints readable lines through `log`.
   const app = fastify({ logger: false });
 
@@ -24,6 +27,12 @@ export function buildApp({ log, ...rest }: AppOptions): FastifyInstance {
 
   app.get('/health', async () => ({ status: 'ok' }));
   assetRoutes(app, rest);
+
+  // The socket. A message over 64 KB closes the connection with code 1009, through ws's maxPayload.
+  void app.register(fastifyWebsocket, { options: { maxPayload: MAX_MESSAGE_BYTES } });
+  void app.register(async (scope) => {
+    scope.get('/stream', { websocket: true }, (socket) => hub.attach(socket));
+  });
 
   // Fastify's default not-found and error bodies don't match the API's, so both answer with it.
   app.setNotFoundHandler((request, reply) => {

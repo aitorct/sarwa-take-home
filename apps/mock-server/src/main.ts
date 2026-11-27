@@ -10,6 +10,7 @@ import { ConfigError, readConfig, type Config } from './config.ts';
 import { Market } from './engine/market.ts';
 import { createLatency } from './latency.ts';
 import { banner, createLogger, networkAddresses } from './log.ts';
+import { startHub, StreamHub } from './stream.ts';
 import { ANCHOR, UNIVERSE } from './universe.ts';
 
 function loadConfig(): Config {
@@ -40,11 +41,19 @@ const market = new Market({
   now: clock(),
 });
 log.debug(`Market ready in ${Math.round(performance.now() - started)} ms`);
-// Moves the market forward, so its storage stays bounded while nothing asks for it.
-const advancing = setInterval(() => market.advance(clock()), 1000);
+
+// The hub's frames move the market forward, so its storage stays bounded.
+const hub = new StreamHub({ market, clock, log });
+const stopHub = startHub(hub, {
+  every: (milliseconds, task) => {
+    const timer = setInterval(task, milliseconds);
+    return () => clearInterval(timer);
+  },
+});
 
 const app = buildApp({
   log,
+  hub,
   market,
   clock,
   latency: createLatency(config.latencyMs, config.seed),
@@ -79,7 +88,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     if (closing) return;
     closing = true;
     log.info('Shutting down');
-    clearInterval(advancing);
+    stopHub();
+    hub.closeAll(1001, 'The server is shutting down');
     void app.close().then(() => process.exit(0));
   });
 }
