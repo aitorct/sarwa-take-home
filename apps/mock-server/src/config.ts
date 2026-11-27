@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { z } from 'zod';
 
 import { switchesFromFlags, type SwitchValues } from './dev/switches.ts';
@@ -43,6 +46,12 @@ export type Config = {
 };
 
 export class ConfigError extends Error {}
+
+/** Loads the local flags in `apps/mock-server/.env`, when the file exists. Flags set in the shell win. */
+export function loadLocalEnv(): void {
+  const envFile = fileURLToPath(new URL('../.env', import.meta.url));
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+}
 
 const DEFAULTS = Flags.parse({});
 

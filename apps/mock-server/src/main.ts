@@ -1,12 +1,10 @@
 // Starts the mock server: reads the flags, listens, prints where to reach it, and closes cleanly.
-import { existsSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 
 import { PROTOCOL_VERSION } from '@markets/contracts';
 
 import { buildApp } from './app.ts';
-import { ConfigError, readConfig, type Config } from './config.ts';
+import { ConfigError, loadLocalEnv, readConfig, type Config } from './config.ts';
 import { Switches } from './dev/switches.ts';
 import { Market } from './engine/market.ts';
 import { Random, streamFor } from './engine/random.ts';
@@ -16,9 +14,7 @@ import { startHub, StreamHub } from './stream.ts';
 import { ANCHOR, UNIVERSE } from './universe.ts';
 
 function loadConfig(): Config {
-  // Local flags in apps/mock-server/.env, when the file exists. Flags set in the shell win.
-  const envFile = fileURLToPath(new URL('../.env', import.meta.url));
-  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  loadLocalEnv();
   try {
     return readConfig(process.env);
   } catch (error) {

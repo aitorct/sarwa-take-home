@@ -1,6 +1,17 @@
 // pnpm market: the development switches, and a socket's frames, without hand-written curl.
-import { HEARTBEAT_INTERVAL_MS, ServerMessage, type Quote } from '@markets/contracts';
+import {
+  HEARTBEAT_INTERVAL_MS,
+  PROTOCOL_VERSION,
+  ServerMessage,
+  type Quote,
+  type SubscribeMessage,
+} from '@markets/contracts';
 
+import { parseTailArgs } from './cli-args.ts';
+import { loadLocalEnv } from './config.ts';
+
+// The same flags as the server, so a PORT set in apps/mock-server/.env reaches both.
+loadLocalEnv();
 const base = process.env.MARKET_URL ?? `http://localhost:${process.env.PORT ?? 4000}`;
 const [command = 'help', ...args] = process.argv.slice(2);
 
@@ -67,12 +78,9 @@ function describe(message: ServerMessage): string {
 }
 
 async function tail(): Promise<void> {
-  const secondsAt = args.indexOf('--seconds');
-  const seconds = secondsAt === -1 ? undefined : Number(args[secondsAt + 1]);
-  if (seconds !== undefined && !(seconds > 0))
-    fail('--seconds takes a number of seconds, such as --seconds 60');
-  const ids = args.filter((arg, index) => !arg.startsWith('--') && index !== secondsAt + 1);
-  if (ids.length === 0) fail('Name the ids to watch, such as pnpm market tail AAPL MSFT');
+  const parsed = parseTailArgs(args);
+  if ('error' in parsed) fail(parsed.error);
+  const { ids, seconds } = parsed;
 
   const url = new URL('/stream', base);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -85,18 +93,26 @@ async function tail(): Promise<void> {
   const last = new Map<string, string>();
 
   let opened = false;
+  let timedOut = false;
   socket.addEventListener('open', () => {
     opened = true;
     openedAt = Date.now();
-    socket.send(JSON.stringify({ v: 1, type: 'subscribe', ids }));
+    const subscribe: SubscribeMessage = { v: PROTOCOL_VERSION, type: 'subscribe', ids: [...ids] };
+    socket.send(JSON.stringify(subscribe));
   });
   socket.addEventListener('message', (event) => {
-    const parsed = ServerMessage.safeParse(JSON.parse(String(event.data)));
-    if (!parsed.success) {
+    let json: unknown;
+    try {
+      json = JSON.parse(String(event.data));
+    } catch {
+      json = undefined;
+    }
+    const valid = ServerMessage.safeParse(json);
+    if (!valid.success) {
       process.stdout.write(`Invalid message: ${String(event.data)}\n`);
       return;
     }
-    const message = parsed.data;
+    const message = valid.data;
     received++;
     process.stdout.write(`${describe(message)}\n`);
     if (message.type === 'heartbeat') heartbeatTimes.push(Date.now());
@@ -140,6 +156,11 @@ async function tail(): Promise<void> {
   // refused, which /health tells apart, or can't be reached at all.
   socket.addEventListener('error', () => {
     if (opened) return;
+    if (timedOut) {
+      // The time ran out before the socket opened, such as under a long DELAY=stream.
+      process.stdout.write(`\nNothing arrived in ${seconds} s; the socket hadn't opened yet.\n`);
+      process.exit(0);
+    }
     void fetch(new URL('/health', base))
       .then((response) => response.ok)
       .catch(() => false)
@@ -160,7 +181,10 @@ async function tail(): Promise<void> {
   });
 
   if (seconds !== undefined) {
-    setTimeout(() => socket.close(1000), seconds * 1000);
+    setTimeout(() => {
+      timedOut = true;
+      socket.close(1000);
+    }, seconds * 1000);
   }
 }
 
