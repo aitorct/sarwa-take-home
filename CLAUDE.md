@@ -72,7 +72,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 - **Native chrome, shared content.** Navigation and controls are native: Expo Router's native tabs and stack, Expo UI controls and `expo-symbols` icons, and, where Expo UI lacks a control, the platform's own component through a local Expo module. The live list and the chart are shared React Native and Skia code carrying one brand.
 - **iOS 26 and later,** set by `ios.deploymentTarget` in `app.config.ts`. The design is built on Liquid Glass, and the headers rely on the system's scroll-edge effect. A production app would also support earlier versions, with a non-glass version of each glass surface built and checked there; this take-home targets iOS 26 to fit its time frame.
 - **Module boundaries in `apps/mobile/src/`**, enforced by ESLint with eslint-plugin-boundaries:
-  - routes in `app/` import features, and features import `core`, `ui` and `lib`;
+  - routes in `app/` import features, and `core`, `ui` and `lib` for layouts and app-wide wiring; features import `core`, `ui` and `lib`;
   - each feature exposes a public `index.ts`, and other features import only from it;
   - `core` never imports a feature, so app-wide wiring lives in the root layout and the entry files, `src/index.ts` and `src/i18n.ts`;
   - `ui` and `lib` import neither `core` nor a feature, and `lib` imports nothing else in `src`, so shared code stays independent of the app;
@@ -87,7 +87,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 
 - **TypeScript strict.** Every inbound message and payload is validated against `contracts` before the app uses it.
 - **Numbers:** prices and money travel as decimal strings at each asset's precision and are computed with big.js. Plain numbers appear only where exactness can't show, such as chart coordinates and animations. See the [numbers record](docs/decisions/0007-numbers.md).
-- **Text:** every user-facing string, accessibility labels included, comes from the feature's English and Spanish catalogs through typed i18next keys. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`. See the [localization record](docs/decisions/0006-localization.md).
+- **Text:** every user-facing string, accessibility labels included, comes from the feature's English and Spanish catalogs through typed i18next keys. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`. See the [localization record](docs/decisions/0006-localization.md) and the [number formatting record](docs/decisions/0009-number-formatting.md).
 - **RTL-ready layout:**
   - styles use start and end, never left or right, and text alignment stays on its default;
   - directional icons such as chevrons and back arrows mirror, while logos, checkmarks and the chart don't;
@@ -124,7 +124,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 
 ## Agents, skills and tools
 
-**Path-scoped rules** in `.claude/rules/` load when an agent works on matching files: docs and plans, the realtime layer, the Expo UI wrappers, the mock server, contracts and tests. `argent.md` always loads.
+**Path-scoped rules** in `.claude/rules/` load when an agent works on matching files: docs and plans, the realtime layer, the Expo UI wrappers and local Expo modules, the mock server, contracts and tests. `argent.md` always loads.
 
 **Subagents** in `.claude/agents/` start with a fresh context and are read-only: they advise and draft, and the main session makes the changes.
 
@@ -144,7 +144,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 
 The plans that first need them add `charts` and `perf-check`.
 
-**Hooks** in `.claude/settings.json`: Prettier formats each file Claude Code edits, and `pnpm typecheck` runs when a turn ends with code changes, handing any errors back. `pnpm typecheck`, `lint`, `test` and `format` run without asking.
+**Hooks** in `.claude/settings.json`: Prettier formats each code and config file Claude Code edits, and `pnpm typecheck` runs when a turn ends with code changes, handing any errors back. Markdown, `docs/`, `plans/` and `.claude/` are written by hand, so `.prettierignore` skips them. `pnpm typecheck`, `lint`, `test` and `format` run without asking.
 
 **Third-party skills** are installed with the skills CLI, committed, and pinned to a commit in `skills-lock.json`:
 
