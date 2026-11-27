@@ -3,6 +3,7 @@ import 'i18next';
 
 import type common from './core/i18n/locales/en.json';
 import type assetDetail from './features/asset-detail/locales/en.json';
+import type checks from './features/checks/locales/en.json';
 import type markets from './features/markets/locales/en.json';
 import type watchlist from './features/watchlist/locales/en.json';
 
@@ -14,6 +15,7 @@ declare module 'i18next' {
       markets: typeof markets;
       watchlist: typeof watchlist;
       'asset-detail': typeof assetDetail;
+      checks: typeof checks;
     };
   }
 }

@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
 
+import { SampleCapsule } from '@/features/checks';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
 import { CapsuleSlot } from '@/ui/overlay';
 
@@ -35,7 +36,7 @@ export default function RootLayout() {
         </NativeTabs.Trigger>
       </NativeTabs>
       {/* Rendered once over every screen; plans 005 and 006 put the status capsule here. */}
-      <CapsuleSlot />
+      <CapsuleSlot>{__DEV__ ? <SampleCapsule /> : null}</CapsuleSlot>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

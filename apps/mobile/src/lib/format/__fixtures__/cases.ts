@@ -14,7 +14,10 @@ import {
 export type FormatCase = {
   name: string;
   run: () => string;
+  /** The output on Node, which the unit tests compare. */
   expected: string;
+  /** Other outputs a platform's own Intl gives, which the on-device check also accepts. */
+  alsoAccepted?: string[];
   tone?: Tone;
 };
 
@@ -151,6 +154,8 @@ export const FORMAT_CASES: FormatCase[] = [
     name: 'date and time',
     run: () => formatDateTime(TIMESTAMP, { ...US, ...UTC, hour12: true }),
     expected: 'Nov 26, 2:31 PM',
+    // Dates use each platform's own DateTimeFormat, and iOS words this pattern with "at".
+    alsoAccepted: ['Nov 26 at 2:31 PM'],
   },
   {
     name: 'date and time, Spain',
