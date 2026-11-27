@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
 
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
+import { CapsuleSlot } from '@/ui/overlay';
 
 export default function RootLayout() {
   const { t } = useTranslation(['markets', 'watchlist']);
@@ -33,6 +34,8 @@ export default function RootLayout() {
           <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
+      {/* Rendered once over every screen; plans 005 and 006 put the status capsule here. */}
+      <CapsuleSlot />
       <StatusBar style="auto" />
     </ThemeProvider>
   );
