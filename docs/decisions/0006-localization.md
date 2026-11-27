@@ -5,6 +5,7 @@
 | Status | Accepted |
 | Date | 2026-11-26 |
 | Decided in | [000 Approach](../../plans/000-approach.md) |
+| Partly replaced by | [0009](0009-number-formatting.md), for number and date formatting |
 
 ## Context
 

@@ -9,6 +9,7 @@ Each record explains one lasting choice: its context, the decision, why it won, 
 | [0003](0003-client-state.md) | Client state with Zustand on MMKV | Accepted |
 | [0004](0004-charts.md) | Charts with Victory Native | Accepted |
 | [0005](0005-styling.md) | Styling with Unistyles 3 | Accepted |
-| [0006](0006-localization.md) | Localization with i18next, RTL-ready | Accepted |
+| [0006](0006-localization.md) | Localization with i18next, RTL-ready | Accepted, partly replaced by 0009 |
 | [0007](0007-numbers.md) | Numbers as decimal strings with big.js | Accepted |
 | [0008](0008-testing.md) | Testing with Jest, React Native Testing Library, Vitest and Argent flows | Accepted |
+| [0009](0009-number-formatting.md) | Number and date formatting with FormatJS's NumberFormat, by locale | Accepted |
