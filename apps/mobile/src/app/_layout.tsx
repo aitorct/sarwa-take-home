@@ -12,6 +12,7 @@ import { apiConfig } from '@/core/config';
 import { createMarket, MarketProvider } from '@/core/market';
 import { delay } from '@/ui/motion';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
+import { HoldWatched } from '@/features/watchlist';
 import { CapsuleSlot } from '@/ui/overlay';
 
 // The market's services: the stream, the prices, the connection's health and the query client.
@@ -41,6 +42,8 @@ export default function RootLayout() {
 
   return (
     <MarketProvider market={market}>
+      {/* Watched stocks stay live for the whole session. */}
+      <HoldWatched />
       <ThemeProvider value={navigationTheme}>
         {/* Gesture Handler 3 needs one root above every gesture: the rows' swipes. */}
         <GestureHandlerRootView style={styles.root}>
