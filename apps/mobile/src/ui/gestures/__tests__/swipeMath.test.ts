@@ -1,7 +1,11 @@
 import {
+  iconOpacity,
+  iconScale,
+  labelOpacity,
   nextArmed,
   releaseCommits,
   releaseVelocity,
+  REVEAL,
   SWIPE,
   swipeOffset,
   swipeTravel,
@@ -78,5 +82,48 @@ describe('the release velocity', () => {
       -200 * Math.exp(-1),
       3,
     );
+  });
+});
+
+describe('the action’s reveal', () => {
+  it('shows the icon only once it fits: 0 up to 24 points, 1 from 40', () => {
+    expect([0, 24, 32, 40, 60].map((offset) => iconOpacity(offset, 22 * 1.08))).toEqual([
+      0, 0, 0.5, 1, 1,
+    ]);
+  });
+
+  it('starts the icon later when larger text draws it wider than 24 points', () => {
+    const wide = 22 * 1.08 * 1.3;
+    expect(iconOpacity(wide - 0.1, wide)).toBe(0);
+    expect(iconOpacity(wide + 8, wide)).toBeCloseTo(0.5);
+  });
+
+  it('shows the label once the revealed width holds it, after the icon, fully by 88 points', () => {
+    // "Watch" at the default size, about 38 points wide.
+    expect([39, 40, 46, 52].map((offset) => labelOpacity(offset, 38))).toEqual([0, 0, 0.5, 1]);
+    // "Unwatch" at the largest text, about 68 points wide: nothing until it fits.
+    expect(labelOpacity(67.9, 68)).toBe(0);
+    expect(labelOpacity(80, 68)).toBe(1);
+    // The widest label the action holds still shows fully at the threshold.
+    expect(labelOpacity(SWIPE.width, 80)).toBe(1);
+  });
+
+  it('never shows a label or icon wider than the revealed width', () => {
+    for (let width = 0; width <= 80; width += 4) {
+      for (let offset = 0; offset <= 108; offset += 2) {
+        if (labelOpacity(offset, width) > 0) expect(offset).toBeGreaterThan(width);
+        if (iconOpacity(offset, width) > 0) expect(offset).toBeGreaterThan(width);
+      }
+    }
+  });
+
+  it('grows the icon with the offset from 1 at 56 points to 1.15 at 88, then holds', () => {
+    const scales = [40, 56, 72, 80, 88, 108].map(iconScale);
+    expect(scales[0]).toBe(1);
+    expect(scales[1]).toBe(1);
+    expect(scales[2]).toBeCloseTo(1.075);
+    expect(scales[3]).toBeCloseTo(1.1125);
+    expect(scales[4]).toBeCloseTo(REVEAL.armedScale);
+    expect(scales[5]).toBeCloseTo(REVEAL.armedScale);
   });
 });

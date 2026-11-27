@@ -59,6 +59,17 @@ const animatedStyle = getAnimatedStyle as unknown as (component: unknown) => {
   transform: { translateX: number }[];
 };
 
+const iconStyleOf = getAnimatedStyle as unknown as (component: unknown) => {
+  opacity: number;
+  transform: { scale: number }[];
+};
+
+/** The action icon's opacity and scale. */
+function icon(id = 'row') {
+  const style = iconStyleOf(screen.getByTestId(`${id}-icon`, { includeHiddenElements: true }));
+  return { opacity: style.opacity, scale: style.transform[0]!.scale };
+}
+
 /** The row's offset toward the trailing edge. */
 function offset(id = 'row') {
   return animatedStyle(screen.getByTestId(`${id}-row`)).transform[0]!.translateX;
@@ -128,6 +139,24 @@ describe('SwipeRow', () => {
     const pan = await drag(SWIPE.activation + 100);
     await step(() => pan.update({ translationX: SWIPE.activation + 79 }));
     expect(threshold).toHaveBeenCalledTimes(2);
+  });
+
+  it('fades the icon in once it fits and grows it with the offset, with no step at arming', async () => {
+    await mount();
+    // Jest's window has a font scale of 2, so the icon draws at the 1.3 cap, about 31 points
+    // wide, and starts fading in there.
+    const pan = await drag(SWIPE.activation + 36);
+    expect(icon().opacity).toBeGreaterThan(0);
+    expect(icon().opacity).toBeLessThan(1);
+    expect(icon().scale).toBe(1);
+
+    await step(() => pan.update({ translationX: SWIPE.activation + 87 }));
+    expect(icon().opacity).toBe(1);
+    const before = icon().scale;
+    await step(() => pan.update({ translationX: SWIPE.activation + SWIPE.width }));
+    // Arming changes the scale only by the last point of growth.
+    expect(icon().scale - before).toBeLessThan(0.01);
+    expect(icon().scale).toBeCloseTo(1.15);
   });
 
   it('changes nothing when released before the threshold', async () => {

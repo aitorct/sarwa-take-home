@@ -4,8 +4,11 @@
 //
 // - The row follows the finger 1:1 after a 12-point activation, capped at the action's width with
 //   resistance, and resumes from where it is when caught mid-return.
-// - It arms at 88 points and disarms below 80, each change playing `swipeThreshold` and springing
-//   the action's icon to 1.15 or back.
+// - The action's icon and label show only once they fit the revealed width, so neither is ever
+//   cut off: the icon fades in from 24 to 40 points, the label once the width reaches its own. The
+//   icon grows with the offset from 56 to 88 points.
+// - It arms at 88 points, where the icon reaches its full size, and disarms below 80, each change
+//   playing `swipeThreshold`.
 // - An armed release plays the action's toggle haptic in the same frame and calls `onCommit`. The
 //   `return` variant then springs home with the row's own velocity; the `remove` variant slides to
 //   the trailing edge and calls `onExited`. A cancel springs home with no commit and no haptic.
@@ -14,7 +17,7 @@
 // - The action layer sits under the opaque row, which slides over it, so the caller's card clips
 //   both. It's hidden at rest and from screen readers; the row's own element carries the action.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Text, View, type LayoutChangeEvent } from 'react-native';
+import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -27,11 +30,14 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useLayoutDirection } from '@/ui/direction';
-import { Icon, type IconName } from '@/ui/icons';
+import { Icon, iconScale as iconTextScale, type IconName } from '@/ui/icons';
 import { duration, feedback, spring, timing, useMotionPreference } from '@/ui/motion';
 
 import { useSwipeSlot } from './SwipeGroup';
 import {
+  iconOpacity,
+  iconScale,
+  labelOpacity,
   nextArmed,
   releaseCommits,
   releaseVelocity,
@@ -45,17 +51,15 @@ import {
 const RETURN = spring('swipeReturn');
 const RETURN_REDUCED = timing(duration.fast, 'out');
 const EXIT = timing(duration.standard, 'out');
-const POP = spring('pop');
 const playThreshold = feedback.swipeThreshold.play;
 const playToggleOn = feedback.toggleOn.play;
 const playToggleOff = feedback.toggleOff.play;
 
-/** The armed icon's scale, showing that a release will commit. */
-const ARMED_SCALE = 1.15;
-/** The icon's opacity before arming under reduced motion, which doesn't scale it. */
-const UNARMED_OPACITY = 0.6;
 /** The action's text and icon grow with the text size up to the row's cap, inside its 88 points. */
 const TEXT_SCALE_CAP = 1.3;
+const ICON_SIZE = 22;
+/** How much wider than its size an icon draws: Android's glyph box, the wider of the two. */
+const ICON_BOX = 1.08;
 
 export type SwipeAction = {
   /** Tells actions apart, such as "watch" and "unwatch". */
@@ -77,7 +81,7 @@ export type SwipeRowProps = {
   variant?: 'return' | 'remove';
   /** The `remove` variant's end: the row has left, or at once under reduced motion. */
   onExited?: () => void;
-  /** For tests: names the gesture, and the moving row as `<testID>-row`. */
+  /** For tests: names the gesture, the moving row as `<testID>-row` and the icon `<testID>-icon`. */
   testID?: string;
   children: ReactNode;
 };
@@ -107,8 +111,13 @@ export function SwipeRow({
   // row caught mid-return. The finger's travel past the activation distance adds to it, so the
   // offset is the finger's travel less 12 points, as the spec asks, and never jumps.
   const startTravel = useSharedValue(0);
+  // The icon's drawn width at the current text size, so it never fades in before it fits.
+  const iconWidth =
+    ICON_SIZE * ICON_BOX * iconTextScale(useWindowDimensions().fontScale, TEXT_SCALE_CAP);
   const commitOn = useSharedValue(true);
   const width = useSharedValue(0);
+  // The label's width as laid out, so it shows only once the revealed width can hold it.
+  const labelWidth = useSharedValue<number>(SWIPE.width);
 
   // The action held from activation until the row covers it, for this row's stock only.
   const [held, setHeld] = useState<{ key: string; action: SwipeAction } | null>(null);
@@ -192,6 +201,9 @@ export function SwipeRow({
         if (commitOn.get()) playToggleOn();
         else playToggleOff();
         scheduleOnRN(commit);
+      } else {
+        // A release that doesn't commit, such as a cancel while armed, disarms at once.
+        armed.set(false);
       }
       if (commits && variant === 'remove') {
         exiting.set(true);
@@ -239,16 +251,23 @@ export function SwipeRow({
   const contentStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: sign * (offset.get() / 2 - SWIPE.width / 2) }],
   }));
-  // Arming pops the icon; under reduced motion it brightens instead.
+  // The icon fades in once it fits and grows toward the threshold, reaching its full size where
+  // the swipe arms. Reduced motion drops only the growth.
   const iconStyle = useAnimatedStyle(() => {
-    const isArmed = armed.get();
-    if (reduced) {
-      return { opacity: isArmed ? 1 : UNARMED_OPACITY, transform: [{ scale: 1 }] };
-    }
-    return { opacity: 1, transform: [{ scale: withSpring(isArmed ? ARMED_SCALE : 1, POP) }] };
+    const shownOffset = offset.get();
+    return {
+      opacity: iconOpacity(shownOffset, iconWidth),
+      transform: [{ scale: reduced ? 1 : iconScale(shownOffset) }],
+    };
   });
+  // The label shows once the revealed width can hold it, after the icon.
+  const labelStyle = useAnimatedStyle(() => ({
+    opacity: labelOpacity(offset.get(), labelWidth.get()),
+  }));
 
   const onLayout = (event: LayoutChangeEvent) => width.set(event.nativeEvent.layout.width);
+  const onLabelLayout = (event: LayoutChangeEvent) =>
+    labelWidth.set(event.nativeEvent.layout.width);
 
   return (
     <View style={styles.container} onLayout={onLayout}>
@@ -258,17 +277,22 @@ export function SwipeRow({
         importantForAccessibility="no-hide-descendants"
       >
         <Animated.View style={[styles.content, contentStyle]}>
-          <Animated.View style={iconStyle}>
+          <Animated.View style={iconStyle} testID={testID && `${testID}-icon`}>
             <Icon
               name={shown.icon}
-              size={22}
+              size={ICON_SIZE}
               color={theme.colors.onAccent}
               maxScale={TEXT_SCALE_CAP}
             />
           </Animated.View>
-          <Text style={styles.label} numberOfLines={2} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+          <Animated.Text
+            style={[styles.label, labelStyle]}
+            numberOfLines={2}
+            maxFontSizeMultiplier={TEXT_SCALE_CAP}
+            onLayout={onLabelLayout}
+          >
             {shown.label}
-          </Text>
+          </Animated.Text>
         </Animated.View>
       </Animated.View>
       <GestureDetector gesture={pan}>

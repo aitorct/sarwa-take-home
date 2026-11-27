@@ -14,6 +14,59 @@ export const SWIPE = {
   softness: 80,
 } as const;
 
+/**
+ * How the action's content follows the revealed width, so neither the icon nor the label ever
+ * shows cut off by the row, as docs/design/motion.md, section 4.3, describes.
+ */
+export const REVEAL = {
+  /** Below this width only the accent shows: not even the icon fits whole. */
+  iconHidden: 24,
+  /** The icon is fully shown from here. */
+  iconShown: 40,
+  /** The label starts fading in no earlier than this, so the icon always comes first. */
+  labelEarliest: 40,
+  /** The label fades in over this many points once the revealed width reaches its own. */
+  labelFade: 12,
+  /** The icon grows with the offset from here... */
+  growFrom: 56,
+  /** ...to this scale at the action's width, where the swipe arms, then holds. */
+  armedScale: 1.15,
+} as const;
+
+/** `value` mapped from [from, to] onto [0, 1], clamped. */
+function progress(value: number, from: number, to: number): number {
+  'worklet';
+  return Math.min(1, Math.max(0, (value - from) / (to - from)));
+}
+
+/**
+ * The action icon's opacity for the revealed width: 0 up to 24 points, or the icon's own drawn
+ * width if that's more, as at larger text, rising to 1 over the next 16 points.
+ */
+export function iconOpacity(offset: number, iconWidth = 0): number {
+  'worklet';
+  const start = Math.max(REVEAL.iconHidden, iconWidth);
+  return progress(offset, start, start + REVEAL.iconShown - REVEAL.iconHidden);
+}
+
+/**
+ * The label's opacity for the revealed width: it starts once the width reaches the label's own,
+ * or 40 points if that's more, and is fully shown 12 points later, by 88 at the latest. Centered,
+ * it fits exactly when the width reaches its own, so it never shows cut off.
+ */
+export function labelOpacity(offset: number, labelWidth: number): number {
+  'worklet';
+  const start = Math.max(labelWidth, REVEAL.labelEarliest);
+  const end = Math.max(Math.min(start + REVEAL.labelFade, SWIPE.width), start + 1);
+  return progress(offset, start, end);
+}
+
+/** The action icon's scale: it grows with the offset from 1 at 56 points to 1.15 at 88, then holds. */
+export function iconScale(offset: number): number {
+  'worklet';
+  return 1 + (REVEAL.armedScale - 1) * progress(offset, REVEAL.growFrom, SWIPE.width);
+}
+
 /** The share of the overshoot the resistance can reach: all but a millionth. */
 const MAX_RESISTANCE = 1 - 1e-6;
 
