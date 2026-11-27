@@ -19,6 +19,7 @@
     "http": "HTTP: {{url}}",
     "socket": "Socket: {{url}}",
     "stream": "Flujo: {{state}}, intento {{attempt}}, último mensaje hace {{seconds}} s",
+    "streamNoFrame": "Flujo: {{state}}, intento {{attempt}}, aún sin mensajes",
     "health": "Estado: {{problem}}",
     "network": "Red: {{value}}",
     "online": "Consultas en línea: {{value}}",

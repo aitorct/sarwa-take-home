@@ -19,6 +19,7 @@
     "http": "HTTP: {{url}}",
     "socket": "Socket: {{url}}",
     "stream": "Stream: {{state}}, attempt {{attempt}}, last frame {{seconds}} s ago",
+    "streamNoFrame": "Stream: {{state}}, attempt {{attempt}}, no frame yet",
     "health": "Health: {{problem}}",
     "network": "Network: {{value}}",
     "online": "Queries online: {{value}}",

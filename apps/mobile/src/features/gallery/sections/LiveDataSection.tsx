@@ -3,7 +3,7 @@
 // with controls for the states the device checks reach. It shows as text, so Argent reads each
 // state from the accessibility tree; plan 006's capsule is compared against it.
 import { onlineManager } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAssetHistory, useAssetList, type ListedAsset } from '@/core/api';
@@ -55,16 +55,33 @@ function clockTime(ms: number): string {
   return new Date(ms).toISOString().slice(11, 23);
 }
 
-/** The time on both clocks, refreshed every second, so ages stay current without a tick. */
-function useClock() {
-  const [clock, setClock] = useState<{ wall: number; monotonic: number }>();
+/**
+ * The time on both clocks and the stream's last frame, read every second, so ages stay current.
+ * Reads from outside React happen here or through useSyncExternalStore, never in render, where
+ * React Compiler would keep the first value.
+ */
+function useClock(stream: { getLastFrameAt(): number | undefined }) {
+  const [clock, setClock] = useState<{ wall: number; monotonic: number; lastFrameAt?: number }>();
   useEffect(() => {
-    const read = () => setClock({ wall: Date.now(), monotonic: performance.now() });
+    const read = () =>
+      setClock({
+        wall: Date.now(),
+        monotonic: performance.now(),
+        lastFrameAt: stream.getLastFrameAt(),
+      });
     read();
     const timer = setInterval(read, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [stream]);
   return clock;
+}
+
+function subscribeOnline(listener: () => void) {
+  return onlineManager.subscribe(listener);
+}
+
+function isOnline() {
+  return onlineManager.isOnline();
 }
 
 function QuoteLine({ id, asset }: { id: string; asset: ListedAsset | undefined }) {
@@ -113,7 +130,12 @@ export function LiveDataSection() {
   const { t } = useTranslation('gallery');
   const { t: common } = useTranslation('common');
   const market = useMarket();
-  const clock = useClock();
+  const clock = useClock(market.stream);
+  const network = useSyncExternalStore(
+    (listener) => market.network.subscribe(listener),
+    () => market.network.isConnected(),
+  );
+  const online = useSyncExternalStore(subscribeOnline, isOnline);
   const status = useStreamStatus();
   const health = useHealth();
   const capsule = useCapsule();
@@ -127,19 +149,21 @@ export function LiveDataSection() {
   // Cleared when the section unmounts.
   useFullScreenState(fullScreen);
 
-  const lastFrameAt = market.stream.getLastFrameAt();
-  const seconds =
-    clock && lastFrameAt !== undefined
-      ? ((clock.monotonic - lastFrameAt) / 1000).toFixed(1)
-      : t('liveData.never');
-  const network = market.network.isConnected();
   const fetchedAt = (at: number) => (at > 0 ? clockTime(at) : t('liveData.never'));
 
   return (
     <Section title={t('liveData.title')}>
       <Note>{t('liveData.http', { url: market.config.httpUrl })}</Note>
       <Note>{t('liveData.socket', { url: market.config.streamUrl })}</Note>
-      <Note>{t('liveData.stream', { state: status.state, attempt: status.attempt, seconds })}</Note>
+      <Note>
+        {clock?.lastFrameAt === undefined
+          ? t('liveData.streamNoFrame', { state: status.state, attempt: status.attempt })
+          : t('liveData.stream', {
+              state: status.state,
+              attempt: status.attempt,
+              seconds: ((clock.monotonic - clock.lastFrameAt) / 1000).toFixed(1),
+            })}
+      </Note>
       <Note>{t('liveData.health', { problem: health.problem ?? t('liveData.none') })}</Note>
       <Note>
         {t('liveData.network', {
@@ -153,7 +177,7 @@ export function LiveDataSection() {
       </Note>
       <Note>
         {t('liveData.online', {
-          value: onlineManager.isOnline() ? t('liveData.yes') : t('liveData.no'),
+          value: online ? t('liveData.yes') : t('liveData.no'),
         })}
       </Note>
       <Note>
