@@ -26,7 +26,8 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
 
 From plan 004 on, the app's data comes from the mock server in `apps/mock-server`. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
 
-- **Start it** if `curl -sf http://localhost:4000/health` fails: from the repository root, run `pnpm server` in the background, with its output in the session's scratchpad, and wait until `/health` answers. Its banner names any switch left on; `pnpm market reset` turns them all off.
+- **Start it** if `curl -sf http://localhost:4000/health` fails: from the repository root, run `pnpm server` in the background, with its output in a new log file in the session's scratchpad for each start, so a restart doesn't overwrite the last one. Wait for it with `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health`, which retries until the server answers. Its banner names every switch that's on, flags from the shell or `apps/mock-server/.env` included.
+- **Stop it** with `pkill -INT -f "node --watch src/main.ts"`. Switches changed at runtime don't survive a stop or a reload after a file change: the server starts again from its flags.
 - **Each device reaches it** without setup, as plan 004's probe found:
 
   | Device | Host | Note |
@@ -38,9 +39,9 @@ From plan 004 on, the app's data comes from the mock server in `apps/mock-server
 - **Reach a state** through `pnpm market`, with no restart that would drop the socket. The README's table maps each server-dependent state in `docs/design/ux-foundations.md` to its switch:
   - `pnpm market switches '{"fail":["history:1W"]}'` sets the switches, replacing them whole;
   - `pnpm market disconnect` drops every socket, as a lost network would;
-  - `pnpm market tail AAPL --seconds 10` prints what the socket sends;
+  - `pnpm market tail AAPL --seconds 10` prints what the socket sends, then sums it up, and says when nothing arrived or the socket was refused;
   - stopping the server reaches the reconnecting and "Can't reach the market" states, and starting it again returns to live.
-- **When done,** run `pnpm market reset`. Stop the server only if this session started it.
+- **When done,** follow the end of step 6.
 
 ## 4. Build or reload
 
@@ -90,7 +91,11 @@ Start with `restart-app` on each platform, so no state from an earlier session r
 5. **Measurements.** `screenshot` with `scale: 1` keeps full resolution: 3 pixels per point on the iPhone Pro simulators, and `adb shell wm density` divided by 160 pixels per dp on Android.
 6. **Motion.** Record it with `argent-screen-recording`. Haptics can't be felt on a simulator or an emulator, so say which ones went unchecked.
 
-Leave both devices in light mode and English, with airplane mode off and the mock server's switches reset, when done.
+When done, in this order:
+
+1. `pnpm market reset`, while the server still runs;
+2. stop the server, only if this session started it;
+3. leave both devices in light mode and English, with airplane mode off.
 
 ## 7. Report
 

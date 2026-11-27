@@ -13,7 +13,9 @@ pnpm ios           # in another terminal, so stopping the server leaves Metro ru
 
 `pnpm dev` starts the server and Metro together. Metro then runs without a terminal of its own, so its key commands, such as `r` to reload, are off.
 
-The banner lists the addresses to reach the server, and every flag that isn't at its default. When a failure switch is on, it says so.
+Ctrl+C stops the server. One started in the background stops with `pkill -INT -f "node --watch src/main.ts"`. `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health` waits until it answers.
+
+The banner lists the addresses to reach the server, the Android emulator's `10.0.2.2` included, and every flag that isn't at its default. When a failure switch is on, it says so.
 
 ## The market
 
@@ -41,7 +43,7 @@ Set them in the shell, such as `FAIL=history:1W pnpm server`, or in `apps/mock-s
 
 ## Changing the switches while it runs
 
-`FAIL`, `DELAY`, `HIDE`, `STALL` and `CHAOS` change at runtime, with no restart that would drop the socket:
+`FAIL`, `DELAY`, `HIDE`, `STALL` and `CHAOS` change at runtime, with no restart that would drop the socket. A change lasts until the server stops, or reloads after a file change; it then starts again from its flags, in the shell and in `.env`. `pnpm market reset` turns every switch off until then, so a flag in `.env` comes back on the next start:
 
 ```sh
 pnpm market switches                                      # prints them
