@@ -1,0 +1,18 @@
+{
+  "title": "Galería",
+  "rollingNumber": {
+    "title": "Número con dígitos giratorios",
+    "up": "Subida",
+    "down": "Bajada",
+    "thousand": "999,99 a 1000,01",
+    "tenThousand": "9999,99 a 10.000,01",
+    "locale": "Cambiar configuración regional",
+    "scrub": "Soltar el cursor",
+    "snapshot": "Instantánea",
+    "same": "Mismo precio"
+  },
+  "rangeSelector": {
+    "title": "Selector de periodo",
+    "selected": "Seleccionado: {{value}}"
+  }
+}
