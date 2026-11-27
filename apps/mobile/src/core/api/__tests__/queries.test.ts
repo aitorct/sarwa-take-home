@@ -12,7 +12,13 @@ import {
   assetListOptions,
   type MarketApi,
 } from '../queries';
-import { createQueryClient, MAX_LIVE_RETRIES, shouldRetry } from '../queryClient';
+import {
+  createQueryClient,
+  DOWN_RETRY_DELAY_MS,
+  MAX_LIVE_RETRIES,
+  retryDelay,
+  shouldRetry,
+} from '../queryClient';
 
 function setup({ live = true } = {}) {
   const state = { live };
@@ -144,8 +150,9 @@ describe('the market’s queries', () => {
       status: 'pending',
       fetchStatus: 'paused',
     });
+    // One attempt a second during the grace period, then none while the market is offline.
     const attempts = getJson.mock.calls.length;
-    expect(attempts).toBeLessThanOrEqual(3);
+    expect(attempts).toBeLessThanOrEqual(5);
 
     // The server starts: the stream is live, the market is online, and the retry runs at once.
     market.live = true;
@@ -154,6 +161,21 @@ describe('the market’s queries', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(getJson).toHaveBeenCalledTimes(attempts + 1);
     expect(queryClient.getQueryState(key)).toMatchObject({ status: 'success' });
+  });
+
+  it('retries within a second once the stream is back, however many failures came before', async () => {
+    const { api, getJson, state: market } = setup({ live: false });
+    getJson.mockRejectedValue(new RequestError('network', '/assets'));
+    void queryClient.prefetchQuery(assetListOptions(api));
+    // Drops that each recover within the grace period keep the market online while requests fail.
+    await jest.advanceTimersByTimeAsync(20_000);
+    const attempts = getJson.mock.calls.length;
+    expect(attempts).toBeGreaterThan(10);
+
+    market.live = true;
+    getJson.mockResolvedValue(fixtures.assetListResponse);
+    await jest.advanceTimersByTimeAsync(DOWN_RETRY_DELAY_MS);
+    expect(queryClient.getQueryState(assetListOptions(api).queryKey)?.status).toBe('success');
   });
 
   it('makes the first attempt even while the market is offline', async () => {
@@ -195,5 +217,22 @@ describe('shouldRetry', () => {
     ['an error that isn’t a RequestError', new Error('Cancelled'), false],
   ])('%s: %s', (_name, failed, expected) => {
     expect(shouldRetry(0, failed)).toBe(expected);
+  });
+});
+
+describe('retryDelay', () => {
+  function error(live: number) {
+    const failed = new RequestError('network', '/assets');
+    failed.whileLive = live > 0;
+    failed.liveFailures = live;
+    return failed;
+  }
+
+  it('waits 1, 2 and 4 seconds after failures while the stream is live', () => {
+    expect([1, 2, 3].map((live) => retryDelay(live - 1, error(live)))).toEqual([1000, 2000, 4000]);
+  });
+
+  it('waits 1 second after a failure while the stream isn’t live, however many came before', () => {
+    expect(retryDelay(8, error(0))).toBe(DOWN_RETRY_DELAY_MS);
   });
 });

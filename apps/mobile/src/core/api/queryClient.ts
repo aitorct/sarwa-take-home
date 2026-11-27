@@ -12,8 +12,16 @@ import type { Health } from '@/core/status/health';
 import { RequestError } from './client';
 import { assetKeys } from './keys';
 
-/** Retries after this many failures while the stream is live; then the query errors. */
+/** Retries at most this many times after failures while the stream is live; the next one errors. */
 export const MAX_LIVE_RETRIES = 3;
+/**
+ * The wait before retrying a failure while the stream isn't live. A retry that's waiting can't be
+ * woken when the market comes back online, so the wait stays short, and the retry then pauses
+ * until the market is reachable.
+ */
+export const DOWN_RETRY_DELAY_MS = 1000;
+/** The longest wait between retries, as TanStack Query's default. */
+const MAX_RETRY_DELAY_MS = 30_000;
 /**
  * A return or reconnect after this long without live prices refetches the market's queries: one
  * step of the 1D grid, the point past which the tail has a gap. Also the default staleTime.
@@ -32,12 +40,22 @@ export function shouldRetry(_failureCount: number, error: unknown): boolean {
   return error.liveFailures <= MAX_LIVE_RETRIES;
 }
 
+/**
+ * The wait before the next retry: 1, 2 and then 4 seconds after failures while the stream is live,
+ * as TanStack Query's default would, and always 1 second after a failure while it isn't.
+ */
+export function retryDelay(_failureCount: number, error: unknown): number {
+  if (!(error instanceof RequestError) || !error.whileLive) return DOWN_RETRY_DELAY_MS;
+  return Math.min(1000 * 2 ** (error.liveFailures - 1), MAX_RETRY_DELAY_MS);
+}
+
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: {
         networkMode: 'offlineFirst',
         retry: shouldRetry,
+        retryDelay,
         staleTime: LONG_ABSENCE_MS,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
