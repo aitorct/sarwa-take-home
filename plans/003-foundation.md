@@ -121,7 +121,7 @@ The staff engineer found the AndroidX mapping and the engine switch.
 
 ### 6. ESLint 9, with Expo's flat config and the project's conventions as rules
 
-**Decision:** ESLint 9.39, the maintained 9.x line, with `eslint-config-expo/flat` and Prettier through eslint-config-prettier. Three conventions from `CLAUDE.md` become rules:
+**Decision:** ESLint 9.39, the version Expo SDK 58's `expo lint` installs (`eslint@^9.0.0`), with `eslint-config-expo/flat` and Prettier through eslint-config-prettier. Three conventions from `CLAUDE.md` become rules:
 
 - **Translation:** i18next's `no-literal-string`, as [record 0006](../docs/decisions/0006-localization.md) requires, in `jsx-only` mode and also checking `accessibilityLabel`, `accessibilityHint`, `title` and `label`, so accessibility labels can't be hard-coded either.
 - **Right-to-left layout:** `no-restricted-syntax` flags style properties named for left or right, such as `marginLeft` or `left`, and `textAlign` set to left or right, inside `StyleSheet.create`.
@@ -129,9 +129,15 @@ The staff engineer found the AndroidX mapping and the engine switch.
 
 React Compiler's rules come with eslint-plugin-react-hooks 7, which eslint-config-expo includes.
 
-- eslint-config-expo 58.0.4 brings eslint-plugin-react 7.37.5 and eslint-plugin-import 2.32.0, whose peer ranges end at ESLint 9.
+- **Why ESLint 9:** eslint-config-expo 58.0.4 brings eslint-plugin-react 7.37.5 and eslint-plugin-import 2.32.0, whose peer ranges end at ESLint 9, and eslint-plugin-react 7.37.5 fails to load its rules under ESLint 10 ([issue](https://github.com/jsx-eslint/eslint-plugin-react/issues/4018)), with the fix not yet released.
+- **ESLint 9 reached end of life on 2026-08-06** ([version support](https://eslint.org/version-support/)). It's development tooling and never ships in the app, and the setup moves to ESLint 10 once eslint-config-expo supports it.
 
-**Considered:** ESLint 10.15, the latest, set aside until Expo's config supports it.
+**Considered:**
+
+- **ESLint 10.15, composed without eslint-config-expo,** from typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-expo and eslint-plugin-import-x, which all support it. It diverges from Expo's documented setup, which colleagues and agents expect.
+- **ESLint 10 with `@eslint/compat` around Expo's config,** whose coverage of the methods ESLint 10 removed is unverified.
+
+The agent found ESLint 9's end of life while installing it; Aitor chose to stay on Expo's setup.
 
 ### 7. The pre-commit hook uses husky and lint-staged
 
@@ -451,6 +457,7 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 | Haptic feel can't be judged on simulators | This plan checks which preset plays; plan 009 judges the feel on physical phones |
 | A moved check fails in plan 006, 007 or 008 | Each has a recorded fallback that changes one component, and it runs before that feature's code depends on the library |
 | Plan 006's theme check finds that a switch misses recycled rows | Record 0005's fallback, plain StyleSheet with a small theme hook, is a mechanical change |
+| ESLint 9 receives no more fixes | It lints development code only; the upgrade to ESLint 10 follows eslint-config-expo's support for it |
 
 ## Outcome
 
