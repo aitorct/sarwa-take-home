@@ -37,7 +37,12 @@ export type TailPoint = Readonly<{ ts: number; price: string }>;
 /** The live line after the fetched series, on the 1D grid. */
 export type Tail = Readonly<{
   points: readonly TailPoint[];
-  /** The time of the last price before the latest gap, when one opened: no points cover it. */
+  /**
+   * The server time of the last price before the latest gap, which no points cover, or
+   * `undefined` if none opened. It stays set: a fetched series that ends after it covers the gap,
+   * so a sparkline or chart holds its line while its refetch is in flight and draws the tail after
+   * the fetched series once it lands.
+   */
   gapAt: number | undefined;
 }>;
 
