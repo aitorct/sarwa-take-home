@@ -182,12 +182,12 @@ export type CapsuleView = Readonly<{
   announcement: CapsuleState['announcement'];
 }>;
 
-export type CapsuleLogEntry = Readonly<{
-  /** Wall-clock time, for the gallery's log. */
-  at: number;
-  kind: 'message' | 'announcement';
-  key: string;
-}>;
+/** A message the capsule showed, `hidden` when it left, or an announcement, with its time. */
+export type CapsuleLogEntry = Readonly<
+  /** `at` is wall-clock time, for the gallery's log. */
+  | { at: number; kind: 'message'; key: CapsuleMessage | 'hidden' }
+  | { at: number; kind: 'announcement'; key: Announcement }
+>;
 
 /** The parts of HealthMonitor the capsule reads. */
 export interface HealthSource {
