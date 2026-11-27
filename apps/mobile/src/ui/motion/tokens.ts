@@ -108,6 +108,16 @@ export const SPRINGS: Record<PlatformName, Record<SpringName, SpringToken>> = {
 // themselves, from useMotionPreference(), so Reanimated must never jump to the end on its own,
 // which would turn the fallback fades into instant changes. motion.md, section 5, explains it.
 
+/** This platform's curve for a token. */
+export function easing(name: EasingName): EasingFunction | EasingFunctionFactory {
+  return EASINGS[PLATFORM][name];
+}
+
+/** This platform's values for a spring token, for builders such as layout transitions. */
+export function springToken(name: SpringName): WithSpringConfig {
+  return SPRINGS[PLATFORM][name];
+}
+
 /** A spring token for this platform, ready for withSpring. */
 export function spring(name: SpringName): WithSpringConfig {
   return { ...SPRINGS[PLATFORM][name], reduceMotion: ReduceMotion.Never };
