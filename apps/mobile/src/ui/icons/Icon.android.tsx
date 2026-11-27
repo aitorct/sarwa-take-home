@@ -22,10 +22,11 @@ const GLYPHS: Record<IconName, { codepoint: number; filled: boolean }> = {
   market: { codepoint: 0xe6e1, filled: false }, // show_chart
 };
 
-// Material Symbols draw within the middle 20 of their 24 units, so the icon's box is the glyph's
+// Material Symbols draw inside their em square with some margin, so the icon's box is the glyph's
 // whole em square, a little larger than `size`, for the visible glyph to match an SF Symbol of
-// that size. The text fills the box exactly, so no part of the glyph is clipped.
-const EM_PER_SIZE = 24 / 20;
+// that size: measured on device, a filled star then stands as tall beside the text as SF's
+// star.fill does. The text fills the box exactly, so no part of the glyph is clipped.
+const EM_PER_SIZE = 1.08;
 
 export function Icon({ name, size, color, maxScale }: IconProps) {
   const em = size * EM_PER_SIZE * iconScale(useWindowDimensions().fontScale, maxScale);
