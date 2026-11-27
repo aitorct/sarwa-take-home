@@ -33,6 +33,7 @@ Charts use Victory Native, drawing with Skia through the 2.x line of the new `re
 - **Moved on 2026-11-27** by [plan 003, Decision 1](../../plans/003-foundation.md#1-each-check-runs-where-its-answer-is-used):
   - The five checks open plan 007, on the real history and stream, with the range morph through a small hook on Victory's points, as [`motion.md`, section 4.4](../design/motion.md#44-range-switch-and-morph) describes.
   - Plan 006's fast-scrolling check, with one Skia sparkline per row, adds its result here too.
+- **Plan 006's result,** on 2026-11-28: one `react-native-skia` 2.15.7 canvas per row, drawing a sparkline with d3-shape's monotone curve, keeps fast scrolling smooth on an Android release build, as [record 0001](0001-lists.md#validation) details: 3 late frames of 17 to 19 ms in ten flings, against 1 with the sparklines hidden. The canvases do add render-thread time in the emulator's GPU transport, about 1.4 seconds against 0.4 over the same flings, which plan 009 checks on a physical phone.
 
 ## Alternatives considered
 

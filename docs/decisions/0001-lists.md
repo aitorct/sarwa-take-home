@@ -30,6 +30,9 @@ Both lists, Markets and Watchlist, use Legend List v3.
 - **Moved on 2026-11-27** by [plan 003, Decision 1](../../plans/003-foundation.md#1-each-check-runs-where-its-answer-is-used):
   - The fast-scrolling check opens plan 006, on an Android release build with live prices and one Skia sparkline per row, because rows have no tint ([plan 002, Decision 9](../../plans/002-design-spec.md#9-rows-update-in-place-with-no-tint)).
   - The check for watchlist rows animating in and out opens plan 008. Those animations are a nice-to-have, so if it fails, the rows close the gap at once and Legend List stays.
+- **Results from plan 006,** on 2026-11-28, with Legend List 3.9.1 on the iOS 27.2 simulator (iPhone 18 Pro) and the Pixel_10_Pro emulator (Android 17, API 37):
+  - **Fast scrolling passed** on an Android release build. Ten flings through the 40-stock list, with live prices and one Skia canvas per row, showed no blank rows in a screen recording. Argent's native profiler counted 3 late frames of 17 to 19 ms out of about 1,300, none near twice the 16.7 ms budget, against 1 of 21 ms in the same run with the sparklines hidden. Emulator frame times reflect the Mac, so the comparison between the two runs is the measure; plan 009's physical phone gives device numbers.
+  - **Pull to refresh passed** under the iOS large title. The spinner shows above the title, which follows the pull and settles back with no jump, and the scroll-edge effect leaves the caption once the refresh ends. On Android the indicator shows under the top app bar in the theme's colors, which the list sets on its refresh control, since Legend List's own control isn't themed.
 
 ## Alternatives considered
 

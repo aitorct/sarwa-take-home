@@ -39,6 +39,7 @@ Styles use Unistyles 3, with typed, platform-aware theme tokens.
   1. **Passed.** The lockfile holds one `react-native-nitro-modules`, 0.37.2, shared by Unistyles 3.9.0 and MMKV 4.3.2. Both platforms build, and a value MMKV saved on the checks screen showed again after a force quit and a relaunch.
   2. **Moved to plan 006,** which runs it on the real list, where rows are recycled.
   3. **The Expo UI half passed.** Switching the system appearance while the app ran updated the screens, headers, native tabs and range selector on both platforms, without a restart. The status bar stayed legible, and screen recordings of a push and a pop in dark showed no white frame. On Android the range selector is Material's connected button group, from a local module hosted in Expo UI's `Host`, and it takes its colors from the theme the same way. The chart half moves to plan 007.
+- **Check 2 passed in plan 006,** on 2026-11-28, on the same devices: switching the system appearance while the Stocks list ran, then scrolling through rows the list had reused, showed every row in the new theme on both platforms: the card, text, monogram circles, sparkline colors and the refresh control.
 
 ## Alternatives considered
 
