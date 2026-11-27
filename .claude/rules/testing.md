@@ -11,7 +11,9 @@ Each layer uses the standard tool for its runtime, as described in the [testing 
 
 - **App:** Jest with jest-expo for unit tests, and React Native Testing Library for components.
 - **The app's Jest setup:** two projects, the app's tests on jest-expo and the tooling tests, such as the lint test, on Node. The app project loads the same FormatJS polyfills as the app, Unistyles' mocks and the app's themes, Pulsar's published mock and Reanimated's test setup, and resolves Reanimated through `tooling/jest-resolver.js` for pnpm. The test script pins `TZ=UTC`, and date tests still pass an explicit `timeZone`.
-- **Mock server and contracts:** Vitest.
+- **Mock server and contracts:** Vitest, with the defaults and no config file.
+- **The mock server's tests** build the app through `testApp()` in `src/testing.ts`, with a fixed clock and a sleep that records each wait. REST tests use Fastify's `inject`; socket tests use `injectWS` after `await app.ready()`, with the message listener attached in `onInit`, so the heartbeat sent on connect isn't missed. The hub's frames, heartbeats and pings are called by hand, and fake timers stay away from `inject`, which they can hang.
+- **The app reads `@markets/contracts` as TypeScript source,** compiled by jest-expo's transform; the guard in `src/core/api/contracts.test.ts` parses every fixture.
 - **End to end:** Argent QA flows, committed to the repository and run on both platforms.
 - **Query components as users meet them:** by role, label and text, the same labels the accessibility checks rely on. Use a test ID only when no accessible handle exists.
 - **No network and no real time.** Inject the fake transport and the mocked API through providers, use fake timers, and seed every random source.
