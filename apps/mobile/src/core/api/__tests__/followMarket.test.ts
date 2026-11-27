@@ -6,7 +6,7 @@ import type { Health } from '@/core/status/health';
 
 import { followMarket, LONG_ABSENCE_MS } from '../queryClient';
 
-function setup() {
+function setup({ now = () => Date.now() }: { now?: () => number } = {}) {
   let health: Health = { healthy: true, problem: undefined };
   let status: StreamStatus = { state: 'live', attempt: 0, everLive: true, downSince: undefined };
   let lastFrameAt: number | undefined = Date.now();
@@ -18,7 +18,7 @@ function setup() {
   const stop = followMarket({
     queryClient,
     appState,
-    now: () => Date.now(),
+    now,
     health: {
       get: () => health,
       subscribe: (listener) => {
@@ -93,6 +93,17 @@ describe('followMarket', () => {
     jest.advanceTimersByTime(LONG_ABSENCE_MS + 1);
     setStream({ state: 'connecting' });
     expect(invalidate).not.toHaveBeenCalled();
+    setStream({ state: 'live' });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['assets'] });
+    stop();
+  });
+
+  it('measures the absence by the wall clock, which keeps counting while the device sleeps', () => {
+    // Android's monotonic clock stops while the device sleeps.
+    const asleep = performance.now();
+    const { setStream, invalidate, stop } = setup({ now: () => asleep });
+    setStream({ state: 'paused' }, asleep);
+    jest.advanceTimersByTime(60 * 60 * 1000);
     setStream({ state: 'live' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['assets'] });
     stop();

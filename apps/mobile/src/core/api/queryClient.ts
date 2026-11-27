@@ -82,7 +82,13 @@ export type FollowMarketOptions = {
   health: HealthSource;
   stream: StreamSource;
   appState: AppStateLike;
+  /** The monotonic clock the stream's frame times use. */
   now: () => number;
+  /**
+   * The wall clock, which measures the time away: Android's monotonic clock stops while the
+   * device sleeps, so it would count an hour asleep as minutes.
+   */
+  wallNow?: () => number;
 };
 
 /**
@@ -96,6 +102,7 @@ export function followMarket({
   stream,
   appState,
   now,
+  wallNow = () => Date.now(),
 }: FollowMarketOptions): () => void {
   const updateOnline = () => onlineManager.setOnline(health.get().problem === undefined);
   updateOnline();
@@ -106,14 +113,18 @@ export function followMarket({
     focusManager.setFocused(state !== 'background'),
   );
 
-  // When the stream stops being live, remember its last frame; when it's live again after a long
-  // absence, every market query refetches, so sparklines and charts replace the gap.
+  // When the stream stops being live, remember its last frame on the wall clock; when it's live
+  // again after a long absence, every market query refetches, so sparklines and charts replace
+  // the gap.
   let wasLive = stream.getStatus().state === 'live';
   let lastLiveAt: number | undefined;
   const stopStream = stream.subscribeStatus(() => {
     const live = stream.getStatus().state === 'live';
-    if (wasLive && !live) lastLiveAt = stream.getLastFrameAt() ?? now();
-    if (!wasLive && live && lastLiveAt !== undefined && now() - lastLiveAt > LONG_ABSENCE_MS) {
+    if (wasLive && !live) {
+      const sinceFrame = now() - (stream.getLastFrameAt() ?? now());
+      lastLiveAt = wallNow() - sinceFrame;
+    }
+    if (!wasLive && live && lastLiveAt !== undefined && wallNow() - lastLiveAt > LONG_ABSENCE_MS) {
       void queryClient.invalidateQueries({ queryKey: assetKeys.all });
     }
     wasLive = live;
