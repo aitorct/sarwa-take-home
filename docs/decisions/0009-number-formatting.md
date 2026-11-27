@@ -39,6 +39,11 @@ This partly replaces record 0006, by narrowing its point that numbers and dates 
 
 - Plan 003 renders a table of sample values on both platforms, in en-US and es-ES, covering parts, compact notation, signs and times, and compares it with the values its Jest tests expect. A device set to es-MX shows es-ES formatting. A timing row formats 1,000 prices to parts.
 - **If a check fails:** a mismatch in numbers is fixed in the module and its tests; a gap in Hermes's `DateTimeFormat` adds `@formatjs/intl-datetimeformat` the same way, recorded here.
+- **Results from plan 003,** on 2026-11-27, on the iOS 27.2 simulator and the Pixel_10_Pro emulator (Android 17, API 37):
+  - **Numbers:** all 24 number cases match their Jest expectations on both platforms, on devices set to en-US, es-ES and es-MX. The es-MX device formats with es-ES, such as 1234,56 US$.
+  - **Dates and times:** Hermes's own `DateTimeFormat` gives the expected times on both platforms, and the expected date and time on Android and in Spanish on iOS. In en-US, iOS words the date and time "Nov 26 at 2:31 PM", where Node and Android give "Nov 26, 2:31 PM". Aitor chose to keep each platform's own wording rather than add `@formatjs/intl-datetimeformat`, so the check accepts both forms, and iOS users see their system's.
+  - **Spanish compact values:** 2,95 B US$ for a market cap in trillions, 350 mil M US$ for one in billions, and 48,2 M for a volume.
+  - **Formatting cost:** formatting 1,000 prices to parts in a development build took about 31 ms in en-US and 20 ms in es-ES on iOS, and about 26 ms and 21 ms on Android. Plan 007 measures one range on a release build, and prepares the points in chunks if it takes longer than a frame.
 
 ## Alternatives considered
 

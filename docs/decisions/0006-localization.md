@@ -35,6 +35,10 @@ Translation uses i18next with react-i18next and expo-localization, in English an
   - its JSON catalogs import directly into translation platforms such as Crowdin or Lokalise;
   - the language can change at runtime without a restart. Changing the layout direction for right-to-left (RTL) languages still needs one, on both platforms.
 
+## Validation
+
+- **Plural rules check, passed in plan 003** on 2026-11-27. On the iOS 27.2 simulator and the Pixel_10_Pro emulator, screen readers read the range selector's spoken labels as "1 month" and "3 months" in English, and as "1 mes", "3 meses", "1 año" and "5 años" in Spanish, with FormatJS's `PluralRules` polyfill loaded on Hermes.
+
 ## Alternatives considered
 
 - **Lingui** is the strongest alternative. You write English in the code and a command extracts it into catalogs, its runtime is smaller, and it uses the ICU message standard. It needs a build plugin and an extraction step in the workflow, and fewer people know it.
