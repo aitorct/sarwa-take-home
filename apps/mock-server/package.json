@@ -1,0 +1,24 @@
+{
+  "name": "@markets/mock-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A simulated market of US stocks, serving REST and a WebSocket stream for the app",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@markets/contracts": "workspace:*",
+    "fastify": "5.12.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "~6.0.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

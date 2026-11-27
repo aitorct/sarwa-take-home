@@ -5,6 +5,7 @@
   "main": "./src/index.ts",
   "scripts": {
     "start": "expo start",
+    "dev": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "CI=1 expo customize tsconfig.json > /dev/null && tsc --noEmit",
