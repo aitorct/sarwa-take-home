@@ -1,3 +1,4 @@
-// The app's entry. Later setup, such as polyfills, themes and translation,
-// is imported above this line so it runs before any route module.
+// The app's entry. Runtime setup runs here, in order, before any route module:
+// themes first, so every StyleSheet.create sees them.
+import './ui/theme/unistyles';
 import 'expo-router/entry';

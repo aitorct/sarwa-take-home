@@ -4,6 +4,8 @@ module.exports = {
     {
       displayName: 'app',
       preset: 'jest-expo',
+      // Unistyles' mocks first, then the app's configuration, as Unistyles documents.
+      setupFiles: ['react-native-unistyles/mocks', '<rootDir>/src/ui/theme/unistyles.ts'],
       testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tooling/', '/ios/', '/android/'],
     },
     {
