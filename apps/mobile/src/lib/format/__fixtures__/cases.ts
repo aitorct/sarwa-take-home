@@ -6,6 +6,7 @@ import {
   formatChange,
   formatCompactCurrency,
   formatCompactNumber,
+  formatNumber,
   formatPercent,
   formatPrice,
   type Tone,
@@ -131,6 +132,18 @@ export const FORMAT_CASES: FormatCase[] = [
   },
   { name: 'volume', run: () => formatCompactNumber(48213900, US), expected: '48.2M' },
   { name: 'volume, Spain', run: () => formatCompactNumber(48213900, ES), expected: '48,2 M' },
+
+  // Plain numbers, such as an age in seconds.
+  {
+    name: 'seconds',
+    run: () => formatNumber(1234.56, { ...US, fractionDigits: 1 }),
+    expected: '1,234.6',
+  },
+  {
+    name: 'seconds, Spain',
+    run: () => formatNumber(2.25, { ...ES, fractionDigits: 1 }),
+    expected: '2,3',
+  },
 
   // Times, in both clock settings.
   {
