@@ -33,6 +33,8 @@ Where an installed skill says otherwise, follow this project:
 | Storage | `expo-native-ui` covers AsyncStorage, SQLite and SecureStore | MMKV for client state, as the [client state record](docs/decisions/0003-client-state.md) explains |
 | Profiling and device checks | `react-native-best-practices` uses agent-device | Argent and its profiler skills |
 | Expo UI platform files | `expo-ui` places them in `components/` | `ui/native/` |
+| Controls Expo UI lacks | `expo-ui` falls back to React Native's built-in components | The platform's own component through a small local Expo module in `apps/mobile/modules/`, as the Android range selector does; React Native only when the platform has none |
+| Native tabs import | `expo-router` imports `NativeTabs` from `expo-router/unstable-native-tabs` | SDK 58's `expo-router/native-tabs`; lint rejects the old path |
 | Pre-approved tools | `expo-ui` pre-approves some `node` and `npx` commands, and `react-native-unistyles-v3` pre-approves `npx` commands and file edits | Every `node` and `npx` command asks first, set in `.claude/settings.json`, because either can run arbitrary code. File edits stay reviewable in the diff. |
 
 Each area's record:
@@ -47,6 +49,7 @@ Each area's record:
 | Localization | [0006](docs/decisions/0006-localization.md) |
 | Numbers | [0007](docs/decisions/0007-numbers.md) |
 | Testing | [0008](docs/decisions/0008-testing.md) |
+| Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
 
 ## Repository layout
 
@@ -54,6 +57,7 @@ This is the target layout; each plan adds its part.
 
 ```
 apps/mobile/          Expo app with Expo Router
+apps/mobile/modules/  Local Expo modules for native components Expo UI doesn't expose
 apps/mock-server/     Simulated market: REST and WebSocket
 packages/contracts/   Zod schemas and types for REST payloads and socket messages
 plans/                One plan per unit of work, with an index
@@ -65,11 +69,12 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 
 ## Architecture rules
 
-- **Native chrome, shared content.** Navigation and controls are native: Expo Router's native tabs and stack, Expo UI controls and `expo-symbols` icons. The live list and the chart are shared React Native and Skia code carrying one brand.
-- **Module boundaries in `apps/mobile/src/`**, enforced with ESLint import restrictions from plan 003 on:
+- **Native chrome, shared content.** Navigation and controls are native: Expo Router's native tabs and stack, Expo UI controls and `expo-symbols` icons, and, where Expo UI lacks a control, the platform's own component through a local Expo module. The live list and the chart are shared React Native and Skia code carrying one brand.
+- **Module boundaries in `apps/mobile/src/`**, enforced by ESLint with eslint-plugin-boundaries:
   - routes in `app/` import features, and features import `core`, `ui` and `lib`;
   - each feature exposes a public `index.ts`, and other features import only from it;
-  - `core` never imports a feature, so app-wide wiring lives in the root layout;
+  - `core` never imports a feature, so app-wide wiring lives in the root layout and the entry files, `src/index.ts` and `src/i18n.ts`;
+  - `ui` and `lib` import neither `core` nor a feature, and `lib` imports nothing else in `src`, so shared code stays independent of the app;
   - only `ui/native` imports `@expo/ui/swift-ui` or `@expo/ui/jetpack-compose`.
 - **Each kind of state has one home:**
   - fetched data in TanStack Query;
@@ -93,6 +98,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
   - touch targets are at least 44 points on iOS and 48 dp on Android;
   - ticking prices are not live regions, so screen readers read the price on focus.
 - **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product). The values come from [`docs/design/tokens.md`](docs/design/tokens.md) and [`docs/design/motion.md`](docs/design/motion.md), whose reduced-motion and haptics rules apply app-wide.
+- **Component gallery:** in development builds, `markets://gallery` shows each shared component in all its states, with controls for the states that are hard to reach on the real screens. Each plan adds a section for its components in `features/gallery/sections/`.
 - **Dependencies:** a new library solves a generic problem, is a stable release, is maintained, and supports the New Architecture and React Compiler. Custom code covers only what's specific to this app.
 - **Writing:** US English everywhere except quoted sources, such as the brief. Commits follow Conventional Commits, for example `feat(markets): add the swipe to watch`.
 
@@ -109,6 +115,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 
 - typecheck, lint and tests pass;
 - the change is checked with Argent on an iOS simulator and an Android emulator, with screenshots of both in the pull request;
+- the plan's shared components and their states are in the gallery;
 - `/code-review` and the `code-reviewer` subagent have reviewed the diff, a person has reviewed it too, and the findings are fixed or answered;
 - a changed lasting decision has a new record;
 - this file and the area's rule reflect what changed;
@@ -128,7 +135,15 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 | `staff-engineer` | Challenge a plan's architecture and check technical claims against current sources |
 | `code-reviewer` | Review a diff against this file, the rules, the plan's acceptance criteria and the records |
 
-**Project skills** in `.claude/skills/`: `write-plan` for plans and decision records. The plans that first need them add `verify-on-device`, `new-feature`, `charts` and `perf-check`.
+**Project skills** in `.claude/skills/`:
+
+- `write-plan` for plans and decision records;
+- `verify-on-device` to build, launch and check the app on the iOS simulator and the Android emulator with Argent;
+- `new-feature` to scaffold a feature folder that follows the conventions.
+
+The plans that first need them add `charts` and `perf-check`.
+
+**Hooks** in `.claude/settings.json`: Prettier formats each file Claude Code edits, and `pnpm typecheck` runs when a turn ends with code changes, handing any errors back. `pnpm typecheck`, `lint`, `test` and `format` run without asking.
 
 **Third-party skills** are installed with the skills CLI, committed, and pinned to a commit in `skills-lock.json`:
 
@@ -146,9 +161,23 @@ To move a skill to a newer version, read the new version first, because a skill 
 
 ## Commands
 
-Each plan adds the commands it introduces. Prerequisites: nvm, and pnpm 12, installed with `npm install -g pnpm@12.23.0`, because Node 26 doesn't bundle Corepack.
+Each plan adds the commands it introduces. Prerequisites:
+
+- nvm, and pnpm 12, installed with `npm install -g pnpm@12.23.0`, because Node 26 doesn't bundle Corepack;
+- Xcode with the iOS 27.2 simulator runtime, and CocoaPods;
+- Android Studio, with `ANDROID_HOME` set to its SDK, `$HOME/Library/Android/sdk`, and `JAVA_HOME` to its runtime, `/Applications/Android Studio.app/Contents/jbr/Contents/Home`.
 
 | Command | What it does |
 |---|---|
 | `nvm use` | Switches to the pinned Node version from `.nvmrc` |
-| `pnpm install` | Installs dependencies, including Argent |
+| `pnpm install` | Installs dependencies, including Argent, and sets up the pre-commit hook |
+| `pnpm ios` | Builds the development build, opens it on the booted iOS simulator and starts Metro |
+| `pnpm android` | The same on the running Android emulator |
+| `pnpm --filter @markets/mobile exec expo start` | Starts Metro alone, for a development build that's already installed |
+| `pnpm typecheck` | Type-checks every package |
+| `pnpm lint` | Runs ESLint, with the boundary, translation, right-to-left and import rules |
+| `pnpm format` | Formats the workspace with Prettier |
+| `pnpm test` | Runs every package's tests |
+| `pnpm expo-doctor` | Runs Expo's project checks |
+
+The pre-commit hook formats and lints the staged files only. Typecheck and tests stay out of it, so it stays fast.

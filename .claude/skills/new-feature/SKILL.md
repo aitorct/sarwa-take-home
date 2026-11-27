@@ -52,7 +52,14 @@ features/<name>/
 - The group's `_layout.tsx` sets the screen's title with `useTranslation`.
 - A new link goes in the table in the `verify-on-device` skill.
 
-## 5. Follow the conventions
+## 5. Add its components to the gallery
+
+A component other screens or features reuse gets a section in the development-only gallery at `markets://gallery`:
+
+- add `features/gallery/sections/<Component>Section.tsx`, built from `parts.tsx`'s `Section`, `Controls` and `StateButton`, with a control for each state that's hard to reach on the real screens, such as loading, offline, stale, empty or long Spanish text;
+- render it in `GalleryScreen.tsx`, and add its strings to the gallery's catalogs.
+
+## 6. Follow the conventions
 
 `CLAUDE.md` holds the full list. The ones a new feature meets first:
 
@@ -61,6 +68,6 @@ features/<name>/
 - Styles use start and end, never left and right.
 - Live quotes come from `QuoteStore`, never from React state or TanStack Query.
 
-## 6. Check it
+## 7. Check it
 
-Run `pnpm typecheck`, `pnpm lint` and `pnpm test`, then check the screen with the `verify-on-device` skill.
+Run `pnpm typecheck`, `pnpm lint` and `pnpm test`, then check the screen and the gallery with the `verify-on-device` skill.

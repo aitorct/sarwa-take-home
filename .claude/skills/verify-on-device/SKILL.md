@@ -50,6 +50,7 @@ Open screens with `open-url` rather than by tapping through the app. A link that
 | `markets://` | Stocks |
 | `markets://watchlist` | Watchlist |
 | `markets://asset/<id>` | Detail, in the tab that's open; a cold start opens it in Stocks |
+| `markets://gallery` | The component gallery, in development builds: each shared component in all its states |
 
 Each plan that adds a route adds its link here.
 
@@ -57,7 +58,7 @@ Each plan that adds a route adds its link here.
 
 Start with `restart-app` on each platform, so no state from an earlier session remains in memory, such as a sample left showing by a development screen. Then, on each platform:
 
-1. **Screen and accessibility tree.** Interaction tools return both. Check the plan's acceptance criteria against them: labels as screen readers read them, roles, selected states, and frames. Frames are fractions of the screen, so multiply them by the screen's size in points or dp to check a 44-point or 48 dp touch target.
+1. **Screen and accessibility tree,** on the changed screens and on the plan's sections of the gallery, in each state their controls reach. Interaction tools return both. Check the plan's acceptance criteria against them: labels as screen readers read them, roles, selected states, and frames. Frames are fractions of the screen, so multiply them by the screen's size in points or dp to check a 44-point or 48 dp touch target.
 2. **Logs.** `debugger-log-registry` with the `warning` and `error` levels shows no new entries.
 3. **Light and dark.** The app follows the system appearance while it runs.
    - iOS: `xcrun simctl ui <udid> appearance dark`, and `light` to return.
