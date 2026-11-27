@@ -52,7 +52,7 @@ export default function RootLayout() {
             <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
         </NativeTabs>
-        {/* Rendered once over every screen; plans 005 and 006 put the status capsule here. */}
+        {/* Rendered once over every screen; plan 006 renders the status capsule here. */}
         <CapsuleSlot />
         <StatusBar style="auto" />
       </ThemeProvider>
