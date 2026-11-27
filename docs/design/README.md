@@ -78,7 +78,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 
 ## Hand-offs
 
-Plan 002's [hand-offs](../../plans/002-design-spec.md#hand-offs-to-later-plans) list what each later plan takes from this spec, including the checks for plan 003's spike.
+Plan 002's [hand-offs](../../plans/002-design-spec.md#hand-offs-to-later-plans) list what each later plan takes from this spec, including the checks for plan 003's spike. [Plan 003, Decision 1](../../plans/003-foundation.md#1-each-check-runs-where-its-answer-is-used) keeps the checks the foundation rests on and moves the list and chart checks to the start of plans 006 to 008.
 
 Plan 000 is accepted too, and plan 002's Decisions 2, 9, 10 and 11 say which of its points the spec replaces: the connection banner, the row tint, the row star, the tab's name and the change pill.
 
@@ -86,7 +86,7 @@ Some decision records were written before this spec. Accepted records aren't rew
 
 | Record | What it says | What the spec decided |
 |---|---|---|
-| [0001 Lists](../decisions/0001-lists.md) | Plan 003's spike checks fast scrolling "with live price tints" | Rows have no tint (plan 002, Decision 9), so the spike measures fast scrolling with live prices and one sparkline per row, and adds the result to the record |
+| [0001 Lists](../decisions/0001-lists.md) | Plan 003's spike checks fast scrolling "with live price tints" | Rows have no tint (plan 002, Decision 9), so plan 006 measures fast scrolling with live prices and one sparkline per row, as its first task, and adds the result to the record |
 | [0002 Live data](../decisions/0002-live-data.md) | Describes a "Reconnecting…" and "Offline" banner fed by the connection status | One status capsule above the tab bar (Decision 2), with the states in [`ux-foundations.md`, section 5.3](ux-foundations.md#53-connection-and-stale-prices) |
 | [0004 Charts](../decisions/0004-charts.md) | Victory Native morphs between ranges, with a custom element on its points if a check fails | The range morph uses that fallback from the start, a small hook on Victory's points, because Victory's `animate` prop can't morph as specified ([`motion.md`, section 4.4](motion.md#44-range-switch-and-morph)) |
 | [0005 Styling](../decisions/0005-styling.md) | Tone variants for the change pill and the price tint, and Reanimated helpers that animate colors for the tint | The change is colored text and rows have no tint, so the tone variants serve the change text, and the color-animation helpers aren't needed |

@@ -81,7 +81,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 ### Spanish and right-to-left
 
 - **The price column** is sized from the longest formatted value in the current locale. Spain writes "1234,56 US$", with no grouping for four-digit numbers and the currency after the number.
-- **The change** fits "−12,34 %", including the space Spanish puts before the percent sign.
+- **The change** fits "-12,34 %", including the space Spanish puts before the percent sign.
 - **In right-to-left layouts** the row mirrors, prices and percentages stay left to right, and the vertical arrows don't mirror. Sparklines keep time flowing left to right, like the chart.
 
 ### Acceptance criteria

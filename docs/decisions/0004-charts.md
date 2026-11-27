@@ -30,6 +30,9 @@ Charts use Victory Native, drawing with Skia through the 2.x line of the new `re
   4. Live ticks extend the 1D chart without the whole line wobbling.
   5. The gradient fill, reference-price line and pulsing dot render as designed.
 - **If a check fails,** only that piece becomes a custom Skia element drawn on Victory's computed points. react-native-graph is the next option, with a similar look and less control. A fully custom chart is the last resort, used only if Victory blocks a core moment.
+- **Moved on 2026-11-27** by [plan 003, Decision 1](../../plans/003-foundation.md#1-each-check-runs-where-its-answer-is-used):
+  - The five checks open plan 007, on the real history and stream, with the range morph through a small hook on Victory's points, as [`motion.md`, section 4.4](../design/motion.md#44-range-switch-and-morph) describes.
+  - Plan 006's fast-scrolling check, with one Skia sparkline per row, adds its result here too.
 
 ## Alternatives considered
 
