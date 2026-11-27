@@ -1,1 +1,2 @@
-export { CapsuleSlot, useTabBarClearance } from './CapsuleSlot';
+export { CapsuleSlot } from './CapsuleSlot';
+export { TabContent, useTabBarClearance } from './tabBarClearance';

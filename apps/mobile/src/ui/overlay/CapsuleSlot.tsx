@@ -3,23 +3,16 @@
 // navigation. Plans 005 and 006 render the capsule in it. docs/design/ux-foundations.md, section
 // 5.3, and plan 002, Decision 2, describe the capsule.
 import type { ReactNode } from 'react';
-import { Platform, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-// Native tabs don't expose the tab bar's height, so the slot uses the bar's height per platform,
-// as Expo's SDK 58 template does, above the window's bottom inset. Plan 003 measures both.
-const TAB_BAR_HEIGHT = Platform.select({ ios: 50, default: 80 });
-
-/** The distance from the bottom of the window to the top of the tab bar. */
-export function useTabBarClearance(): number {
-  return useSafeAreaInsets().bottom + TAB_BAR_HEIGHT;
-}
+import { useTabBarClearance, useWindowEdge } from './tabBarClearance';
 
 export function CapsuleSlot({ children }: { children?: ReactNode }) {
   const clearance = useTabBarClearance();
+  const { ref, onLayout } = useWindowEdge();
   return (
-    <View style={styles.layer}>
+    <View ref={ref} onLayout={onLayout} collapsable={false} style={styles.layer}>
       <View style={styles.slot(clearance)}>{children}</View>
     </View>
   );
