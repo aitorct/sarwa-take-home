@@ -1,4 +1,11 @@
-import { createLogger, RATE_LIMIT_MS, setLogLevel, setLogSink, type LogRecord } from '../logger';
+import {
+  createLogger,
+  isLogLevel,
+  RATE_LIMIT_MS,
+  setLogLevel,
+  setLogSink,
+  type LogRecord,
+} from '../logger';
 
 describe('createLogger', () => {
   let records: LogRecord[];
@@ -73,5 +80,15 @@ describe('createLogger', () => {
       globals.__DEV__ = wasDev;
       for (const spy of spies) spy.mockRestore();
     }
+  });
+});
+
+describe('isLogLevel', () => {
+  it.each(['debug', 'info', 'warn', 'error'])('accepts %s', (level) => {
+    expect(isLogLevel(level)).toBe(true);
+  });
+
+  it.each(['verbose', 'constructor', 'toString', '', undefined])('rejects %s', (value) => {
+    expect(isLogLevel(value)).toBe(false);
   });
 });

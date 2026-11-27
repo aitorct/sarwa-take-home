@@ -31,8 +31,9 @@ export const RATE_LIMIT_MS = 10_000;
 
 const ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
-function isLogLevel(value: unknown): value is LogLevel {
-  return typeof value === 'string' && value in ORDER;
+/** Whether `value` names a level; inherited keys such as `constructor` don't. */
+export function isLogLevel(value: unknown): value is LogLevel {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(ORDER, value);
 }
 
 const consoleSink: LogSink = ({ level, scope, message, details, skipped }) => {
