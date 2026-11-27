@@ -219,7 +219,7 @@ Aitor named the app Markets, and chose Stocks, the agent's recommendation, for t
 - **Errors while connected:**
   - the list failing with no data on screen shows a full-screen error with Try again, after automatic retries;
   - a range's history failing shows "Couldn't load this period" with Try again inside the chart, while the header and stats stay;
-  - an unknown id from a deep link shows "This stock isn't available";
+  - a deep link to an unknown stock opens the Stocks tab instead, with no error;
   - a render failure shows the route's recovery view, while the header, back and tabs keep working.
 
 **Connection:**

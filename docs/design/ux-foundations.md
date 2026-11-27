@@ -149,10 +149,10 @@ The sector sits in the identity line.
 | Detail failed, list cache present | From the cache, live | Loads on its own | Inline error, following the same rules as the chart |
 | Nothing cached, connection down | Skeletons, holding still, with the capsule | Skeleton | Skeleton |
 | Everything failed while connected | A full-screen error with Try again. Back still works. | | |
-| Unknown id from a deep link | "This stock isn't available", with "Go to Stocks" and no retry | | |
+| Unknown id from a deep link | No message: the Stocks tab opens instead | | |
 | Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Frozen at the last point; the live dot turns gray | Unchanged |
 
-Deep links are the minimum handling that Expo Router's URLs need, not a feature of their own: a stock's URL opens its detail screen, and an unknown id shows the not-available state.
+Deep links are the minimum handling that Expo Router's URLs need, not a feature of their own: a stock's URL opens its detail screen, and an unknown id opens the Stocks tab instead, with no error.
 
 ### Interactions
 
@@ -197,7 +197,7 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 - While scrubbing, the header shows the scrubbed price, its change and its time. On release, it shows the live price and the period again.
 - With the mock server's history failure switched on for 1W, the header and stats still show, the chart offers Try again, and the other ranges keep working.
 - With 1D selected, the chart's high and low labels equal the 24-hour high and low tiles, including after a live price extends either.
-- A deep link to an unknown id shows the not-available state, and "Go to Stocks" leads to Stocks.
+- A deep link to an unknown stock opens the Stocks tab, with no error.
 
 ## 4. Watchlist
 
@@ -316,13 +316,13 @@ The status capsule is rendered once at app level and floats above the tab bar on
 - **The server is unreachable:** the skeleton rows stay. After the grace period the capsule shows "Connecting…", then "Can't reach the market", and the skeletons hold still. The list loads on its own once the server answers.
 - **The stream fails but the list loads:** rows show, and the capsule follows after the grace period.
 - **A slow server:** skeletons stay, shimmering, while the request is in flight. If it fails because the server can't be reached, they stay and the capsule explains why; if the server answers with an error, the full-screen error with Try again appears.
-- **A deep link on a cold start:** the detail screen opens on top of Stocks, so back leads to Stocks.
+- **A deep link on a cold start:** the detail screen opens on top of Stocks, so back leads to Stocks. If the stock doesn't exist, the app checks the id against the cached list and opens Stocks directly; with nothing cached, the detail screen shows its skeleton until the server answers, then Stocks replaces it.
 
 **Acceptance criterion:** with the server delayed by 5 seconds, the Stocks skeletons appear at once and the splash screen doesn't wait.
 
 ### 5.5 Route error recovery
 
-- When a component fails while rendering, the route's content becomes "Something went wrong on this screen" with Try again, which renders the route again. The header, back and tabs keep working, and the failure goes to the app's logger.
+- When a component fails while rendering, the route's content becomes "Something went wrong" with Try again, which renders the route again. The header, back and tabs keep working, and the failure goes to the app's logger.
 - Data errors name what failed. The route error covers render failures only.
 - **Acceptance criterion:** a development-only trigger in the chart shows the recovery view. Back returns to a working Stocks screen, and Try again restores the detail screen.
 
@@ -359,7 +359,6 @@ SF Symbols on iOS and Material Symbols on Android, through `expo-symbols`.
 | Couldn't load a range | `exclamationmark.circle` | `error` |
 | Open, in the Android menu | None | `north_east`, mirrored in right-to-left layouts |
 | Error while connected, route error | `exclamationmark.triangle` | `warning` |
-| Not found | `magnifyingglass` | `search` |
 
 Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
 
@@ -384,8 +383,7 @@ These are directions, not final strings; each feature's catalog holds the final 
 | Stats error | "Couldn't load the details" / "Try again" |
 | Empty market | "No stocks to show" / "Pull down to check again." |
 | Range error | "Couldn't load this period" / "Try again". Every retry uses "Try again", and "Reintentar" in Spanish. |
-| Not found | "This stock isn't available" / "The link may be wrong or out of date." / "Go to Stocks"; in Spanish the button is "Ir a Acciones" |
-| Route error | "Something went wrong on this screen" / "The rest of the app keeps working." / "Try again" |
+| Route error | "Something went wrong" / "Try again"; in Spanish "Algo salió mal" / "Reintentar". It appears only when a screen fails while rendering, so it stays generic. |
 
 All of them are short, so they leave room for Spanish, which often runs longer. The capsule and the row's change are the first to check in Spanish.
 

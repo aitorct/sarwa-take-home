@@ -73,7 +73,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 | `header-star` | The detail header's star, off and on |
 | `status-capsule` | The capsule above the tab bar on iOS, the snackbar on Android, every state, and Spanish |
 | `skeleton` | Skeletons for the list and the detail screen |
-| `empty-states` | The empty Watchlist, the error while connected, the not-found state and the route error, with Spanish |
+| `empty-states` | The empty Watchlist, the error while connected and the route error, with Spanish |
 | `motion` | The motion demos' starting frames; the live demos are in the design system |
 
 ## Hand-offs
