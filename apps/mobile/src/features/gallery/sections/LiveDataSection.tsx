@@ -26,7 +26,7 @@ import {
   type CapsuleLogEntry,
   type CapsuleMessage,
 } from '@/core/status';
-import { formatPercent, formatPrice } from '@/lib/format';
+import { formatPercent, formatPrice, type FormattingLocale } from '@/lib/format';
 
 import { Controls, Note, Section, StateButton } from '../parts';
 
@@ -53,6 +53,14 @@ const ANNOUNCEMENT_KEYS = {
 /** A wall-clock time with milliseconds, in UTC, such as "21:34:05.123". */
 function clockTime(ms: number): string {
   return new Date(ms).toISOString().slice(11, 23);
+}
+
+/** An age in seconds with one decimal, in the device's number format, such as "2,5" in Spanish. */
+function formatSeconds(ms: number, locale: FormattingLocale): string {
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(ms / 1000);
 }
 
 /**
@@ -161,7 +169,10 @@ export function LiveDataSection() {
           : t('liveData.stream', {
               state: status.state,
               attempt: status.attempt,
-              seconds: ((clock.monotonic - clock.lastFrameAt) / 1000).toFixed(1),
+              seconds: formatSeconds(
+                clock.monotonic - clock.lastFrameAt,
+                getDeviceSettings().formattingLocale,
+              ),
             })}
       </Note>
       <Note>{t('liveData.health', { problem: health.problem ?? t('liveData.none') })}</Note>
