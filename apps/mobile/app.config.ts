@@ -38,6 +38,21 @@ const config: ExpoConfig = {
     ],
     // Android release builds also allow cleartext to EXPO_PUBLIC_API_URL's host, when it's set.
     ['./plugins/with-local-cleartext', { apiUrl: process.env.EXPO_PUBLIC_API_URL }],
+    // Lets the shell profile release builds, for Argent's native profiler.
+    './plugins/with-profileable',
+    [
+      'expo-font',
+      {
+        // Android draws its icons from Material Symbols, embedded at build time so a glyph is
+        // there on the first frame; iOS uses SF Symbols. Plan 006, Decision 15.
+        android: {
+          fonts: [
+            './node_modules/@expo-google-fonts/material-symbols/400Regular/MaterialSymbols_400Regular.ttf',
+            './node_modules/@expo-google-fonts/material-symbols/400Regular_Filled/MaterialSymbols_400Regular_Filled.ttf',
+          ],
+        },
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

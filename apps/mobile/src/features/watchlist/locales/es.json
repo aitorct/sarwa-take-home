@@ -1,3 +1,7 @@
 {
-  "title": "Favoritos"
+  "title": "Favoritos",
+  "actions": {
+    "add": "Añadir a Favoritos",
+    "remove": "Quitar de Favoritos"
+  }
 }

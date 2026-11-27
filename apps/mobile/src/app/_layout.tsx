@@ -5,7 +5,8 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { StyleSheet, UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
 
 import { apiConfig } from '@/core/config';
 import { createMarket, MarketProvider } from '@/core/market';
@@ -41,21 +42,28 @@ export default function RootLayout() {
   return (
     <MarketProvider market={market}>
       <ThemeProvider value={navigationTheme}>
-        {/* Android back from the Watchlist root returns to Stocks, the start destination. */}
-        <NativeTabs minimizeBehavior="never" backBehavior="initialRoute" {...tabBarColors}>
-          <NativeTabs.Trigger name="(stocks)">
-            <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
-            <NativeTabs.Trigger.Label>{t('markets:title')}</NativeTabs.Trigger.Label>
-          </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="(watchlist)">
-            <NativeTabs.Trigger.Icon sf={{ default: 'star', selected: 'star.fill' }} md="star" />
-            <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
-          </NativeTabs.Trigger>
-        </NativeTabs>
-        {/* Rendered once over every screen; plan 006 renders the status capsule here. */}
-        <CapsuleSlot />
+        {/* Gesture Handler 3 needs one root above every gesture: the rows' swipes. */}
+        <GestureHandlerRootView style={styles.root}>
+          {/* Android back from the Watchlist root returns to Stocks, the start destination. */}
+          <NativeTabs minimizeBehavior="never" backBehavior="initialRoute" {...tabBarColors}>
+            <NativeTabs.Trigger name="(stocks)">
+              <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
+              <NativeTabs.Trigger.Label>{t('markets:title')}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+            <NativeTabs.Trigger name="(watchlist)">
+              <NativeTabs.Trigger.Icon sf={{ default: 'star', selected: 'star.fill' }} md="star" />
+              <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+          </NativeTabs>
+          {/* Rendered once over every screen; plan 006 renders the status capsule here. */}
+          <CapsuleSlot />
+        </GestureHandlerRootView>
         <StatusBar style="auto" />
       </ThemeProvider>
     </MarketProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});
