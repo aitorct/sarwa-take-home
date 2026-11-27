@@ -1,6 +1,6 @@
 import type { Quote } from '@markets/contracts';
 import * as fixtures from '@markets/contracts/fixtures';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, cleanup, render, screen } from '@testing-library/react-native';
 import { Profiler, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
@@ -73,7 +73,10 @@ describe('the market’s hooks', () => {
     jest.setSystemTime(fixtures.FIXTURE_NOW);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // Unmount while the fake timers still run, so Query's cache cleanup never gets a real timer
+    // that keeps Jest from exiting.
+    await cleanup();
     jest.useRealTimers();
   });
 
