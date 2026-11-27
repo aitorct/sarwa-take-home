@@ -52,6 +52,9 @@ module.exports = defineConfig([
     files: SOURCE_FILES,
     rules: {
       '@tanstack/query/exhaustive-deps': ['error', { allowlist: { types: ['MarketApi'] } }],
+      // Modules that import each other print Metro's "Require cycle" warning; plan 005,
+      // Decision 9.
+      'import/no-cycle': ['error', { ignoreExternal: true }],
     },
   },
 

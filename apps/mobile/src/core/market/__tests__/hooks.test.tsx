@@ -1,0 +1,193 @@
+import type { Quote } from '@markets/contracts';
+import * as fixtures from '@markets/contracts/fixtures';
+import { act, render, screen } from '@testing-library/react-native';
+import { Profiler, type ReactNode } from 'react';
+import { Text } from 'react-native';
+
+import { useAssetList } from '@/core/api/hooks';
+import { useDayChange, useLiveQuote, useQuoteSubscription } from '@/core/realtime/hooks';
+import { useCapsule, useStale } from '@/core/status/hooks';
+
+import { MarketProvider } from '../MarketProvider';
+import { createTestMarket } from '../testing';
+
+function quote(overrides: Partial<Quote> = {}): Quote {
+  return { ...fixtures.quote, ts: Date.now(), ...overrides };
+}
+
+function Price({ id, label }: { id: string; label: string }) {
+  const headline = useLiveQuote(id);
+  return <Text accessibilityLabel={label}>{headline?.price ?? '—'}</Text>;
+}
+
+function Change({ id }: { id: string }) {
+  const day = useDayChange(id);
+  return <Text accessibilityLabel="change">{day?.change ?? '—'}</Text>;
+}
+
+function Stale() {
+  const stale = useStale();
+  const { message } = useCapsule();
+  return (
+    <Text accessibilityLabel="capsule">{`${stale ? 'stale' : 'fresh'} ${message ?? 'none'}`}</Text>
+  );
+}
+
+function Holder({ ids, active = true }: { ids: string[]; active?: boolean }) {
+  useQuoteSubscription(ids, active);
+  return null;
+}
+
+function List() {
+  const { data } = useAssetList();
+  return (
+    <Text accessibilityLabel="list">{data?.map((asset) => asset.id).join(',') ?? 'loading'}</Text>
+  );
+}
+
+type Setup = ReturnType<typeof createTestMarket>;
+
+/** The provider and a Profiler around `children`, the same shape for every render and rerender. */
+function tree(setup: Setup, commits: number[], children: ReactNode) {
+  return (
+    <MarketProvider market={setup.market}>
+      <Profiler id="probe" onRender={() => commits.push(Date.now())}>
+        {children}
+      </Profiler>
+    </MarketProvider>
+  );
+}
+
+async function mount(children: ReactNode, setup = createTestMarket()) {
+  const commits: number[] = [];
+  const view = await render(tree(setup, commits, children));
+  const rerender = (next: ReactNode) => view.rerender(tree(setup, commits, next));
+  return { ...setup, view, commits, rerender };
+}
+
+const text = (label: string) => screen.getByLabelText(label).props.children as string;
+
+describe('the market’s hooks', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(fixtures.FIXTURE_NOW);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('re-renders a reader on a price change, and not on a volume-only tick', async () => {
+    const { market, commits } = await mount(<Price id="AAPL" label="price" />);
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+    expect(text('price')).toBe('189.23');
+    const before = commits.length;
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 1, volume24h: 50_000_000 })], 'frame'),
+    );
+    expect(commits.length).toBe(before);
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 2, price: '189.30' })], 'frame'),
+    );
+    expect(text('price')).toBe('189.30');
+    expect(commits.length).toBe(before + 1);
+  });
+
+  it('shows one frame in every reader of an asset in the same commit', async () => {
+    const { market, sockets, commits } = await mount(
+      <>
+        <Holder ids={['AAPL']} />
+        <Price id="AAPL" label="first" />
+        <Price id="AAPL" label="second" />
+        <Change id="AAPL" />
+      </>,
+    );
+    await act(async () => {
+      sockets.latest().open();
+      sockets.latest().receive({ v: 1, type: 'snapshot', quotes: [quote()] });
+    });
+    const before = commits.length;
+    await act(async () => {
+      sockets.latest().receive({
+        v: 1,
+        type: 'quotes',
+        quotes: [quote({ ts: Date.now() + 1, price: '190.00' })],
+      });
+    });
+    expect(commits.length - before).toBe(1);
+    expect(text('first')).toMatch(/^190\.00/);
+    expect(text('second')).toMatch(/^190\.00/);
+    expect(text('change')).toBe('2.50');
+    expect(market.store.getHeadline('AAPL')?.move).toBe('up');
+  });
+
+  it('applies the snapshot’s prices and clears the stale marks in the same commit', async () => {
+    const { sockets, commits } = await mount(
+      <>
+        <Holder ids={['AAPL']} />
+        <Price id="AAPL" label="price" />
+        <Stale />
+      </>,
+    );
+    // The socket never becomes ready, so the capsule shows a problem after the grace period.
+    await act(async () => {
+      jest.advanceTimersByTime(4000);
+    });
+    expect(text('capsule')).toBe('stale connecting');
+
+    // "Connecting…" has shown for its minimum dwell, and the socket is still within its timeout.
+    const socket = sockets.latest();
+    const before = commits.length;
+    await act(async () => {
+      socket.open();
+      socket.receive({ v: 1, type: 'snapshot', quotes: [quote()] });
+    });
+    expect(commits.length - before).toBe(1);
+    expect(text('price')).toMatch(/^189\.23/);
+    expect(text('capsule')).toBe('fresh live');
+  });
+
+  it('holds ids on mount, holds new ids before releasing old ones, and releases on unmount', async () => {
+    const { market, view, rerender } = await mount(<Holder ids={['AAPL', 'MSFT']} />);
+    const changes: unknown[] = [];
+    market.store.onHoldChange((change) => changes.push(change));
+    expect(market.store.heldIds().sort()).toEqual(['AAPL', 'MSFT']);
+
+    await rerender(<Holder ids={['MSFT', 'NVDA']} />);
+    expect(changes).toEqual([
+      { added: ['NVDA'], removed: [] },
+      { added: [], removed: ['AAPL'] },
+    ]);
+
+    await rerender(<Holder ids={['MSFT', 'NVDA']} active={false} />);
+    expect(market.store.heldIds()).toEqual([]);
+
+    await rerender(<Holder ids={['MSFT']} />);
+    await view.unmount();
+    expect(market.store.heldIds()).toEqual([]);
+  });
+
+  it('shows the new asset’s price in the same render when a recycled reader switches ids', async () => {
+    const { market, rerender } = await mount(<Price id="AAPL" label="price" />);
+    await act(async () =>
+      market.store.apply(
+        [quote(), quote({ id: 'MSFT', price: '420.00', high24h: '421.00' })],
+        'snapshot',
+      ),
+    );
+    expect(text('price')).toMatch(/^189\.23/);
+    await rerender(<Price id="MSFT" label="price" />);
+    expect(text('price')).toMatch(/^420\.00/);
+  });
+
+  it('loads the list through the provider, seeding the store', async () => {
+    const setup = createTestMarket();
+    setup.responses.set('/assets', fixtures.assetListResponse);
+    const { market } = await mount(<List />, setup);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(text('list')).toBe('AAPL');
+    expect(market.store.getHeadline('AAPL')?.price).toBe('189.23');
+  });
+});

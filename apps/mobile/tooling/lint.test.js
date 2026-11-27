@@ -23,6 +23,9 @@ const MODULES = {
   'apps/mobile/src/features/watchlist/store.ts': 'export const store = 1;\n',
   'apps/mobile/src/i18n.ts': 'export {};\n',
   'apps/mobile/src/core/storage/index.ts': 'export const storage = 1;\n',
+  // Two core files that import each other, for the import cycle case below.
+  'apps/mobile/src/core/storage/cycle.ts':
+    "import { a } from './cycle-case';\nexport const b = a;\n",
   'apps/mobile/src/ui/theme/index.ts': 'export const theme = 1;\n',
   'apps/mobile/src/ui/native/index.ts': 'export const RangeSelector = 1;\n',
   'apps/mobile/src/lib/format/index.ts': 'export const format = 1;\n',
@@ -338,6 +341,15 @@ addCase(
   'import/no-unresolved',
   true,
 );
+
+// Import cycles: modules that import each other, which Metro reports as a require cycle.
+cases.push({
+  name: 'core files that import each other',
+  file: 'apps/mobile/src/core/storage/cycle-case.ts',
+  code: "import { b } from './cycle';\nexport const a = 1;\nexport const c = b;\n",
+  rule: 'import/no-cycle',
+  fails: true,
+});
 
 let fixtureRoot;
 const ruleIdsByFile = new Map();
