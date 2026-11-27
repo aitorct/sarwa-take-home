@@ -119,3 +119,15 @@ export function formatCompactNumber(
   const formatter = numberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });
   return formatter.format(typeof value === 'number' ? value : asDecimal(value));
 }
+
+/** A plain number with a fixed number of decimals, such as an age in seconds: "2.5" or "2,5". */
+export function formatNumber(
+  value: number,
+  { locale, fractionDigits }: { locale: FormattingLocale; fractionDigits: number },
+): string {
+  const formatter = numberFormat(locale, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+  return formatter.format(value);
+}

@@ -51,6 +51,7 @@ Each area's record:
 | Testing | [0008](docs/decisions/0008-testing.md) |
 | Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
 | Market API | [0010](docs/decisions/0010-market-api.md) |
+| Market reachability | [0011](docs/decisions/0011-market-reachability.md) |
 
 ## Repository layout
 
@@ -59,6 +60,7 @@ This is the target layout; each plan adds its part.
 ```
 apps/mobile/          Expo app with Expo Router
 apps/mobile/modules/  Local Expo modules for native components Expo UI doesn't expose
+apps/mobile/plugins/  Local config plugins, such as Android's network security config
 apps/mock-server/     Simulated market: REST and WebSocket
 packages/contracts/   Zod schemas and types for REST payloads and socket messages
 plans/                One plan per unit of work, with an index
@@ -81,6 +83,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 - **Each kind of state has one home:**
   - fetched data in TanStack Query;
   - live quotes in `QuoteStore`, fed by `MarketStream`, never through Query or React state;
+  - the connection's health and the status capsule's state in `core/status`, fed by `MarketStream` and `expo-network`;
   - global client state, such as the watchlist, in Zustand saved to MMKV.
 - **Naming:** the domain type is `MarketAsset`. "Assets" always means tradable things; holdings, if added, are positions. Each asset has a stable `id`, separate from its display `symbol`.
 
@@ -101,7 +104,8 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
   - touch targets are at least 44 points on iOS and 48 dp on Android;
   - ticking prices are not live regions, so screen readers read the price on focus.
 - **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product). The values come from [`docs/design/tokens.md`](docs/design/tokens.md) and [`docs/design/motion.md`](docs/design/motion.md), whose reduced-motion and haptics rules apply app-wide.
-- **Component gallery:** in development builds, `markets://gallery` shows each shared component in all its states, with controls for the states that are hard to reach on the real screens. Each plan adds a section for its components in `features/gallery/sections/`.
+- **Component gallery:** in development builds, `markets://gallery` shows each shared component in all its states, with controls for the states that are hard to reach on the real screens. Each plan adds a section for its components in `features/gallery/sections/`. Its "Live data" section shows the connection, the capsule's state and live prices as text, for checking connection states on device.
+- **Logging:** through `createLogger(scope)` in `core/logging`, never `console`. Expected events, such as a stopped server, log at `info`; `warn` and `error` mean a bug, which the device checks look for. Release builds write nothing, and `EXPO_PUBLIC_LOG_LEVEL` sets the level in development builds.
 - **Dependencies:** a new library solves a generic problem, is a stable release, is maintained, and supports the New Architecture and React Compiler. Custom code covers only what's specific to this app.
 - **Writing:** US English everywhere except quoted sources, such as the brief. Commits follow Conventional Commits, for example `feat(markets): add the swipe to watch`.
 
@@ -186,6 +190,6 @@ Each plan adds the commands it introduces. Prerequisites:
 | `pnpm test` | Runs every package's tests |
 | `pnpm expo-doctor` | Runs Expo's project checks |
 
-Start `pnpm server` in its own terminal before `pnpm ios` or `pnpm android`, so stopping the server for a reconnect check leaves Metro running.
+Start `pnpm server` in its own terminal before `pnpm ios` or `pnpm android`, so stopping the server for a reconnect check leaves Metro running. The app finds the server on the host of Expo's dev server, which on the Android emulator becomes `10.0.2.2` when that host is a loopback address; set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` for another host or port.
 
 The pre-commit hook formats and lints the staged files only. Typecheck and tests stay out of it, so it stays fast.

@@ -4,6 +4,7 @@ const expoConfig = require('eslint-config-expo/flat');
 const boundaries = require('eslint-plugin-boundaries');
 const i18next = require('eslint-plugin-i18next');
 const prettierConfig = require('eslint-config-prettier');
+const pluginQuery = require('@tanstack/eslint-plugin-query');
 const globals = require('globals');
 
 const mobilePackage = require('./apps/mobile/package.json');
@@ -44,6 +45,19 @@ module.exports = defineConfig([
 
   expoConfig,
 
+  // TanStack Query's recommended rules. The query functions close over the injected market
+  // services, which aren't part of a query's identity, so their type is allowlisted.
+  ...pluginQuery.configs['flat/recommended'],
+  {
+    files: SOURCE_FILES,
+    rules: {
+      '@tanstack/query/exhaustive-deps': ['error', { allowlist: { types: ['MarketApi'] } }],
+      // Modules that import each other print Metro's "Require cycle" warning; plan 005,
+      // Decision 9.
+      'import/no-cycle': ['error', { ignoreExternal: true }],
+    },
+  },
+
   {
     settings: {
       react: { version: mobilePackage.dependencies.react },
@@ -71,6 +85,7 @@ module.exports = defineConfig([
       'apps/mobile/jest.setup.js',
       'apps/mobile/jest.setup-after-env.js',
       'apps/mobile/tooling/**/*.js',
+      'apps/mobile/plugins/**/*.js',
     ],
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },

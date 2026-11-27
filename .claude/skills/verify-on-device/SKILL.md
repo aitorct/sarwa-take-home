@@ -24,7 +24,7 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
 
 ## 3. Mock server
 
-The app's data comes from the mock server in `apps/mock-server`, once plan 005 adds its client. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
+The app's data comes from the mock server in `apps/mock-server`. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
 
 - **Start it** if `curl -sf http://localhost:4000/health` fails: from the repository root, run `pnpm server` in the background, with its output in a new log file in the session's scratchpad for each start, so a restart doesn't overwrite the last one. Wait for it with `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health`, which retries until the server answers. Its banner names every switch that's on, flags from the shell or `apps/mock-server/.env` included.
 - **Stop it** with `pkill -INT -f "node --watch src/main.ts"`. Switches changed at runtime don't survive a stop or a reload after a file change: the server starts again from its flags.
@@ -36,6 +36,14 @@ The app's data comes from the mock server in `apps/mock-server`, once plan 005 a
   | Android emulator | `10.0.2.2` or the Mac's network address | Airplane mode cuts both. `localhost` works only after `adb -s <serial> reverse tcp:4000 tcp:4000`, which airplane mode doesn't cut, so checks of "You're offline" stay on these two |
 
   The server logs `Socket opened` when the app connects and `Socket closed` when it leaves, and `LOG_LEVEL=debug` adds a line for every request.
+- **The app picks its host** in `core/config`, in this order:
+  1. `EXPO_PUBLIC_API_URL` from `apps/mobile/.env.local`, which is inlined at bundle time, so restart Metro after changing it;
+  2. the host of Expo's dev server, which becomes `10.0.2.2` on the emulator when the development client was opened through `adb reverse`;
+  3. with no dev server, `localhost` on iOS and `10.0.2.2` on Android.
+
+  Development builds log the URL they use at startup. `EXPO_PUBLIC_LOG_LEVEL=debug` also logs each socket's close code.
+- **Check connection states in the gallery's "Live data" section,** at `markets://gallery`: it shows the stream, health, the capsule's message with a timestamped log in UTC, two queries and five live quotes, with controls to hold the quotes, refresh, reconnect, post "Couldn't refresh" and set the full-screen flag. Wait on its text with `await-ui-element`, such as `Capsule:` containing `Reconnecting`. The emulator's clock can run behind the Mac's, so compare times within one device.
+- **On Android, opening a deep link pauses and resumes the app,** which closes the stream and reopens it, so a connection state's timing starts again from the link.
 - **Reach a state** through `pnpm market`, with no restart that would drop the socket. The README's table maps each server-dependent state in `docs/design/ux-foundations.md` to its switch:
   - `pnpm market switches '{"fail":["history:1W"]}'` sets the switches, replacing them whole;
   - `pnpm market disconnect` drops every socket, as a lost network would;

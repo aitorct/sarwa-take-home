@@ -13,5 +13,75 @@
   "rangeSelector": {
     "title": "Selector de periodo",
     "selected": "Seleccionado: {{value}}"
+  },
+  "liveData": {
+    "title": "Datos en vivo",
+    "http": "HTTP: {{url}}",
+    "socket": "Socket: {{url}}",
+    "stream": "Flujo: {{state}}, intento {{attempt}}, último mensaje hace {{seconds}} s",
+    "streamNoFrame": "Flujo: {{state}}, intento {{attempt}}, aún sin mensajes",
+    "health": "Estado: {{problem}}",
+    "network": "Red: {{value}}",
+    "online": "Consultas en línea: {{value}}",
+    "capsule": "Cápsula: {{message}}",
+    "stale": "Precios desactualizados: {{value}}",
+    "log": "Registro, en UTC",
+    "logMessage": "{{time}} muestra {{text}}",
+    "logAnnouncement": "{{time}} anuncia «{{text}}»",
+    "query": "{{name}}: {{status}}, {{fetchStatus}}, {{failures}} fallos, obtenida {{time}}",
+    "listQuery": "Lista",
+    "historyQuery": "AAPL 1D",
+    "quote": "{{symbol}} {{price}} {{change}} · {{move}} · cola {{points}}",
+    "gap": "{{line}} · hueco desde {{time}}",
+    "none": "ninguno",
+    "yes": "sí",
+    "no": "no",
+    "unknown": "desconocida",
+    "connected": "conectada",
+    "disconnected": "sin red",
+    "hidden": "oculta",
+    "never": "nunca",
+    "noValue": "—",
+    "quoteEmpty": "{{symbol}} —",
+    "states": {
+      "idle": "inactivo",
+      "connecting": "conectando",
+      "live": "en vivo",
+      "waiting": "esperando",
+      "paused": "en pausa"
+    },
+    "problems": {
+      "connecting": "conectando",
+      "reconnecting": "reconectando",
+      "offline": "sin conexión",
+      "unreachable": "inaccesible"
+    },
+    "queryStatuses": {
+      "pending": "pendiente",
+      "error": "error",
+      "success": "correcta"
+    },
+    "fetchStatuses": {
+      "fetching": "cargando",
+      "paused": "en pausa",
+      "idle": "inactiva"
+    },
+    "tones": {
+      "up": "sube",
+      "down": "baja",
+      "neutral": "neutro"
+    },
+    "moves": {
+      "up": "sube",
+      "down": "baja",
+      "none": "ninguno"
+    },
+    "hold": "Mantener las cotizaciones",
+    "release": "Liberar las cotizaciones",
+    "refresh": "Actualizar",
+    "reconnect": "Reconectar ahora",
+    "notice": "Simular un fallo al actualizar",
+    "fullScreenOn": "Activar el estado de pantalla completa",
+    "fullScreenOff": "Desactivar el estado de pantalla completa"
   }
 }

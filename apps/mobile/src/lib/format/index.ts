@@ -9,6 +9,7 @@ export {
   formatChange,
   formatCompactCurrency,
   formatCompactNumber,
+  formatNumber,
   formatPercent,
   formatPrice,
   formatPriceParts,

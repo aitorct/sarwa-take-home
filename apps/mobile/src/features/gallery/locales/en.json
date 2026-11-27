@@ -13,5 +13,75 @@
   "rangeSelector": {
     "title": "Range selector",
     "selected": "Selected: {{value}}"
+  },
+  "liveData": {
+    "title": "Live data",
+    "http": "HTTP: {{url}}",
+    "socket": "Socket: {{url}}",
+    "stream": "Stream: {{state}}, attempt {{attempt}}, last frame {{seconds}} s ago",
+    "streamNoFrame": "Stream: {{state}}, attempt {{attempt}}, no frame yet",
+    "health": "Health: {{problem}}",
+    "network": "Network: {{value}}",
+    "online": "Queries online: {{value}}",
+    "capsule": "Capsule: {{message}}",
+    "stale": "Stale prices: {{value}}",
+    "log": "Log, in UTC",
+    "logMessage": "{{time}} shows {{text}}",
+    "logAnnouncement": "{{time}} announces “{{text}}”",
+    "query": "{{name}}: {{status}}, {{fetchStatus}}, {{failures}} failures, fetched {{time}}",
+    "listQuery": "List",
+    "historyQuery": "AAPL 1D",
+    "quote": "{{symbol}} {{price}} {{change}} · {{move}} · tail {{points}}",
+    "gap": "{{line}} · gap from {{time}}",
+    "none": "none",
+    "yes": "yes",
+    "no": "no",
+    "unknown": "unknown",
+    "connected": "connected",
+    "disconnected": "no network",
+    "hidden": "hidden",
+    "never": "never",
+    "noValue": "—",
+    "quoteEmpty": "{{symbol}} —",
+    "states": {
+      "idle": "idle",
+      "connecting": "connecting",
+      "live": "live",
+      "waiting": "waiting",
+      "paused": "paused"
+    },
+    "problems": {
+      "connecting": "connecting",
+      "reconnecting": "reconnecting",
+      "offline": "offline",
+      "unreachable": "unreachable"
+    },
+    "queryStatuses": {
+      "pending": "pending",
+      "error": "error",
+      "success": "success"
+    },
+    "fetchStatuses": {
+      "fetching": "fetching",
+      "paused": "paused",
+      "idle": "idle"
+    },
+    "tones": {
+      "up": "up",
+      "down": "down",
+      "neutral": "neutral"
+    },
+    "moves": {
+      "up": "up",
+      "down": "down",
+      "none": "none"
+    },
+    "hold": "Hold the quotes",
+    "release": "Release the quotes",
+    "refresh": "Refresh",
+    "reconnect": "Reconnect now",
+    "notice": "Post a failed refresh",
+    "fullScreenOn": "Full-screen state on",
+    "fullScreenOff": "Full-screen state off"
   }
 }

@@ -1,6 +1,17 @@
 {
   "capsule": {
+    "connecting": "Connecting…",
     "reconnecting": "Reconnecting…",
-    "cantReachMarket": "Can't reach the market"
+    "offline": "You're offline",
+    "cantReachMarket": "Can't reach the market",
+    "live": "Live",
+    "refreshFailed": "Couldn't refresh"
+  },
+  "announce": {
+    "offline": "You're offline. Prices may be out of date.",
+    "cantReachMarket": "Can't reach the market. Prices may be out of date.",
+    "refreshFailed": "Couldn't refresh",
+    "live": "Prices are live",
+    "liveAgain": "Prices are live again"
   }
 }

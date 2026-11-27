@@ -1,6 +1,17 @@
 {
   "capsule": {
+    "connecting": "Conectando…",
     "reconnecting": "Reconectando…",
-    "cantReachMarket": "No se puede conectar con el mercado"
+    "offline": "Sin conexión",
+    "cantReachMarket": "No se puede conectar con el mercado",
+    "live": "En vivo",
+    "refreshFailed": "No se pudo actualizar"
+  },
+  "announce": {
+    "offline": "Sin conexión. Es posible que los precios no estén actualizados.",
+    "cantReachMarket": "No se puede conectar con el mercado. Es posible que los precios no estén actualizados.",
+    "refreshFailed": "No se pudo actualizar",
+    "live": "Los precios ya están en vivo",
+    "liveAgain": "Los precios vuelven a estar en vivo"
   }
 }

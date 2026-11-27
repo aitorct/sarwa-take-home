@@ -1,18 +1,32 @@
 ---
 paths:
   - "apps/mobile/src/core/realtime/**"
+  - "apps/mobile/src/core/status/**"
+  - "apps/mobile/src/core/market/**"
+  - "apps/mobile/src/core/api/**"
 ---
 
 # Realtime layer
 
-`MarketStream` owns the connection and `QuoteStore` owns the prices. The reasons are in the [live data record](../../docs/decisions/0002-live-data.md), and the behavior in [plan 000, section 7.5](../../plans/000-approach.md#75-realtime-details).
+`MarketStream` owns the connection and `QuoteStore` owns the prices. The reasons are in the [live data record](../../docs/decisions/0002-live-data.md), how the stream decides when the market is reachable in [record 0011](../../docs/decisions/0011-market-reachability.md), and the design in [plan 005](../../plans/005-realtime-client.md).
 
-- **Both layers run without React.** Hooks such as `useLiveQuote(id)` and the connection status hook are thin adapters on `useSyncExternalStore`. Ticks never go through TanStack Query or React state.
-- **Subscriptions are ref-counted.** The stream sends `subscribe` when an asset gains its first viewer and `unsubscribe` when it loses its last, debounced so quick scrolls don't churn.
-- **Rows listen only while visible and focused.** Watched assets stay subscribed for the whole session, wired in the root layout, because `core` never imports a feature.
-- **Frames apply in one pass.** Listeners fire once per changed asset, never once per frame for every asset.
-- **Every message is validated** against `contracts`. A message that fails is dropped and logged; it never throws out of the stream.
-- **Rows are recycling-safe.** `QuoteStore` records each asset's last tick direction and time. A row animates only when its own asset's price has just changed, and resets when recycling gives it a different asset.
-- **The connection is a state machine:** backoff with jitter, a heartbeat timeout for connections that look open but are dead, a deliberate close in the background and a reopen on return. Reconnecting resubscribes, and the server's fresh snapshot replaces any stale price.
+- **Both layers run without React.** The hooks in `core/realtime`, `core/status` and `core/api` are thin adapters on `useSyncExternalStore`, and read the services from `MarketProvider`. Screens act through hooks, such as `useReconnectNow()` and `useSetCapsuleInset()`, rather than calling the services from `useMarket()`. Ticks never go through TanStack Query or React state. Any value that changes outside React is read through `useSyncExternalStore` or an effect, never a plain call in render, which React Compiler would keep at its first value.
+- **Reading and holding are separate.** `useLiveQuote(id)` and its siblings only read. `useQuoteSubscription(ids, active)` holds ids in `QuoteStore`, which ref-counts them and tells the stream when an asset gains its first holder or loses its last. The stream sends the difference at the end of a fixed 250 ms window, so quick scrolls don't churn.
+- **Lists hold only their visible ids while their screen is focused.** Watched assets stay held for the whole session, wired in the root layout, because `core` never imports a feature.
+- **Three slices per asset:** `headline`, with the price, the time and direction of its last change and the 24-hour reference; `stats`, with the high, low and volume; and `tail`. A volume-only tick re-renders only what reads `stats`. Newer wins by the server's time for every source, so a list refetch never replaces a newer streamed price.
+- **Frames apply in one pass.** Listeners fire once per changed slice, never once per frame for every asset.
+- **Rows don't animate on ticks.** `move` is the direction of a live frame's price change and drives the detail header's roll; snapshots, REST payloads and updates that change only the 24-hour reference set it to `none`, so they never roll. A recycled reader resubscribes to its new id and reads it in the same render.
+- **The tail is bounded and sampled on the 1D grid:** one point per 5-minute boundary, trimmed to the 24-hour window and capped at 288 points. `gapAt` marks the latest gap no points cover, and stays set: a fetched series that ends after it covers the gap.
+- **Every message is validated** against `contracts`: whole with `ServerMessage`, then quote by quote when a snapshot or quotes frame fails. A message that fails is dropped and logged; it never throws out of the stream. Any frame counts as a sign of life.
+- **The connection is a state machine:** `idle`, `connecting`, `live`, `waiting` and `paused`.
+  - It's ready on a snapshot or a quotes frame with at least one valid quote while ids are held, or on the first heartbeat when none are.
+  - A socket gets 5 seconds to become ready, and a live one 2.5 heartbeats of silence.
+  - Backoff waits 0 to 250 ms, then doubles from 500 ms with equal jitter up to 5 seconds, and resets after 5 seconds live.
+  - It closes on purpose in the background and reopens on return. It closes only with 1000, and closes each socket it abandoned while connecting once that socket opens, since Android ignores `close()` until then.
+- **Health and the capsule's state machine live in `core/status`.** Health follows the stream and `expo-network` after a 3-second grace period. The capsule follows `docs/design/motion.md`, section 4.9, takes its timing tokens from the root layout, and drives the stale marks and the announcements.
+  - The device counts as offline only once it has reported no network for 2 seconds.
+  - Reports that arrive in the background are ignored, since Android reports no network to an app there, and the network is read again on return.
+  - When the network returns, the stream connects at once.
+- **The query layer follows record 0011.** `onlineManager` follows health, and queries use `networkMode: 'offlineFirst'`. Failures while the stream isn't live retry every second without limit, pausing while the market is offline; 3 retries while it's live end in an error. The market's queries refetch only when the stream is back after more than 5 minutes without live prices, measured on the wall clock, since Android's monotonic clock stops while the device sleeps. Query data never holds prices: query functions seed `QuoteStore` and return the data without them.
 - **Memory stays bounded.** Any buffer of quotes or chart points has a fixed limit, covered by a unit test.
-- **Tests** drive both layers with a fake socket and fake timers, so drops, reconnects and timeouts are deterministic.
+- **Tests** drive both layers with `FakeSocket`, `FakeAppState` and Jest's fake timers, and components through `createTestMarket()`, so drops, reconnects and timeouts are deterministic.

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { LiveDataSection } from './sections/LiveDataSection';
 import { RangeSelectorSection } from './sections/RangeSelectorSection';
 import { RollingNumberSection } from './sections/RollingNumberSection';
 
@@ -20,6 +21,7 @@ export function GalleryScreen() {
       <Stack.Screen options={{ title: t('title') }} />
       <RollingNumberSection />
       <RangeSelectorSection />
+      <LiveDataSection />
     </ScrollView>
   );
 }

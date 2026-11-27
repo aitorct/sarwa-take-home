@@ -36,6 +36,8 @@ const config: ExpoConfig = {
         supportsRTL: false,
       },
     ],
+    // Android release builds also allow cleartext to EXPO_PUBLIC_API_URL's host, when it's set.
+    ['./plugins/with-local-cleartext', { apiUrl: process.env.EXPO_PUBLIC_API_URL }],
   ],
   experiments: {
     typedRoutes: true,
