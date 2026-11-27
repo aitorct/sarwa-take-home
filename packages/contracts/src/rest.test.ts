@@ -96,6 +96,11 @@ describe('precision', () => {
     expect(AssetListItem.safeParse(penny).success).toBe(true);
   });
 
+  it('rejects a detail whose quote has other decimals than the asset', () => {
+    const detail = AssetDetail.safeParse({ ...assetDetail, quote: { ...quote, price: '189.2' } });
+    expect(detail.error?.issues[0]?.path).toEqual(['quote', 'price']);
+  });
+
   it('rejects a detail whose quote belongs to another asset', () => {
     const detail = AssetDetail.safeParse({ ...assetDetail, quote: { ...quote, id: 'MSFT' } });
     expect(detail.error?.issues[0]?.path).toEqual(['quote', 'id']);

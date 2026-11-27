@@ -34,11 +34,8 @@ export function hasPrecision(value: string, precision: number): boolean {
   return decimalPlaces(value) === precision;
 }
 
-/**
- * Compares two decimals that aren't negative, exactly, without converting them to floats.
- * Returns a negative number, zero or a positive number, like a sort comparator.
- */
-export function compareDecimals(a: string, b: string): number {
+/** Compares two unsigned decimals with no leading zeros, digit by digit. */
+function compareMagnitudes(a: string, b: string): number {
   const [aWhole = '', aFraction = ''] = a.split('.');
   const [bWhole = '', bFraction = ''] = b.split('.');
   if (aWhole.length !== bWhole.length) return aWhole.length - bWhole.length;
@@ -48,4 +45,25 @@ export function compareDecimals(a: string, b: string): number {
   const bPadded = bFraction.padEnd(length, '0');
   if (aPadded === bPadded) return 0;
   return aPadded < bPadded ? -1 : 1;
+}
+
+const ZERO = /^0(\.0+)?$/;
+
+/**
+ * Compares two decimals in the `Decimal` format exactly, negatives included, without converting
+ * them to floats. Returns a negative number, zero or a positive number, like a sort comparator.
+ */
+export function compareDecimals(a: string, b: string): number {
+  const aNegative = a.startsWith('-');
+  const bNegative = b.startsWith('-');
+  const aMagnitude = aNegative ? a.slice(1) : a;
+  const bMagnitude = bNegative ? b.slice(1) : b;
+  if (aNegative !== bNegative) {
+    // Zero has no sign, so 0.00 and -0.00 are equal even if one carries a minus.
+    if (ZERO.test(aMagnitude) && ZERO.test(bMagnitude)) return 0;
+    return aNegative ? -1 : 1;
+  }
+  const magnitude = compareMagnitudes(aMagnitude, bMagnitude);
+  // 0 - 0 is 0, where -0 would not equal 0 under Object.is.
+  return aNegative ? 0 - magnitude : magnitude;
 }
