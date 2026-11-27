@@ -77,6 +77,18 @@ describe('NetworkStatus', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it('counts no network from the first report, however often the device repeats it', async () => {
+    const { fake, emit } = source(Promise.resolve({ isConnected: true }));
+    const status = new NetworkStatus(fake);
+    status.start();
+    await Promise.resolve();
+    emit({ isConnected: false });
+    jest.advanceTimersByTime(OFFLINE_SETTLE_MS / 2);
+    emit({ isConnected: false });
+    jest.advanceTimersByTime(OFFLINE_SETTLE_MS / 2);
+    expect(status.isConnected()).toBe(false);
+  });
+
   it('lets a change win over a first read that resolves later', async () => {
     let resolve: (state: { isConnected?: boolean }) => void = () => {};
     const { fake, emit } = source(new Promise((done) => (resolve = done)));

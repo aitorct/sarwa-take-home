@@ -99,14 +99,15 @@ export class NetworkStatus {
   }
 
   #set(connected: boolean | undefined) {
-    this.#clearSettle();
     if (connected === false && this.#connected !== false) {
-      this.#settleTimer = setTimeout(() => {
+      // Repeated reports of no network keep the wait that the first one started.
+      this.#settleTimer ??= setTimeout(() => {
         this.#settleTimer = undefined;
         this.#publish(false);
       }, OFFLINE_SETTLE_MS);
       return;
     }
+    this.#clearSettle();
     this.#publish(connected);
   }
 
