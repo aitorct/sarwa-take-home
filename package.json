@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "pnpm --recursive --if-present test",
-    "doctor": "pnpm --filter @markets/mobile doctor",
+    "expo-doctor": "pnpm --filter @markets/mobile exec expo-doctor",
     "prepare": "husky"
   },
   "lint-staged": {

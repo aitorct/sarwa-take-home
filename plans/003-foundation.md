@@ -325,7 +325,7 @@ Plan 007 uses it unchanged.
 - **TypeScript:** `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride` and `noFallthroughCasesInSwitch` in `tsconfig.base.json`. The app's own `tsconfig.json` holds the `@/` alias for `src` and adds `jest` to `types`, because TypeScript 6 defaults `types` to none. The `typecheck` script generates Expo Router's types first, as the [typed routes docs](https://docs.expo.dev/router/reference/typed-routes.md) describe, so a fresh clone typechecks without starting the dev server.
 - **ESLint:** Decisions 5 and 6. Only `ui/native` may import `@expo/ui/swift-ui` and `@expo/ui/jetpack-compose`. A Jest test lints sample code with `ESLint#lintText(code, { filePath })` and expects each of these to fail: every boundary rule in its aliased and relative forms, a platform Expo UI import outside `ui/native`, the deprecated native tabs import, a raw JSX string, a hard-coded accessibility label and a left or right style.
 - **Jest:** jest-expo's preset with `@react-native/jest-preset`, React Native Testing Library, Reanimated's test setup, and `@formatjs/.*` added to the transformed modules in Expo's pnpm form, because FormatJS ships only ES modules. The setup loads the same polyfill loader as the app, and the test script pins `TZ`.
-- **Root scripts:** `ios`, `android`, `typecheck`, `lint`, `format`, `test` and `doctor`, which runs `expo-doctor`.
+- **Root scripts:** `ios`, `android`, `typecheck`, `lint`, `format`, `test` and `expo-doctor`, named after the tool because pnpm has a built-in `doctor` command of its own.
 
 ### AI workspace
 
@@ -390,7 +390,7 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 
 ## Acceptance criteria
 
-- **Fresh clone:** in a new clone, after `nvm use` and `pnpm install`, `CI=1 pnpm ios` and `CI=1 pnpm android` finish without a prompt and open the app on Stocks on the iOS 27.2 simulator and the Pixel_10_Pro emulator, and `pnpm doctor` reports no problems.
+- **Fresh clone:** in a new clone, after `nvm use` and `pnpm install`, `CI=1 pnpm ios` and `CI=1 pnpm android` finish without a prompt and open the app on Stocks on the iOS 27.2 simulator and the Pixel_10_Pro emulator, and `pnpm expo-doctor` reports no problems.
 - **Checks:** `pnpm typecheck`, `pnpm lint` and `pnpm test` pass. An import across any boundary, aliased or relative, an import of `@expo/ui/swift-ui` or `@expo/ui/jetpack-compose` outside `ui/native`, an import of `expo-router/unstable-native-tabs`, a raw string in JSX, a hard-coded accessibility label, or a left or right style fails lint.
 - **Pre-commit:** committing a misformatted staged file formats it, an unstaged change in the same file stays unstaged, and a lint error stops the commit.
 - **Navigation:**
@@ -434,7 +434,7 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 
 ## Verification
 
-- **Commands:** `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm doctor` from the root, pasted into the pull request.
+- **Commands:** `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm expo-doctor` from the root, pasted into the pull request.
 - **Pre-commit:** a scripted run in a scratch commit: a misformatted staged file, a partly staged file, and a lint error.
 - **Fresh clone:** a clean clone into a temporary folder, `pnpm install`, then `CI=1 pnpm ios` and `CI=1 pnpm android`.
 - **On device with Argent:** the checks table above, with screenshots of both platforms in the pull request. The Android 360 dp width comes from `adb shell wm density`, and 200% from `font_scale`. The Pulsar check also runs on the Android 12 emulator.

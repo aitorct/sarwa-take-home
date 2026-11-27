@@ -8,8 +8,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "CI=1 expo customize tsconfig.json > /dev/null && tsc --noEmit",
-    "test": "TZ=UTC jest",
-    "doctor": "expo-doctor"
+    "test": "TZ=UTC jest"
   },
   "dependencies": {
     "@expo/ui": "~58.0.30",
