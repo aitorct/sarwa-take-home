@@ -173,7 +173,9 @@ The agent found ESLint 9's end of life while installing it; Aitor chose to stay 
 
 **Decision:** a checks screen, `(stocks)/checks.tsx`, reachable only in development builds through `markets://checks`, hosts what the shell can't show yet: the rolling-digit number with controls, the formatting table with a timing row, each haptic, the MMKV round trip and the sample capsule. It lives inside a tab's stack because expo-router 58.0.33 opens the first tab instead of any route without a tab trigger. The last code commit removes it, so it never reaches `main`, and the pull request keeps its commits and screenshots.
 
-**Considered:** keeping it as a gallery of shared primitives. Later plans check their work on the real screens, so it would be code with no remaining use.
+**A development-only gallery stays:** after the checks, Aitor decided to keep a gallery, `(stocks)/gallery.tsx`, reachable only in development builds through `markets://gallery`. It shows each shared component in all its states, with controls for the states that are hard to reach on the real screens, such as loading, offline, stale, empty and long Spanish text. It starts with the rolling-digit number and the range selector, and each later plan adds its components. Themes and language come from the device, and colors and type stay in the design system.
+
+**Considered:** keeping the checks screen itself as the gallery. Its formatting table, haptics and storage rows only serve this plan's checks, so it still leaves, and the gallery starts with components only.
 
 ## Design
 
@@ -203,6 +205,7 @@ apps/mobile/
         index.tsx          Stocks
         asset/[id].tsx     Stock detail
         checks.tsx         the checks screen, removed before merge
+        gallery.tsx        the development-only component gallery
       (watchlist)/
         _layout.tsx        the Watchlist stack, anchored on watchlist
         watchlist.tsx      Watchlist
@@ -211,6 +214,7 @@ apps/mobile/
       markets/             index.ts, screen, locales/{en,es}.json
       watchlist/           index.ts, screen, locales/{en,es}.json
       asset-detail/        index.ts, screen, locales/{en,es}.json
+      gallery/             index.ts, screen, a section per component, locales/{en,es}.json
     core/
       i18n/                i18next setup, language and locale resolution, the common catalog
       storage/             the MMKV instance
@@ -364,6 +368,7 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 | 006 | The route error view in `ui`, exported as `ErrorBoundary` from every route file, both `asset/[id]` routes included, logging to `core/logging`; one cold start on the Android release build, recorded as plan 010's startup baseline |
 | 007 | As the plan's first task, plan 002's rows in full: Victory Native's five checks in record 0004, with the range morph on Victory's points; scrub against scroll, with the scroll view in the legacy `Gesture.Native()`, where holding 150 ms then dragging scrubs without scrolling, a quick vertical drag scrolls, and pull to refresh still works, on both platforms; `Stack.Toolbar.View` running the star's animation, keeping the glass background and a 44 pt or 48 dp target, with the inline title legible as content scrolls under it; and the chart picking up theme colors, record 0005's check 3. Then the `charts` skill from those checks |
 | 007 | `RangeSelector` from `ui/native`; the formatting cost this plan measured, with the points prepared in chunks if one range takes more than a frame on a release build; the percent setting the detail change line's single tone, so on 1D the header always matches the row, and "+$0.01 (0.00%)" is neutral with no arrow; the longest Spanish compact value, for the stat tile's width; the development-only render failure in the chart, with [`ux-foundations.md`, section 5.5](../docs/design/ux-foundations.md#55-route-error-recovery)'s criterion |
+| 006 to 010 | The development-only gallery at `markets://gallery`: each plan adds its shared components and their states |
 | 008 | Watchlist rows animating in and out, before the tab's list is built; if it fails, rows close the gap at once and Legend List stays. "Browse Stocks" links to `/`, which switches tabs |
 
 ## Tasks
@@ -385,8 +390,9 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 14. Add the checks screen and run every check on both platforms: `chore(dev): add the foundation checks screen`.
 15. Record the results in records 0005, 0006 and 0009: `docs(decisions): add the foundation check results`. Update the Android detail artboard and the RangeSelector card, re-export their PNGs, and update the range selector in `docs/design/README.md`, `ux-foundations.md`, and `radius-group-inner` in `tokens.json` and `tokens.md`, plus the README's 0006 and 0008 rows: `docs(design): settle the Android range selector`.
 16. Remove the checks screen: `chore(dev): remove the foundation checks screen`.
-17. Update `CLAUDE.md`: the commands and toolchain; the boundary list with the two rules this plan adds; the project skills that now exist; and the `expo-router` skill's native tabs import, `expo-router/unstable-native-tabs`, against SDK 58's `expo-router/native-tabs` ([docs](https://docs.expo.dev/router/advanced/native-tabs.md)): `docs: update the guide for the foundation`.
-18. Close the plan: Outcome, Verification and AI notes, status Done, `plans/README.md`: `docs(plans): close 003-foundation`.
+17. Add the development-only component gallery: `chore(dev): add the component gallery`.
+18. Update `CLAUDE.md`: the commands and toolchain; the boundary list with the two rules this plan adds; the project skills that now exist; the gallery, which each plan adds its components to; and the `expo-router` skill's native tabs import, `expo-router/unstable-native-tabs`, against SDK 58's `expo-router/native-tabs` ([docs](https://docs.expo.dev/router/advanced/native-tabs.md)): `docs: update the guide for the foundation`.
+19. Close the plan: Outcome, Verification and AI notes, status Done, `plans/README.md`: `docs(plans): close 003-foundation`.
 
 ## Acceptance criteria
 
@@ -430,6 +436,7 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
   - An iOS screen recording shows no solid or blank glass frame as it enters and leaves.
 - **AI workspace:** editing a file in Claude Code formats it, typecheck runs when a turn ends, and `verify-on-device` reaches Stocks and its screenshot on both platforms from a fresh session.
 - **Checks screen removed:** after the removal commit, `markets://checks` opens Stocks, and none of its files or catalog keys remain.
+- **Gallery:** in a development build, `markets://gallery` opens the gallery in the Stocks tab, with the rolling-digit number's cases and the range selector, in English and Spanish, on both platforms. Outside development builds the route redirects to Stocks.
 - **Records:** 0005, 0006 and 0009 hold their results, 0001 and 0004 name the plans that run their checks, and the Android mockup and the RangeSelector card show the settled control.
 
 ## Verification
