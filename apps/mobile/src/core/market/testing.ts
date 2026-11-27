@@ -65,28 +65,38 @@ export function createFakeFetch(responses: Map<string, FakeResponse>) {
   return { fetch, requests };
 }
 
-export type TestMarketOptions = Partial<MarketOptions> & {
+/**
+ * Overrides for the market's other options. The socket, the app state, the network and fetch are
+ * always the fakes this returns, so a test drives the same instances the market listens to.
+ */
+export type TestMarketOptions = Omit<
+  Partial<MarketOptions>,
+  'createSocket' | 'appState' | 'network' | 'fetch'
+> & {
   socket?: FakeSocketOptions;
   responses?: Map<string, FakeResponse>;
 };
 
 /** A market wired to fakes, plus the fakes, for hook and component tests. */
-export function createTestMarket(options: TestMarketOptions = {}) {
-  const sockets = createFakeSockets(options.socket);
+export function createTestMarket({
+  socket,
+  responses = new Map<string, FakeResponse>(),
+  ...overrides
+}: TestMarketOptions = {}) {
+  const sockets = createFakeSockets(socket);
   const appState = new FakeAppState();
   const network = new FakeNetwork();
-  const responses = options.responses ?? new Map<string, FakeResponse>();
   const { fetch, requests } = createFakeFetch(responses);
   const market = createMarket({
     config: resolveApiConfig({ platform: 'ios', hostUri: 'localhost:8081' }),
     timings: TEST_TIMINGS,
+    random: seededRandom(1),
+    now: () => Date.now(),
+    ...overrides,
     createSocket: sockets.create,
     appState,
     network,
     fetch,
-    random: seededRandom(1),
-    now: () => Date.now(),
-    ...options,
   });
   return { market, sockets, appState, network, responses, requests };
 }
