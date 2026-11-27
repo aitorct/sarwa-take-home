@@ -30,6 +30,9 @@ const US = { locale: 'en-US' } as const;
 const ES = { locale: 'es-ES' } as const;
 // 2026-11-26 14:31 UTC.
 const TIMESTAMP = Date.UTC(2026, 10, 26, 14, 31);
+// Just after midnight and just after noon, where 12- and 24-hour clocks differ most.
+const AFTER_MIDNIGHT = Date.UTC(2026, 10, 26, 0, 5);
+const AFTER_NOON = Date.UTC(2026, 10, 26, 12, 31);
 const UTC = { timeZone: 'UTC' };
 
 function signedCase(
@@ -149,6 +152,26 @@ export const FORMAT_CASES: FormatCase[] = [
     name: 'time, Spain, 24-hour',
     run: () => formatTime(TIMESTAMP, { ...ES, ...UTC, hour12: false }),
     expected: '14:31',
+  },
+  {
+    name: 'time after midnight, 12-hour',
+    run: () => formatTime(AFTER_MIDNIGHT, { ...US, ...UTC, hour12: true }),
+    expected: '12:05 AM',
+  },
+  {
+    name: 'time after midnight, 24-hour',
+    run: () => formatTime(AFTER_MIDNIGHT, { ...US, ...UTC, hour12: false }),
+    expected: '00:05',
+  },
+  {
+    name: 'time after midnight, Spain, 24-hour',
+    run: () => formatTime(AFTER_MIDNIGHT, { ...ES, ...UTC, hour12: false }),
+    expected: '0:05',
+  },
+  {
+    name: 'time after noon, Spain, 12-hour',
+    run: () => formatTime(AFTER_NOON, { ...ES, ...UTC, hour12: true }),
+    expected: '12:31 p. m.',
   },
   {
     name: 'date and time',

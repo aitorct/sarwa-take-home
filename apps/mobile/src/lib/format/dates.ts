@@ -20,7 +20,9 @@ function dateTimeFormat(
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, {
       ...fields,
-      ...(hour12 === undefined ? {} : { hour12 }),
+      // The cycle is named rather than passed as `hour12`, which older Intl rules map to a
+      // 1-to-24 or 0-to-11 clock by the locale's default, giving "24:05" after midnight.
+      ...(hour12 === undefined ? {} : { hourCycle: hour12 ? 'h12' : 'h23' }),
       timeZone,
     });
     formatters.set(key, formatter);
