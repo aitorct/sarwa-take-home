@@ -488,6 +488,16 @@ describe('MarketStream', () => {
       expect(stream.getStatus().state).toBe('live');
     });
 
+    it('stays connecting on a frame whose every quote is invalid', () => {
+      const { stream, sockets, store } = setup({ held: ['AAPL'] });
+      stream.start();
+      const socket = sockets.latest();
+      socket.open();
+      socket.receive(snapshot([{ ...quote(), price: '1,000.00' } as unknown as Quote]));
+      expect(store.getHeadline('AAPL')).toBeUndefined();
+      expect(stream.getStatus().state).toBe('connecting');
+    });
+
     it('logs a server error other than an unknown asset as a warning', () => {
       const { stream, sockets, log } = setup();
       stream.start();

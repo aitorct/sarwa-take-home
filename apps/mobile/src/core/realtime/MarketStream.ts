@@ -334,7 +334,8 @@ export class MarketStream {
           undefined,
           { key: 'salvaged' },
         );
-        this.#applyQuotes(parsed.quotes, parsed.type);
+        // A message with no valid quote applies nothing, so it can't make the stream ready.
+        if (parsed.quotes.length > 0) this.#applyQuotes(parsed.quotes, parsed.type);
         return;
       case 'other-version':
         this.#log.warn(`Dropped a message from protocol version ${parsed.version}`, undefined, {
