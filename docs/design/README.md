@@ -28,7 +28,7 @@ The visual sources are two Claude artifacts. The Markdown specs and the PNG expo
 | [Markets design system](https://claude.ai/artifact/3eXEM19eUHrM6nH2j19EyU) | The brand book, tokens, component previews in light and dark, live motion demos with a reduced-motion switch, and the mark |
 | [Markets mockups](https://claude.ai/artifact/S6AxbqfBrABGNyQCetfz1i) | Four artboards at device size: Stocks and Stock detail on iOS in light, and on Android in dark. The AAPL row leads to the detail screen in Play mode. |
 
-The four mockups show the screens' structure on each platform. The states, the long-press menus, the status capsule and the empty Watchlist are shown on the design system's component cards. On Android, the range selector in the mockups is a connected button group; plan 003's spike settles the control, and the mockup follows it.
+The four mockups show the screens' structure on each platform. The states, the long-press menus, the status capsule and the empty Watchlist are shown on the design system's component cards. On Android, the range selector is Material 3's connected button group, which plan 003 settled, and the mockup shows it.
 
 ## Brand
 
@@ -68,7 +68,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 | `long-press` | The iOS context menu with its preview, and the Android menu anchored to the row |
 | `chart` | Live 1D with the live dot, scrubbing, a range loading, failed while connected, connection down, and stale |
 | `price-header` | The context label's three states: the period, scrubbing and stale |
-| `range-selector` | The iOS segmented control, the Android control pending the spike, and the Spanish labels |
+| `range-selector` | The iOS segmented control, Android's connected button group, and the Spanish labels |
 | `stat-tiles` | The stat tiles, About and the footnote, in English and Spanish |
 | `header-star` | The detail header's star, off and on |
 | `status-capsule` | The capsule above the tab bar on iOS, the snackbar on Android, every state, and Spanish |
@@ -90,5 +90,5 @@ Some decision records were written before this spec. Accepted records aren't rew
 | [0002 Live data](../decisions/0002-live-data.md) | Describes a "Reconnecting…" and "Offline" banner fed by the connection status | One status capsule above the tab bar (Decision 2), with the states in [`ux-foundations.md`, section 5.3](ux-foundations.md#53-connection-and-stale-prices) |
 | [0004 Charts](../decisions/0004-charts.md) | Victory Native morphs between ranges, with a custom element on its points if a check fails | The range morph uses that fallback from the start, a small hook on Victory's points, because Victory's `animate` prop can't morph as specified ([`motion.md`, section 4.4](motion.md#44-range-switch-and-morph)) |
 | [0005 Styling](../decisions/0005-styling.md) | Tone variants for the change pill and the price tint, and Reanimated helpers that animate colors for the tint | The change is colored text and rows have no tint, so the tone variants serve the change text, and the color-animation helpers aren't needed |
-| [0006 Localization](../decisions/0006-localization.md) | FormatJS's `PluralRules` polyfill loads with its built-in detection, only where Hermes lacks support | Number formatting uses FormatJS's `NumberFormat` polyfill on both platforms, because Hermes on iOS has no `formatToParts`, compact notation or sign display; plan 003 adds a new record for it, linked from this one |
-| [0008 Testing](../decisions/0008-testing.md) | Expo SDK 58 bundles jest-expo 58.0.15 | SDK 58.1.0 bundles jest-expo ~58.0.16; plan 003 confirms the version it installs |
+| [0006 Localization](../decisions/0006-localization.md) | FormatJS's `PluralRules` polyfill loads with its built-in detection, only where Hermes lacks support | Number formatting uses FormatJS's `NumberFormat` polyfill on both platforms, because Hermes on iOS has no `formatToParts`, compact notation or sign display; [record 0009](../decisions/0009-number-formatting.md) records it, and 0006's header links it |
+| [0008 Testing](../decisions/0008-testing.md) | Expo SDK 58 bundles jest-expo 58.0.15 | SDK 58.1.0 bundles jest-expo ~58.0.16, and plan 003 installed 58.0.16 |

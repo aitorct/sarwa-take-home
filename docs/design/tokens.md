@@ -125,7 +125,7 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | Token | Value | Use |
 |---|---|---|
 | `radius-segment` | 999px | The range selector: the iOS track and thumb, and in the mockups the Android group's outer ends and selected button. Native controls keep their own shape. |
-| `radius-group-inner` | 8px | Mockups only: inner corners of the Android range buttons that aren't selected, until plan 003's spike settles the Android control. |
+| `radius-group-inner` | 8px | Inner corners of the Android range buttons that aren't selected: Material's small shape, which its connected button group draws natively. The mockups match it. |
 | `radius-tile` | 14px | Stat tiles. |
 | `radius-card` | 16px | Grouped cards: the list card and About. |
 | `radius-preview` | 22px | The long-press preview. |
