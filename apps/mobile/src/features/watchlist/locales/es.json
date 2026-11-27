@@ -3,5 +3,9 @@
   "actions": {
     "add": "Añadir a Favoritos",
     "remove": "Quitar de Favoritos"
+  },
+  "announce": {
+    "added": "Se añadió a Favoritos",
+    "removed": "Se quitó de Favoritos"
   }
 }

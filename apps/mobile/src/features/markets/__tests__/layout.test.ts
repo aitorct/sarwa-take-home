@@ -1,0 +1,70 @@
+import { rowLayout, rowTextScale, ROW_TEXT_SCALE_CAP, type RowMeasures } from '../row/layout';
+
+// Widths close to the row's styles at the default text size, in English.
+const MEASURES: RowMeasures = { price: 70, change: 64, symbol: 44, name: 62 };
+
+describe('the row layout', () => {
+  it('caps the text scale, and never shrinks it below the default', () => {
+    expect(rowTextScale(0.85)).toBe(1);
+    expect(rowTextScale(1.2)).toBe(1.2);
+    expect(rowTextScale(3.1)).toBe(ROW_TEXT_SCALE_CAP);
+  });
+
+  it('fits the price column to the price with its clock, or the change when that is wider', () => {
+    const withClock = rowLayout({ windowWidth: 402, fontScale: 1, measures: MEASURES });
+    // 70 for the price, 12 for the clock and 4 between them.
+    expect(withClock.priceWidth).toBe(86);
+
+    const wideChange = rowLayout({
+      windowWidth: 402,
+      fontScale: 1,
+      measures: { ...MEASURES, change: 96.4 },
+    });
+    expect(wideChange.priceWidth).toBe(97);
+  });
+
+  it('keeps 24 points after the sparkline on rows at least 380 wide, and 12 on narrower ones', () => {
+    // Rows are the window less two 16-point margins.
+    expect(
+      rowLayout({ windowWidth: 412, fontScale: 1, measures: MEASURES }).sparkline.gapAfter,
+    ).toBe(24);
+    expect(
+      rowLayout({ windowWidth: 411, fontScale: 1, measures: MEASURES }).sparkline.gapAfter,
+    ).toBe(12);
+  });
+
+  it('shows sparklines while the name keeps about eight characters', () => {
+    expect(
+      rowLayout({ windowWidth: 402, fontScale: 1, measures: MEASURES }).sparkline.visible,
+    ).toBe(true);
+  });
+
+  it('hides sparklines when the identity would be narrower than its minimum', () => {
+    // A 360-point window at the cap, with Spanish's wider texts.
+    const layout = rowLayout({
+      windowWidth: 360,
+      fontScale: 2,
+      measures: { price: 120, change: 96, symbol: 64, name: 84 },
+    });
+    expect(layout.textScale).toBe(ROW_TEXT_SCALE_CAP);
+    expect(layout.sparkline.visible).toBe(false);
+  });
+
+  it('measures the identity against the symbol with its star when that is wider than the name', () => {
+    // A 375-point window leaves 311 points of content, and 311 - 36 - 12 - 12 - 46 - 12 - 86 = 107
+    // for the identity: the symbol, 4 points, and the star's box of 14 × 1.08.
+    const star = 4 + 14 * 1.08;
+    const fits = rowLayout({
+      windowWidth: 375,
+      fontScale: 1,
+      measures: { ...MEASURES, symbol: 107 - star - 0.5 },
+    });
+    expect(fits.sparkline.visible).toBe(true);
+    const tooWide = rowLayout({
+      windowWidth: 375,
+      fontScale: 1,
+      measures: { ...MEASURES, symbol: 107 - star + 0.5 },
+    });
+    expect(tooWide.sparkline.visible).toBe(false);
+  });
+});

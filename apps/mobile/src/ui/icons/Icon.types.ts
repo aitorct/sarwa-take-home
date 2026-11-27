@@ -29,6 +29,8 @@ export type IconProps = {
    * `size`. Defaults to 1.5, as the spec caps icons that sit beside text.
    */
   maxScale?: number;
+  /** For tests only: icons are hidden from screen readers, so they have no accessible handle. */
+  testID?: string;
 };
 
 /** The scale an icon draws at: the system's text scale, capped. */

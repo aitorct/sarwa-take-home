@@ -12,13 +12,13 @@ const STAR_SIZE = 14;
 // look low beside the symbol. Raising it by half a point centers its body on the capitals.
 const OPTICAL_LIFT = 0.5;
 
-export function WatchedStar({ id }: { id: string }) {
+export function WatchedStar({ id, maxScale }: { id: string; maxScale?: number }) {
   const watched = useIsWatched(id);
   const { theme } = useUnistyles();
   if (!watched) return null;
   return (
     <View style={styles.lift}>
-      <Icon name="watched" size={STAR_SIZE} color={theme.colors.accent} />
+      <Icon name="watched" size={STAR_SIZE} color={theme.colors.accent} maxScale={maxScale} />
     </View>
   );
 }

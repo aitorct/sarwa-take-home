@@ -4,17 +4,55 @@
 import { LegendList, type ViewToken } from '@legendapp/list/react-native';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { RefreshControl } from 'react-native';
+import { RefreshControl, useWindowDimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import type { ListedAsset } from '@/core/api';
-import { useQuoteSubscription } from '@/core/realtime';
+import { getDeviceSettings } from '@/core/i18n';
+import { useMaxPriceDigits, useQuoteSubscription } from '@/core/realtime';
+import { formatPercent, formatPrice } from '@/lib/format';
 
+import { rowLayout, type RowLayout, type RowMeasures } from './row/layout';
+import { RowMeasure } from './row/RowMeasure';
+import { ARROWS } from './row/ChangeLabel';
 import { StockRow } from './row/StockRow';
 
 // The stream batches subscription changes over the same window, so committing the visible ids
 // more often than this would only re-render the list during a fling.
 const VISIBLE_COMMIT_MS = 250;
+
+/**
+ * The layout every row shares: a price column fitting the widest price the list could show, with
+ * one digit to spare, and whether sparklines fit beside names of at least eight characters.
+ * Measured in the rows' own text styles at the current text size and locale.
+ */
+function useRowLayout(assets: readonly ListedAsset[]) {
+  const { width, fontScale } = useWindowDimensions();
+  const digits = useMaxPriceDigits(assets.map((asset) => asset.id));
+  const [measures, setMeasures] = useState<RowMeasures>();
+
+  const locale = getDeviceSettings().formattingLocale;
+  const precision = Math.max(2, ...assets.map((asset) => asset.precision));
+  const priceTemplate = formatPrice(
+    `${'8'.repeat(Math.max(digits, 1) + 1)}.${'8'.repeat(precision)}`,
+    { locale, precision },
+  );
+  const changeTemplate = `${ARROWS.down}${formatPercent('-0.8888', { locale }).text}`;
+  const symbols = [...new Set(assets.map((asset) => asset.symbol))];
+
+  const measure = (
+    <RowMeasure
+      price={priceTemplate}
+      change={changeTemplate}
+      symbols={symbols}
+      onMeasure={setMeasures}
+    />
+  );
+  const layout: RowLayout | undefined = measures
+    ? rowLayout({ windowWidth: width, fontScale, measures })
+    : undefined;
+  return { layout, measure };
+}
 
 /** The visible ids, committed at once and then at most every 250 ms while they keep changing. */
 function useVisibleIds() {
@@ -60,6 +98,7 @@ export function StockList({
   const isFocused = useIsFocused();
   const { visible, onViewableItemsChanged } = useVisibleIds();
   useQuoteSubscription(visible, isFocused);
+  const { layout, measure } = useRowLayout(assets);
 
   return (
     <LegendList
@@ -70,10 +109,18 @@ export function StockList({
         <StockRow
           asset={item}
           position={{ first: index === 0, last: index === assets.length - 1 }}
+          layout={layout}
         />
       )}
+      // Rows re-render when the shared layout changes, as when the measures first arrive.
+      extraData={layout}
       onViewableItemsChanged={onViewableItemsChanged}
-      ListHeaderComponent={header}
+      ListHeaderComponent={
+        <>
+          {header}
+          {measure}
+        </>
+      }
       contentInsetAdjustmentBehavior="automatic"
       style={styles.list}
       contentContainerStyle={styles.content}

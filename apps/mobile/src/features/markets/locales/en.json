@@ -1,4 +1,14 @@
 {
   "title": "Stocks",
-  "caption": "Simulated market · 24-hour change"
+  "caption": "Simulated market · 24-hour change",
+  "row": {
+    "label": "{{name}}, {{symbol}}",
+    "value": {
+      "up": "{{price}}, up {{percent}} over 24 hours",
+      "down": "{{price}}, down {{percent}} over 24 hours",
+      "neutral": "{{price}}, unchanged over 24 hours"
+    },
+    "watched": ", on your Watchlist",
+    "stale": ", may be out of date"
+  }
 }

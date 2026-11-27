@@ -28,12 +28,13 @@ const GLYPHS: Record<IconName, { codepoint: number; filled: boolean }> = {
 // star.fill does. The text fills the box exactly, so no part of the glyph is clipped.
 const EM_PER_SIZE = 1.08;
 
-export function Icon({ name, size, color, maxScale }: IconProps) {
+export function Icon({ name, size, color, maxScale, testID }: IconProps) {
   const em = size * EM_PER_SIZE * iconScale(useWindowDimensions().fontScale, maxScale);
   const glyph = GLYPHS[name];
   return (
     <View
       style={styles.box(em)}
+      testID={testID}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >

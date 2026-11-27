@@ -69,7 +69,13 @@ export function SwipeRow({ resetKey, action, children }: SwipeRowProps) {
 
   return (
     <View style={styles.container}>
-      <Animated.View style={[styles.action, actionStyle]}>{action}</Animated.View>
+      <Animated.View
+        style={[styles.action, actionStyle]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {action}
+      </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View style={rowStyle}>{children}</Animated.View>
       </GestureDetector>

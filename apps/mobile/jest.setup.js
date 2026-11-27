@@ -38,3 +38,12 @@ jest.mock('react-native-skia', () => {
     Skia: { PathBuilder: { Make: builder } },
   };
 });
+
+// Expo Router draws an iOS link that has a menu or a preview inside its native preview view, which
+// it loads only in the bridgeless runtime. Jest's runtime isn't bridgeless, so the view is missing
+// and the whole link, its trigger included, renders nothing. The mock draws the link's children,
+// as Android does with the same link: the trigger, with no menu.
+jest.mock('expo-router/build/link/preview/native', () => ({
+  ...jest.requireActual('expo-router/build/link/preview/native'),
+  NativeLinkPreview: ({ children }) => children,
+}));

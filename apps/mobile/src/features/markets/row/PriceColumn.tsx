@@ -1,40 +1,73 @@
-// The row's live price over its 24-hour change, updating in place on every tick with no tint,
-// as plan 002, Decision 9, decides. Tabular figures keep the digits still.
+// The row's live price over its 24-hour change, updating in place on every tick with no tint, as
+// plan 002, Decision 9, decides. Tabular figures keep the digits still, and every row of a list
+// shares one column width, so prices align and a tick never shifts the layout. While prices are
+// stale, the price takes the stale tone and a clock marks it inside the reserved width, so color
+// isn't the only signal and nothing moves.
 import { Text, View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { getDeviceSettings } from '@/core/i18n';
 import { useLiveQuote } from '@/core/realtime';
-import { formatPrice, type Tone } from '@/lib/format';
+import { useStale } from '@/core/status';
+import { formatPrice } from '@/lib/format';
+import { Icon } from '@/ui/icons';
 
-import { useDayPercent } from './dayChange';
+import { ChangeLabel } from './ChangeLabel';
+import { CLOCK_SIZE, MARK_GAP, ROW_TEXT_SCALE_CAP } from './layout';
 
-const ARROWS: Record<Tone, string> = { up: '▲ ', down: '▼ ', neutral: '' };
-
-export function PriceColumn({ id, precision }: { id: string; precision: number }) {
+export function PriceColumn({
+  id,
+  precision,
+  width,
+}: {
+  id: string;
+  precision: number;
+  /** The list's shared column width, once measured. */
+  width?: number;
+}) {
   const headline = useLiveQuote(id);
-  const percent = useDayPercent(id);
-  if (!headline || !percent) return <View style={styles.column} />;
+  const stale = useStale();
+  const { theme } = useUnistyles();
+  if (!headline) return <View style={styles.column(width)} />;
 
   const price = formatPrice(headline.price, {
     locale: getDeviceSettings().formattingLocale,
     precision,
   });
   return (
-    <View style={styles.column}>
-      <Text style={styles.price} numberOfLines={1}>
-        {price}
-      </Text>
-      <Text style={styles.change(percent.tone)} numberOfLines={1}>
-        {ARROWS[percent.tone]}
-        {percent.text}
-      </Text>
+    <View style={styles.column(width)}>
+      <View style={styles.priceLine}>
+        {stale ? (
+          <Icon
+            name="stale"
+            size={CLOCK_SIZE}
+            color={theme.colors.stale}
+            maxScale={ROW_TEXT_SCALE_CAP}
+            testID="stale-mark"
+          />
+        ) : null}
+        <Text
+          style={styles.price(stale)}
+          numberOfLines={1}
+          maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
+        >
+          {price}
+        </Text>
+      </View>
+      <ChangeLabel id={id} />
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  column: { alignItems: 'flex-end', gap: theme.space[1] },
-  price: { ...theme.typography.priceRow, color: theme.colors.textPrimary },
-  change: (tone: Tone) => ({ ...theme.typography.changeRow, color: theme.colors[tone] }),
+  column: (width: number | undefined) => ({
+    alignItems: 'flex-end',
+    gap: theme.space[1],
+    width,
+  }),
+  priceLine: { flexDirection: 'row', alignItems: 'center', gap: MARK_GAP },
+  price: (stale: boolean) => ({
+    ...theme.typography.priceRow,
+    color: stale ? theme.colors.stale : theme.colors.textPrimary,
+  }),
 }));

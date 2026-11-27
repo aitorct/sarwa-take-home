@@ -6,10 +6,17 @@ import { formatPercent, type SignedText } from '@/lib/format';
 
 const NEUTRAL: SignedText = { text: '', parts: [], tone: 'neutral' };
 
-/** The day's change as formatted text with its tone, or undefined before the first quote. */
-export function useDayPercent(id: string): SignedText | undefined {
+/**
+ * The day's change as formatted text with its tone, or undefined before the first quote. Spoken
+ * text passes `signed: false`, since its words say the direction. With no reference price to
+ * compare with, the text is empty and the tone neutral.
+ */
+export function useDayPercent(
+  id: string,
+  { signed = true }: { signed?: boolean } = {},
+): SignedText | undefined {
   const change = useDayChange(id);
   if (!change) return undefined;
   if (change.ratio === undefined) return NEUTRAL;
-  return formatPercent(change.ratio, { locale: getDeviceSettings().formattingLocale });
+  return formatPercent(change.ratio, { locale: getDeviceSettings().formattingLocale, signed });
 }

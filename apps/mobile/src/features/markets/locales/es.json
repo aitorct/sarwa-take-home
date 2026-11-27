@@ -1,4 +1,14 @@
 {
   "title": "Acciones",
-  "caption": "Mercado simulado · Variación en 24 horas"
+  "caption": "Mercado simulado · Variación en 24 horas",
+  "row": {
+    "label": "{{name}}, {{symbol}}",
+    "value": {
+      "up": "{{price}}, sube un {{percent}} en 24 horas",
+      "down": "{{price}}, baja un {{percent}} en 24 horas",
+      "neutral": "{{price}}, sin cambios en 24 horas"
+    },
+    "watched": ", en tus Favoritos",
+    "stale": ", es posible que no esté actualizado"
+  }
 }

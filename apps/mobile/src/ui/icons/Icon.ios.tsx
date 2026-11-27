@@ -15,7 +15,7 @@ const SYMBOLS: Record<IconName, SFSymbol> = {
   market: 'chart.line.uptrend.xyaxis',
 };
 
-export function Icon({ name, size, color, maxScale }: IconProps) {
+export function Icon({ name, size, color, maxScale, testID }: IconProps) {
   const box = size * iconScale(useWindowDimensions().fontScale, maxScale);
   return (
     <SymbolView
@@ -23,6 +23,7 @@ export function Icon({ name, size, color, maxScale }: IconProps) {
       size={box}
       tintColor={color}
       style={styles.box(box)}
+      testID={testID}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />
