@@ -20,7 +20,12 @@ const RTL_MESSAGE =
 const STYLE_CONTEXTS = [
   "CallExpression[callee.object.name='StyleSheet'][callee.property.name='create']",
   "JSXAttribute[name.name='style']",
+  // Style objects passed as options, such as a screen's contentStyle or headerStyle.
+  'Property[key.name=/^style$|Style$/]',
 ];
+// Screen and tab options shown to users, which the JSX string rule doesn't see. Empty titles stay
+// allowed, such as the detail screen's before its symbol is known.
+const OPTION_TEXT_PROPERTY = '/^(title|headerTitle|headerBackTitle|tabBarLabel)$/';
 
 module.exports = defineConfig([
   {
@@ -189,9 +194,10 @@ module.exports = defineConfig([
     },
   },
 
-  // Right-to-left-ready styles.
+  // Right-to-left-ready styles, and option strings from the catalogs.
   {
     files: SOURCE_FILES,
+    ignores: TEST_FILES,
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -203,6 +209,14 @@ module.exports = defineConfig([
           selector: `${context} Property[key.name='textAlign'][value.value=/^(left|right)$/]`,
           message: RTL_MESSAGE,
         })),
+        {
+          selector: `Property[key.name=${OPTION_TEXT_PROPERTY}] > Literal[value=/\\S/]`,
+          message: 'Text shown to users comes from the translation catalogs.',
+        },
+        {
+          selector: `Property[key.name=${OPTION_TEXT_PROPERTY}] > TemplateLiteral`,
+          message: 'Text shown to users comes from the translation catalogs.',
+        },
       ],
     },
   },

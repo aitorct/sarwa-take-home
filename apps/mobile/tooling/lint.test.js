@@ -144,6 +144,22 @@ addCase(
   true,
 );
 addCase(
+  'a literal screen title in options',
+  'features/markets',
+  'ts',
+  "export const options = { title: 'Stocks', headerBackTitle: 'Back' };\n",
+  'no-restricted-syntax',
+  true,
+);
+addCase(
+  'a translated or empty screen title in options',
+  'features/markets',
+  'ts',
+  "export const options = { title: t('title'), headerTitle: '' };\n",
+  'no-restricted-syntax',
+  false,
+);
+addCase(
   'translated text and props that users never see',
   'features/markets',
   'tsx',
@@ -174,6 +190,14 @@ addCase(
   'features/markets',
   'tsx',
   'export const Sample = () => <View style={{ marginLeft: 4 }} />;\n',
+  'no-restricted-syntax',
+  true,
+);
+addCase(
+  'marginLeft in a header style option',
+  'features/markets',
+  'ts',
+  'export const options = { headerStyle: { marginLeft: 4 } };\n',
   'no-restricted-syntax',
   true,
 );
