@@ -5,7 +5,15 @@ import { banner, createLogger } from './log.ts';
 
 describe('readConfig', () => {
   it('uses the defaults when no flag is set', () => {
-    expect(readConfig({})).toEqual({ port: 4000, host: '0.0.0.0', logLevel: 'info', changed: [] });
+    expect(readConfig({})).toEqual({
+      port: 4000,
+      host: '0.0.0.0',
+      logLevel: 'info',
+      seed: 105,
+      tickRate: 1,
+      latencyMs: 150,
+      changed: [],
+    });
   });
 
   it('reads flags, ignores empty ones, and lists those that differ from their defaults', () => {
@@ -13,6 +21,13 @@ describe('readConfig', () => {
     expect(config.port).toBe(4001);
     expect(config.host).toBe('0.0.0.0');
     expect(config.changed).toEqual(['PORT=4001']);
+  });
+
+  it('reads the market and latency flags', () => {
+    const config = readConfig({ SEED: '7', TICK_RATE: '5', LATENCY_MS: '0' });
+    expect([config.seed, config.tickRate, config.latencyMs]).toEqual([7, 5, 0]);
+    expect(config.changed).toEqual(['SEED=7', 'TICK_RATE=5', 'LATENCY_MS=0']);
+    expect(() => readConfig({ TICK_RATE: '0' })).toThrow(/TICK_RATE/);
   });
 
   it('names each invalid flag', () => {

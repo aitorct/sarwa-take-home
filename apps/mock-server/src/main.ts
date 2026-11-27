@@ -1,12 +1,16 @@
 // Starts the mock server: reads the flags, listens, prints where to reach it, and closes cleanly.
 import { existsSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { PROTOCOL_VERSION } from '@markets/contracts';
 
 import { buildApp } from './app.ts';
 import { ConfigError, readConfig, type Config } from './config.ts';
+import { Market } from './engine/market.ts';
+import { createLatency } from './latency.ts';
 import { banner, createLogger, networkAddresses } from './log.ts';
+import { ANCHOR, UNIVERSE } from './universe.ts';
 
 function loadConfig(): Config {
   // Local flags in apps/mock-server/.env, when the file exists. Flags set in the shell win.
@@ -25,7 +29,27 @@ function loadConfig(): Config {
 
 const config = loadConfig();
 const log = createLogger(config.logLevel);
-const app = buildApp({ log });
+
+const started = performance.now();
+const clock = () => Date.now();
+const market = new Market({
+  universe: UNIVERSE,
+  seed: config.seed,
+  anchor: ANCHOR,
+  tickRate: config.tickRate,
+  now: clock(),
+});
+log.debug(`Market ready in ${Math.round(performance.now() - started)} ms`);
+// Moves the market forward, so its storage stays bounded while nothing asks for it.
+const advancing = setInterval(() => market.advance(clock()), 1000);
+
+const app = buildApp({
+  log,
+  market,
+  clock,
+  latency: createLatency(config.latencyMs, config.seed),
+  sleep: (milliseconds) => sleep(milliseconds),
+});
 
 try {
   await app.listen({ port: config.port, host: config.host });
@@ -55,6 +79,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     if (closing) return;
     closing = true;
     log.info('Shutting down');
+    clearInterval(advancing);
     void app.close().then(() => process.exit(0));
   });
 }

@@ -1,21 +1,16 @@
 import { ApiError } from '@markets/contracts';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { buildApp } from './app.ts';
-import { createLogger } from './log.ts';
+import { testApp } from './testing.ts';
 
-const lines: string[] = [];
-const app = buildApp({ log: createLogger('debug', (line) => lines.push(line)) });
+const { app, lines, waits } = testApp({ latency: () => 150 });
 
-afterEach(() => {
-  lines.length = 0;
-});
-
-describe('the scaffold', () => {
-  it('answers /health', async () => {
+describe('the app', () => {
+  it('answers /health at once', async () => {
     const response = await app.inject({ method: 'GET', url: '/health' });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ status: 'ok' });
+    expect(waits).toEqual([]);
   });
 
   it('answers an unknown route with the API’s error body', async () => {

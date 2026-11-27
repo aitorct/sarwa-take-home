@@ -2,8 +2,9 @@ import { fastify, type FastifyInstance } from 'fastify';
 
 import { apiError } from './errors.ts';
 import type { Logger } from './log.ts';
+import { assetRoutes, type RestOptions } from './rest.ts';
 
-export type AppOptions = {
+export type AppOptions = RestOptions & {
   readonly log: Logger;
 };
 
@@ -11,7 +12,7 @@ export type AppOptions = {
  * The server's routes and socket, for `main.ts` and for tests, which call it through Fastify's
  * `inject`. Each plan task adds what its feature needs to the options.
  */
-export function buildApp({ log }: AppOptions): FastifyInstance {
+export function buildApp({ log, ...rest }: AppOptions): FastifyInstance {
   // Fastify's own JSON logger stays off; the server prints readable lines through `log`.
   const app = fastify({ logger: false });
 
@@ -22,6 +23,7 @@ export function buildApp({ log }: AppOptions): FastifyInstance {
   });
 
   app.get('/health', async () => ({ status: 'ok' }));
+  assetRoutes(app, rest);
 
   // Fastify's default not-found and error bodies don't match the API's, so both answer with it.
   app.setNotFoundHandler((request, reply) => {
