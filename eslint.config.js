@@ -81,8 +81,14 @@ module.exports = defineConfig([
           message:
             '{{from.element.types}} may not import this {{to.element.types}} file. See the module boundaries in CLAUDE.md.',
           policies: [
-            // The entry files wire the app together.
-            { from: { file: { categories: 'entry' } }, allow: { to: { element: { types: '*' } } } },
+            // The entry files wire the app together: any module, and each other.
+            {
+              from: { file: { categories: 'entry' } },
+              allow: [
+                { to: { element: { types: '*' } } },
+                { to: { file: { categories: 'entry' } } },
+              ],
+            },
             // Routes compose features through their public entry, plus shared code.
             {
               from: { element: { type: 'app' } },

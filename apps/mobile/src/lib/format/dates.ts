@@ -2,8 +2,8 @@ import type { FormattingLocale } from './locales';
 
 type TimeOptions = {
   locale: FormattingLocale;
-  /** The device's clock setting: true for 12-hour time. */
-  hour12: boolean;
+  /** The device's clock setting: true for 12-hour time. Omitted, the locale's default applies. */
+  hour12?: boolean;
   /** Defaults to the device's time zone. Tests pass one explicitly. */
   timeZone?: string;
 };
@@ -15,10 +15,14 @@ function dateTimeFormat(
   { locale, hour12, timeZone }: TimeOptions,
   fields: Intl.DateTimeFormatOptions,
 ) {
-  const key = `${locale}|${hour12}|${timeZone ?? ''}|${JSON.stringify(fields)}`;
+  const key = `${locale}|${hour12 ?? ''}|${timeZone ?? ''}|${JSON.stringify(fields)}`;
   let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, { ...fields, hour12, timeZone });
+    formatter = new Intl.DateTimeFormat(locale, {
+      ...fields,
+      ...(hour12 === undefined ? {} : { hour12 }),
+      timeZone,
+    });
     formatters.set(key, formatter);
   }
   return formatter;
