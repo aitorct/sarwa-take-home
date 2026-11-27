@@ -3,11 +3,41 @@
   "plansDirectory": "./plans",
   "permissions": {
     "allow": [
-      "mcp__argent"
+      "mcp__argent",
+      "Bash(pnpm typecheck *)",
+      "Bash(pnpm lint *)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm format *)"
     ],
     "ask": [
       "Bash(npx *)",
       "Bash(node *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-file.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/typecheck.sh",
+            "timeout": 180,
+            "statusMessage": "Typechecking…"
+          }
+        ]
+      }
     ]
   },
   "enabledMcpjsonServers": [
