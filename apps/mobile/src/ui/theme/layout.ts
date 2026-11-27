@@ -1,6 +1,6 @@
 // Spacing, size, radius and shadow tokens, converted once from docs/design/tokens.json.
-// Left out as mockup-only: `radius-group-inner`, until plan 003 settles the Android range
-// selector, and `shadow-lift` and `shadow-segment`, which the system draws.
+// Left out as mockup-only: `radius-group-inner`, which Material's connected button group draws
+// itself on Android, and `shadow-lift` and `shadow-segment`, which the system draws.
 import { Platform } from 'react-native';
 
 export const space = {

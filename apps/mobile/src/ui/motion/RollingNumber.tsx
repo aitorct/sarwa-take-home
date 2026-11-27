@@ -8,6 +8,7 @@ import Animated, {
   FadeOut,
   LayoutAnimationConfig,
   LinearTransition,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -96,9 +97,14 @@ export function RollingNumber({ parts, mode, accessibilityLabel, style }: Rollin
     );
   };
 
+  // useMotionPreference decides; Reanimated's own reading of the setting is fixed at launch.
   const layout = reduceMotion ? undefined : digitShift();
-  const fadeIn = FadeIn.duration(duration.fast).easing(easing('out'));
-  const fadeOut = FadeOut.duration(duration.fast).easing(easing('out'));
+  const fadeIn = FadeIn.duration(duration.fast)
+    .easing(easing('out'))
+    .reduceMotion(ReduceMotion.Never);
+  const fadeOut = FadeOut.duration(duration.fast)
+    .easing(easing('out'))
+    .reduceMotion(ReduceMotion.Never);
 
   return (
     <View
@@ -124,7 +130,8 @@ export function RollingNumber({ parts, mode, accessibilityLabel, style }: Rollin
         {cell === null ? (
           <Text style={style}>{state.text}</Text>
         ) : (
-          <LayoutAnimationConfig skipEntering>
+          // Glyphs fade only as slots change inside a mounted number, never when it unmounts.
+          <LayoutAnimationConfig skipEntering skipExiting>
             {state.slots.map((slot) =>
               slot.kind === 'digit' ? (
                 <DigitColumn
@@ -215,7 +222,7 @@ function digitShift() {
   if (token.stiffness !== undefined) transition.stiffness(token.stiffness);
   if (token.damping !== undefined) transition.damping(token.damping);
   if (token.mass !== undefined) transition.mass(token.mass);
-  return transition.overshootClamping(1);
+  return transition.overshootClamping(1).reduceMotion(ReduceMotion.Never);
 }
 
 const styles = StyleSheet.create({

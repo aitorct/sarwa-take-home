@@ -21,9 +21,20 @@ function update(enabled: boolean) {
   for (const listener of listeners) listener();
 }
 
-AccessibilityInfo.addEventListener('reduceMotionChanged', update);
-// Catches a change made between launch and this module loading.
-void AccessibilityInfo.isReduceMotionEnabled().then(update);
+// A change event is newer than the startup query, so once one arrives the query's answer is ignored.
+let heardChange = false;
+
+AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+  heardChange = true;
+  update(enabled);
+});
+// Catches a change made between launch and this module loading. If the query fails, the launch
+// value stands until the next change.
+AccessibilityInfo.isReduceMotionEnabled()
+  .then((enabled) => {
+    if (!heardChange) update(enabled);
+  })
+  .catch(() => {});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

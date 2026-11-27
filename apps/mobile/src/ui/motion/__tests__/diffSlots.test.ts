@@ -1,4 +1,4 @@
-import { formatPriceParts } from '@/lib/format/numbers';
+import { formatChange, formatPriceParts } from '@/lib/format/numbers';
 
 import { diffSlots, rollSteps, type DigitSlot, type Slot } from '../diffSlots';
 
@@ -114,6 +114,25 @@ describe('diffSlots', () => {
       'shortest',
     );
     expect(digits(slots)).toEqual({ i2: 0, i1: 0, i0: 3, f1: 0, f2: -4 });
+  });
+
+  it('rolls a new slot one place in the direction of the tick', () => {
+    const negative = (value: string) => formatChange(value, US).parts;
+    const slots = diffSlots(negative('-9.99'), negative('-10.00'), 'down');
+    expect(entering(slots)).toEqual(['i1']);
+    expect(digits(slots).i1).toBe(-1);
+  });
+
+  it('gives repeated glyphs their own keys, such as the spaces in a Spanish compact value', () => {
+    const compact = new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: 'USD',
+      notation: 'compact',
+      maximumSignificantDigits: 3,
+    }).formatToParts(350000000000);
+    const slots = diffSlots(null, compact, 'none');
+    const keys = slots.map((slot) => slot.key);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('jumps without rolling for a snapshot', () => {

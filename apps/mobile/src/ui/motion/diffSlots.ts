@@ -52,6 +52,8 @@ function glyphsOf(parts: NumberPart[]): Glyph[] {
   let fraction = 0;
   let seenDigit = false;
   const glyphs: Glyph[] = [];
+  // Repeated static glyphs, such as the two spaces in "350 mil M US$", are numbered in order.
+  const repeats = new Map<string, number>();
 
   for (const part of parts) {
     if (DIGIT_PARTS.has(part.type)) {
@@ -71,14 +73,23 @@ function glyphsOf(parts: NumberPart[]): Glyph[] {
     } else {
       // Currency, signs, the decimal separator, compact suffixes and spaces, by their side.
       const side = seenDigit ? 'after' : 'before';
+      const base = `${part.type}-${side}:${part.value}`;
+      const count = repeats.get(base) ?? 0;
+      repeats.set(base, count + 1);
       glyphs.push({
         kind: 'static',
-        key: `${part.type}-${side}:${part.value}`,
+        key: count === 0 ? base : `${base}#${count}`,
         text: part.value,
       });
     }
   }
   return glyphs;
+}
+
+/** How far a new slot rolls as it fades in: one place, upward unless the tick goes down. */
+function enteringSteps(mode: RollMode): number {
+  if (mode === 'none') return 0;
+  return mode === 'down' ? -1 : 1;
 }
 
 /**
@@ -91,7 +102,8 @@ export function diffSlots(prev: NumberPart[] | null, next: NumberPart[], mode: R
     const before = previous.get(glyph.key);
     const entering = prev !== null && before === undefined;
     if (glyph.kind === 'static') return { ...glyph, entering };
-    const from = before?.kind === 'digit' ? before.digit : entering ? 0 : glyph.digit;
+    if (entering) return { ...glyph, steps: enteringSteps(mode), entering };
+    const from = before?.kind === 'digit' ? before.digit : glyph.digit;
     return { ...glyph, steps: rollSteps(from, glyph.digit, mode), entering };
   });
 }
