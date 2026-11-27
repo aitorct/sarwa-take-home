@@ -38,7 +38,7 @@ Two prompts appear the first time:
 
 ## 4. Open the screen
 
-Open screens with `open-url` rather than by tapping through the app.
+Open screens with `open-url` rather than by tapping through the app. A link that starts a development build that isn't running opens Expo's development launcher first: tap the server under Recently opened, and the app opens the link once it loads.
 
 | Link | Screen |
 |---|---|
