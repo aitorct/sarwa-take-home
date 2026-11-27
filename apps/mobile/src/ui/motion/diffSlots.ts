@@ -1,7 +1,7 @@
 // The pure diff behind the rolling digits in docs/design/motion.md, section 4.2. It turns a
 // formatted number's parts into slots, keyed by place value from the decimal separator rather
 // than by position in the string, and says how far each digit rolls.
-import type { NumberPart } from '@/lib/format/numbers';
+import type { NumberPart } from '@/lib/format';
 
 /**
  * How changed digits roll: up or down with a live tick, like an odometer; the shortest way, at

@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
-import type { NumberPart } from '@/lib/format/numbers';
+import type { NumberPart } from '@/lib/format';
 
 import { diffSlots, type DigitSlot, type RollMode, type Slot } from './diffSlots';
 import { useMotionPreference } from './preference';

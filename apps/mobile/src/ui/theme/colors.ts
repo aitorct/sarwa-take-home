@@ -1,5 +1,5 @@
-// Color tokens, converted once from docs/design/tokens.json (version 1). From plan 003 on,
-// this file is the source of truth; docs/design/tokens.md keeps the spec's first version.
+// Color tokens, converted once from docs/design/tokens.json (version 1). From plan 003 on, this
+// file is the source of truth for the values; docs/design/tokens.md describes each token's use.
 // Aliases such as `neutral` are resolved. The mockup-only `glass` token is left out: the app uses
 // the system's Liquid Glass material.
 
@@ -8,9 +8,9 @@ export type ColorTokens = {
   bg: string;
   /** Grouped cards: the list card, stat tiles, About. */
   surface: string;
-  /** Raised surfaces: the iOS range selector's thumb, menus, the long-press preview, bordered buttons, and the iOS capsule's solid fallback. */
+  /** Raised surfaces: menus, the long-press preview, bordered buttons, and the iOS capsule's solid fallback. */
   surfaceElevated: string;
-  /** Hairlines between rows, the iOS range selector's track and the Android range buttons. */
+  /** Hairlines between rows, and the Android range buttons. */
   separator: string;
   /** Prices, symbols, titles and values, and the header star's outline when off. At least 15:1 on bg and surface in both themes. */
   textPrimary: string;

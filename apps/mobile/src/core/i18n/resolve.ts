@@ -2,7 +2,7 @@ import {
   DEFAULT_FORMATTING_LOCALES,
   isFormattingLocale,
   type FormattingLocale,
-} from '@/lib/format/locales';
+} from '@/lib/format';
 
 /** The languages the app has catalogs for. English is the fallback. */
 export const LANGUAGES = ['en', 'es'] as const;
