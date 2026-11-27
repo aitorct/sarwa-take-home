@@ -11,6 +11,7 @@ import type { ListedAsset } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
 import { useMaxPriceDigits, useQuoteSubscription } from '@/core/realtime';
 import { formatPercent, formatPrice } from '@/lib/format';
+import { SwipeGroup } from '@/ui/gestures';
 
 import { rowLayout, type RowLayout, type RowMeasures } from './row/layout';
 import { RowMeasure } from './row/RowMeasure';
@@ -104,40 +105,43 @@ export function StockList({
   const { layout, measure } = useRowLayout(assets);
 
   return (
-    <LegendList
-      data={assets as ListedAsset[]}
-      keyExtractor={(asset) => asset.id}
-      recycleItems
-      renderItem={({ item, index }) => (
-        <StockRow
-          asset={item}
-          position={{ first: index === 0, last: index === assets.length - 1 }}
-          layout={layout}
-        />
-      )}
-      // Rows re-render when the shared layout changes, as when the measures first arrive.
-      extraData={layout}
-      onViewableItemsChanged={onViewableItemsChanged}
-      ListHeaderComponent={
-        <>
-          {header}
-          {measure}
-        </>
-      }
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.list}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          // Legend List's own control isn't themed, so its colors are set here.
-          tintColor={theme.colors.textSecondary}
-          colors={[theme.colors.accent]}
-          progressBackgroundColor={theme.colors.surfaceElevated}
-        />
-      }
-    />
+    // One swipe at a time across the list.
+    <SwipeGroup>
+      <LegendList
+        data={assets as ListedAsset[]}
+        keyExtractor={(asset) => asset.id}
+        recycleItems
+        renderItem={({ item, index }) => (
+          <StockRow
+            asset={item}
+            position={{ first: index === 0, last: index === assets.length - 1 }}
+            layout={layout}
+          />
+        )}
+        // Rows re-render when the shared layout changes, as when the measures first arrive.
+        extraData={layout}
+        onViewableItemsChanged={onViewableItemsChanged}
+        ListHeaderComponent={
+          <>
+            {header}
+            {measure}
+          </>
+        }
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.list}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            // Legend List's own control isn't themed, so its colors are set here.
+            tintColor={theme.colors.textSecondary}
+            colors={[theme.colors.accent]}
+            progressBackgroundColor={theme.colors.surfaceElevated}
+          />
+        }
+      />
+    </SwipeGroup>
   );
 }
 

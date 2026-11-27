@@ -7,5 +7,10 @@
   "announce": {
     "added": "Se añadió a Favoritos",
     "removed": "Se quitó de Favoritos"
+  },
+  "swipe": {
+    "watch": "Añadir",
+    "unwatch": "Quitar",
+    "remove": "Quitar"
   }
 }

@@ -1,12 +1,11 @@
 // One row of a stock list, recycled by Legend List: each cell draws its slice of the grouped card,
 // and each part reads only what it shows, as plan 006, Decision 2, describes. The list measures the
 // shared layout once and gives it to every row.
-import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import type { ListedAsset } from '@/core/api';
-import { SwipeRow } from '@/ui/gestures';
+import { WatchSwipe } from '@/features/watchlist';
 
 import { Sparkline } from '../sparkline/Sparkline';
 import { Identity } from './Identity';
@@ -21,20 +20,17 @@ export function StockRow({
   asset,
   position,
   layout,
-  action,
 }: {
   asset: ListedAsset;
   position: RowPosition;
   /** The list's shared layout, once measured. */
   layout?: RowLayout;
-  /** What the swipe reveals. */
-  action?: ReactNode;
 }) {
   const textScale = layout?.textScale ?? 1;
   const sparkline = layout?.sparkline ?? { visible: true, gapAfter: COLUMN_GAP };
   return (
     <View style={styles.cell(position.first, position.last)}>
-      <SwipeRow resetKey={asset.id} action={action}>
+      <WatchSwipe id={asset.id}>
         <RowA11y id={asset.id} name={asset.name} symbol={asset.symbol} precision={asset.precision}>
           <View style={styles.row}>
             {position.first ? null : <View style={styles.separator(textScale)} />}
@@ -48,7 +44,7 @@ export function StockRow({
             <PriceColumn id={asset.id} precision={asset.precision} width={layout?.priceWidth} />
           </View>
         </RowA11y>
-      </SwipeRow>
+      </WatchSwipe>
     </View>
   );
 }

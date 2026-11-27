@@ -1,38 +1,121 @@
-// A row that swipes toward the trailing edge to reveal an action, as plan 006, Decision 6,
-// decides: a pan on Gesture Handler 3 driving a shared value on the UI thread. The action layer
-// sits under the row, which slides over it, so the caller's card clips both.
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { I18nManager, View } from 'react-native';
+// A row that swipes toward the trailing edge to reveal an action, as plan 006, Decision 6, and
+// docs/design/motion.md, section 4.3, decide: a pan on Gesture Handler 3 driving shared values on
+// the UI thread, with its rules in swipeMath.
+//
+// - The row follows the finger 1:1 after a 12-point activation, capped at the action's width with
+//   resistance, and resumes from where it is when caught mid-return.
+// - It arms at 88 points and disarms below 80, each change playing `swipeThreshold` and springing
+//   the action's icon to 1.15 or back.
+// - An armed release plays the action's toggle haptic in the same frame and calls `onCommit`. The
+//   `return` variant then springs home with the row's own velocity; the `remove` variant slides to
+//   the trailing edge and calls `onExited`. A cancel springs home with no commit and no haptic.
+// - The action shown is held from activation until the row covers it again, so the action just
+//   taken keeps showing on the way back.
+// - The action layer sits under the opaque row, which slides over it, so the caller's card clips
+//   both. It's hidden at rest and from screen readers; the row's own element carries the action.
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { spring } from '@/ui/motion';
+import { useLayoutDirection } from '@/ui/direction';
+import { Icon, type IconName } from '@/ui/icons';
+import { duration, feedback, spring, timing, useMotionPreference } from '@/ui/motion';
 
-import { SWIPE, swipeOffset } from './swipeMath';
+import { useSwipeSlot } from './SwipeGroup';
+import {
+  nextArmed,
+  releaseCommits,
+  releaseVelocity,
+  SWIPE,
+  swipeOffset,
+  swipeTravel,
+  towardTrailing,
+} from './swipeMath';
 
-// Built once on the JavaScript thread; the worklets capture the config itself.
+// Built once on the JavaScript thread; the worklets capture the configs and players themselves.
 const RETURN = spring('swipeReturn');
+const RETURN_REDUCED = timing(duration.fast, 'out');
+const EXIT = timing(duration.standard, 'out');
+const POP = spring('pop');
+const playThreshold = feedback.swipeThreshold.play;
+const playToggleOn = feedback.toggleOn.play;
+const playToggleOff = feedback.toggleOff.play;
+
+/** The armed icon's scale, showing that a release will commit. */
+const ARMED_SCALE = 1.15;
+/** The icon's opacity before arming under reduced motion, which doesn't scale it. */
+const UNARMED_OPACITY = 0.6;
+/** The action's text and icon grow with the text size up to the row's cap, inside its 88 points. */
+const TEXT_SCALE_CAP = 1.3;
+
+export type SwipeAction = {
+  /** Tells actions apart, such as "watch" and "unwatch". */
+  key: string;
+  label: string;
+  icon: IconName;
+  /** The haptic an armed release plays. */
+  feedback: 'toggleOn' | 'toggleOff';
+};
 
 export type SwipeRowProps = {
   /** The row's identity. When it changes, as on recycling, the row resets with no animation. */
   resetKey: string;
-  /** What the swipe reveals, drawn under the row from its leading edge. */
-  action: ReactNode;
+  /** What a swipe on the row would do now. */
+  action: SwipeAction;
+  /** Called on the JavaScript thread after an armed release. */
+  onCommit: () => void;
+  /** `return` springs home after every release; `remove` slides out after a commit. */
+  variant?: 'return' | 'remove';
+  /** The `remove` variant's end: the row has left, or at once under reduced motion. */
+  onExited?: () => void;
+  /** For tests: names the gesture, and the moving row as `<testID>-row`. */
+  testID?: string;
   children: ReactNode;
 };
 
-export function SwipeRow({ resetKey, action, children }: SwipeRowProps) {
-  const offset = useSharedValue(0);
-  // Toward the trailing edge: right in left-to-right layouts, left in right-to-left ones.
-  const sign = I18nManager.isRTL ? -1 : 1;
+export function SwipeRow({
+  resetKey,
+  action,
+  onCommit,
+  variant = 'return',
+  onExited,
+  testID,
+  children,
+}: SwipeRowProps) {
+  const { theme } = useUnistyles();
+  const rtl = useLayoutDirection() === 'rtl';
+  const reduced = useMotionPreference();
+  const sign = rtl ? -1 : 1;
+  const token = useId();
+  const slot = useSwipeSlot();
 
-  // A recycled row shows another stock, so it drops any offset at once. Skipped on first mount.
+  const offset = useSharedValue(0);
+  const armed = useSharedValue(false);
+  // Whether this gesture moves the row: false while another row holds the slot, or after a remove.
+  const moving = useSharedValue(false);
+  const exiting = useSharedValue(false);
+  // The travel the row's offset corresponds to at activation: 12 points from rest, or more for a
+  // row caught mid-return. The finger's travel past the activation distance adds to it, so the
+  // offset is the finger's travel less 12 points, as the spec asks, and never jumps.
+  const startTravel = useSharedValue(0);
+  const commitOn = useSharedValue(true);
+  const width = useSharedValue(0);
+
+  // The action held from activation until the row covers it, for this row's stock only.
+  const [held, setHeld] = useState<{ key: string; action: SwipeAction } | null>(null);
+  const shown = held?.key === resetKey ? held.action : action;
+
+  // A recycled row shows another stock, so it drops any offset, arming and exit at once. Skipped
+  // on first mount, and on a re-render with the same key, which leaves a return alone.
   const mounted = useRef(false);
   useLayoutEffect(() => {
     if (!mounted.current) {
@@ -41,19 +124,105 @@ export function SwipeRow({ resetKey, action, children }: SwipeRowProps) {
     }
     cancelAnimation(offset);
     offset.set(0);
-  }, [resetKey, offset]);
+    armed.set(false);
+    moving.set(false);
+    exiting.set(false);
+    if (slot.get() === token) slot.set(null);
+  }, [resetKey, offset, armed, moving, exiting, slot, token]);
+
+  // A row that unmounts while away from home, such as a removed row, frees the list's slot, or no
+  // other row could swipe again.
+  useEffect(
+    () => () => {
+      if (slot.get() === token) slot.set(null);
+    },
+    [slot, token],
+  );
+
+  // Back home: release the held action and the slot.
+  const settleHome = () => {
+    'worklet';
+    armed.set(false);
+    if (slot.get() === token) slot.set(null);
+    scheduleOnRN(setHeld, null);
+  };
+
+  const commit = () => onCommit();
+  const exited = () => onExited?.();
 
   const pan = usePanGesture({
     activeOffsetX: sign * SWIPE.activation,
     failOffsetY: [-10, 10],
     maxPointers: 1,
+    testID,
+    onActivate: () => {
+      'worklet';
+      const owner = slot.get();
+      if (exiting.get() || (owner !== null && owner !== token)) {
+        moving.set(false);
+        return;
+      }
+      moving.set(true);
+      slot.set(token);
+      cancelAnimation(offset);
+      const current = offset.get();
+      startTravel.set(swipeTravel(current));
+      armed.set(current >= SWIPE.width);
+      commitOn.set(action.feedback === 'toggleOn');
+      scheduleOnRN(setHeld, { key: resetKey, action });
+    },
     onUpdate: (event) => {
       'worklet';
-      offset.set(swipeOffset(sign * event.translationX));
+      if (!moving.get()) return;
+      const travel = startTravel.get() + towardTrailing(event.translationX, rtl) - SWIPE.activation;
+      const next = swipeOffset(travel);
+      offset.set(next);
+      const nowArmed = nextArmed(armed.get(), next);
+      if (nowArmed !== armed.get()) {
+        armed.set(nowArmed);
+        playThreshold();
+      }
     },
-    onDeactivate: () => {
+    onDeactivate: (event) => {
       'worklet';
-      offset.set(withSpring(0, RETURN));
+      if (!moving.get()) return;
+      moving.set(false);
+      const commits = releaseCommits(armed.get(), event.canceled);
+      if (commits) {
+        if (commitOn.get()) playToggleOn();
+        else playToggleOff();
+        scheduleOnRN(commit);
+      }
+      if (commits && variant === 'remove') {
+        exiting.set(true);
+        // Gone: other rows may swipe again.
+        const leave = () => {
+          'worklet';
+          if (slot.get() === token) slot.set(null);
+          scheduleOnRN(exited);
+        };
+        if (reduced) {
+          leave();
+          return;
+        }
+        offset.set(
+          withTiming(width.get(), EXIT, (finished) => {
+            if (finished) leave();
+          }),
+        );
+        return;
+      }
+      const home = (finished?: boolean) => {
+        'worklet';
+        if (finished) settleHome();
+      };
+      if (reduced) {
+        offset.set(withTiming(0, RETURN_REDUCED, home));
+        return;
+      }
+      const travel = startTravel.get() + towardTrailing(event.translationX, rtl) - SWIPE.activation;
+      const velocity = releaseVelocity(towardTrailing(event.velocityX, rtl), travel);
+      offset.set(withSpring(0, { ...RETURN, velocity }, home));
     },
   });
 
@@ -63,21 +232,49 @@ export function SwipeRow({ resetKey, action, children }: SwipeRowProps) {
   // The action exists only while the row has moved away. At rest it's hidden, so nothing shows
   // around the row when the system lifts it, as iOS's context menu does, or at its anti-aliased
   // edges.
-  const actionStyle = useAnimatedStyle(() => ({
+  const layerStyle = useAnimatedStyle(() => ({
     opacity: offset.get() > 0 ? 1 : 0,
   }));
+  // The icon and label, centered in the revealed width.
+  const contentStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: sign * (offset.get() / 2 - SWIPE.width / 2) }],
+  }));
+  // Arming pops the icon; under reduced motion it brightens instead.
+  const iconStyle = useAnimatedStyle(() => {
+    const isArmed = armed.get();
+    if (reduced) {
+      return { opacity: isArmed ? 1 : UNARMED_OPACITY, transform: [{ scale: 1 }] };
+    }
+    return { opacity: 1, transform: [{ scale: withSpring(isArmed ? ARMED_SCALE : 1, POP) }] };
+  });
+
+  const onLayout = (event: LayoutChangeEvent) => width.set(event.nativeEvent.layout.width);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={onLayout}>
       <Animated.View
-        style={[styles.action, actionStyle]}
+        style={[styles.layer, layerStyle]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {action}
+        <Animated.View style={[styles.content, contentStyle]}>
+          <Animated.View style={iconStyle}>
+            <Icon
+              name={shown.icon}
+              size={22}
+              color={theme.colors.onAccent}
+              maxScale={TEXT_SCALE_CAP}
+            />
+          </Animated.View>
+          <Text style={styles.label} numberOfLines={2} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+            {shown.label}
+          </Text>
+        </Animated.View>
       </Animated.View>
       <GestureDetector gesture={pan}>
-        <Animated.View style={rowStyle}>{children}</Animated.View>
+        <Animated.View style={rowStyle} testID={testID && `${testID}-row`}>
+          {children}
+        </Animated.View>
       </GestureDetector>
     </View>
   );
@@ -85,8 +282,21 @@ export function SwipeRow({ resetKey, action, children }: SwipeRowProps) {
 
 const styles = StyleSheet.create((theme) => ({
   container: { position: 'relative' },
-  action: {
+  layer: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: theme.colors.accent,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  content: {
+    width: SWIPE.width,
+    alignItems: 'center',
+    gap: theme.space[1],
+    paddingHorizontal: theme.space[1],
+  },
+  label: {
+    ...theme.typography.actionLabel,
+    color: theme.colors.onAccent,
+    textAlign: 'center',
   },
 }));

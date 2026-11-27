@@ -7,5 +7,10 @@
   "announce": {
     "added": "Added to Watchlist",
     "removed": "Removed from Watchlist"
+  },
+  "swipe": {
+    "watch": "Watch",
+    "unwatch": "Unwatch",
+    "remove": "Remove"
   }
 }
