@@ -24,7 +24,7 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
 
 ## 3. Mock server
 
-From plan 004 on, the app's data comes from the mock server in `apps/mock-server`. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
+The app's data comes from the mock server in `apps/mock-server`, once plan 005 adds its client. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
 
 - **Start it** if `curl -sf http://localhost:4000/health` fails: from the repository root, run `pnpm server` in the background, with its output in a new log file in the session's scratchpad for each start, so a restart doesn't overwrite the last one. Wait for it with `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health`, which retries until the server answers. Its banner names every switch that's on, flags from the shell or `apps/mock-server/.env` included.
 - **Stop it** with `pkill -INT -f "node --watch src/main.ts"`. Switches changed at runtime don't survive a stop or a reload after a file change: the server starts again from its flags.

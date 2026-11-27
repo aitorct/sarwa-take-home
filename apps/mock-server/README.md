@@ -15,7 +15,7 @@ pnpm ios           # in another terminal, so stopping the server leaves Metro ru
 
 Ctrl+C stops the server. One started in the background stops with `pkill -INT -f "node --watch src/main.ts"`. `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health` waits until it answers.
 
-The banner lists the addresses to reach the server, the Android emulator's `10.0.2.2` included, and every flag that isn't at its default. When a failure switch is on, it says so.
+The banner lists the addresses to reach the server, the Android emulator's `10.0.2.2` included, the seed, and every flag that isn't at its default. When a failure switch is on, it says so.
 
 ## The market
 
@@ -71,7 +71,7 @@ How to reach every server-dependent state in [`ux-foundations.md`](../../docs/de
 | The stream fails but the list loads | `FAIL=stream` |
 | Reconnecting | Stop the server, or set `stall: true` at runtime |
 | Can't reach the market | The server stopped, or stalled, for 10 seconds or more |
-| You're offline | Airplane mode on the Android emulator; iOS needs a phone |
+| You're offline | Airplane mode on the Android emulator, reaching the server on `10.0.2.2` or the Mac's network address, not on `localhost` through `adb reverse`, which airplane mode doesn't cut; iOS needs a phone |
 | Back to live | Restart the server, or reset `stall` |
 | A drop that recovers within 3 seconds | `pnpm market disconnect` |
 | Detail opened from a row, with its skeletons held | `DELAY=detail:5000,history:1D:5000` |
@@ -84,6 +84,7 @@ How to reach every server-dependent state in [`ux-foundations.md`](../../docs/de
 | Everything failed while connected | `FAIL=*` with a cold deep link |
 | Unknown id | `markets://asset/ZZZZ` |
 | A starred stock missing from the list | `HIDE=<its id>` |
+| A live price extending the 24-hour high or low | Not reachable on demand; plan 007 covers it with a component test |
 
 ## Endpoints
 

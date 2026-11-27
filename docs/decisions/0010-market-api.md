@@ -33,7 +33,7 @@ Prices travel as decimal strings at each asset's precision, as the [numbers reco
 - **An asset** is `{ id, symbol, name, assetClass, currency, precision, sector, marketCap }`. The id is uppercase and URL-safe, separate from the display symbol, such as `BRK-B` for `BRK.B`. `sector` is a code that the app translates, and `marketCap` is a whole-dollar decimal string as of the response.
 - **A list item** adds the asset's `quote` and a `sparkline`, `{ start, step, points }`: the 1D series on a fixed 20-minute grid after the 24-hour reference. The app draws the reference, then those points, then the live price.
 - **A detail** adds the asset's `description` and `quote`.
-- **Errors** share one body, `{ error: { code, message } }`, with the codes `not_found`, `invalid_range` and `unavailable`. `message` is for logs and is never shown. Any id that isn't a known asset answers 404 `not_found`, before the range is checked.
+- **Errors** share one body, `{ error: { code, message } }`, with the codes `not_found`, `invalid_range`, `invalid_request`, for a request the server can't read, and `unavailable`. `message` is for logs and is never shown. Any id that isn't a known asset answers 404 `not_found`, before the range is checked.
 
 **One quote shape everywhere.** A quote is a full 24-hour ticker: `{ id, price, ts, reference24h, reference24hTs, high24h, low24h, volume24h }`. The list, the detail, snapshots and quote frames all carry it.
 
@@ -53,6 +53,13 @@ Prices travel as decimal strings at each asset's precision, as the [numbers reco
   - a frame that isn't a client message: `invalid_message`;
   - a message with another version: `unsupported_version`;
   - an id that's malformed or unknown: `unknown_asset`. Ids are checked one by one, so the valid ones are still subscribed.
+- **The connection:**
+  - a heartbeat on connect is the first sign a connection works, and another follows every `HEARTBEAT_INTERVAL_MS`;
+  - subscribing again to an id already subscribed returns a fresh snapshot, and unsubscribing an id that isn't subscribed does nothing;
+  - the server pings every 15 seconds at the protocol level, which native sockets answer, and drops a connection that missed the last ping;
+  - a connection whose unsent data passes 1 MB is dropped, so a client that stops reading can't grow the server's memory;
+  - a message over 64 KB closes the connection with code 1009, and the server closes every connection with 1001 when it exits;
+  - a lost network, simulated by chaos or `/dev/disconnect`, ends the connection with no close frame, so the client sees code 1006.
 - **Additive within a version.** New fields are additive, because the schemas drop unknown ones. A client drops a message whose `type` it doesn't know. Sets that grow, such as error codes, sectors, asset classes and currencies, are strings with their known values exported. A breaking change bumps `v`.
 
 ## Why
