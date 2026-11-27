@@ -86,7 +86,12 @@ export const HistoryQuery = z.object({ range: Range });
 export type HistoryQuery = z.infer<typeof HistoryQuery>;
 
 /** Error codes the REST API answers with; an app treats an unknown code as a generic failure. */
-export const API_ERROR_CODES = ['not_found', 'invalid_range', 'unavailable'] as const;
+export const API_ERROR_CODES = [
+  'not_found',
+  'invalid_range',
+  'invalid_request',
+  'unavailable',
+] as const;
 export type KnownApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 /** Every REST error. `message` is English, for logs, and never shown. */
