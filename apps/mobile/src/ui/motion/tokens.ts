@@ -94,7 +94,8 @@ export const SPRINGS: Record<PlatformName, Record<SpringName, SpringToken>> = {
     capsule: { duration: 400, dampingRatio: 0.85 },
   },
   android: {
-    pop: { stiffness: 1400, damping: 45, mass: 1 },
+    // Material 3 Expressive's fast spatial spring: a damping ratio of 0.6.
+    pop: { stiffness: 800, damping: 34, mass: 1 },
     // Material's fast spatial spring.
     settle: { stiffness: 1400, damping: 67, mass: 1 },
     swipeReturn: { stiffness: 1400, damping: 67, mass: 1, overshootClamping: true },
