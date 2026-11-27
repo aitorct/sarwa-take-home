@@ -15,6 +15,7 @@ import {
   AccessibilityInfo,
   Platform,
   Pressable,
+  View,
   type AccessibilityActionEvent,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -107,7 +108,6 @@ export function RowA11y({
           onLongPress={onLongPress}
           unstable_pressDelay={Platform.OS === 'ios' ? IOS_PRESS_DELAY_MS : undefined}
           android_ripple={{ color: `${theme.colors.textPrimary}1A`, foreground: true }}
-          style={({ pressed }) => styles.press(pressed)}
           accessible
           // A button, as the plan's rows are. Link gives its child the link role, and React
           // Native's role prop wins over accessibilityRole, so the row sets role itself.
@@ -122,7 +122,9 @@ export function RowA11y({
           ]}
           onAccessibilityAction={onAccessibilityAction}
         >
-          {children}
+          {/* Link's asChild merges the Pressable's style as an object, which drops a style
+              function, so the pressed background sits on a view inside it. */}
+          {({ pressed }) => <View style={styles.press(pressed)}>{children}</View>}
         </Pressable>
       </Link.Trigger>
       {__DEV__ && Platform.OS === 'ios' ? (
