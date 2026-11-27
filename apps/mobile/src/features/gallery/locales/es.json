@@ -41,6 +41,41 @@
     "disconnected": "sin red",
     "hidden": "oculta",
     "never": "nunca",
+    "noValue": "—",
+    "quoteEmpty": "{{symbol}} —",
+    "states": {
+      "idle": "inactivo",
+      "connecting": "conectando",
+      "live": "en vivo",
+      "waiting": "esperando",
+      "paused": "en pausa"
+    },
+    "problems": {
+      "connecting": "conectando",
+      "reconnecting": "reconectando",
+      "offline": "sin conexión",
+      "unreachable": "inaccesible"
+    },
+    "queryStatuses": {
+      "pending": "pendiente",
+      "error": "error",
+      "success": "correcta"
+    },
+    "fetchStatuses": {
+      "fetching": "cargando",
+      "paused": "en pausa",
+      "idle": "inactiva"
+    },
+    "tones": {
+      "up": "sube",
+      "down": "baja",
+      "neutral": "neutro"
+    },
+    "moves": {
+      "up": "sube",
+      "down": "baja",
+      "none": "ninguno"
+    },
     "hold": "Mantener las cotizaciones",
     "release": "Liberar las cotizaciones",
     "refresh": "Actualizar",

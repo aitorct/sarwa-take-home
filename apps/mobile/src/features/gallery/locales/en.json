@@ -41,6 +41,41 @@
     "disconnected": "no network",
     "hidden": "hidden",
     "never": "never",
+    "noValue": "—",
+    "quoteEmpty": "{{symbol}} —",
+    "states": {
+      "idle": "idle",
+      "connecting": "connecting",
+      "live": "live",
+      "waiting": "waiting",
+      "paused": "paused"
+    },
+    "problems": {
+      "connecting": "connecting",
+      "reconnecting": "reconnecting",
+      "offline": "offline",
+      "unreachable": "unreachable"
+    },
+    "queryStatuses": {
+      "pending": "pending",
+      "error": "error",
+      "success": "success"
+    },
+    "fetchStatuses": {
+      "fetching": "fetching",
+      "paused": "paused",
+      "idle": "idle"
+    },
+    "tones": {
+      "up": "up",
+      "down": "down",
+      "neutral": "neutral"
+    },
+    "moves": {
+      "up": "up",
+      "down": "down",
+      "none": "none"
+    },
     "hold": "Hold the quotes",
     "release": "Release the quotes",
     "refresh": "Refresh",

@@ -2,11 +2,11 @@
 // health, the status capsule's message with a timestamped log, two queries, and five live quotes,
 // with controls for the states the device checks reach. It shows as text, so Argent reads each
 // state from the accessibility tree; plan 006's capsule is compared against it.
-import { onlineManager } from '@tanstack/react-query';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { FetchStatus, QueryStatus } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAssetHistory, useAssetList, type ListedAsset } from '@/core/api';
+import { useAssetHistory, useAssetList, useQueriesOnline, type ListedAsset } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
 import { useMarket } from '@/core/market';
 import {
@@ -14,19 +14,24 @@ import {
   useLiveQuote,
   useQuoteSubscription,
   useQuoteTail,
+  useReconnectNow,
   useStreamStatus,
+  type Headline,
+  type StreamState,
 } from '@/core/realtime';
 import {
   useCapsule,
   useCapsuleLog,
   useFullScreenState,
   useHealth,
+  useNetworkConnected,
   usePostNotice,
   type Announcement,
   type CapsuleLogEntry,
   type CapsuleMessage,
+  type Problem,
 } from '@/core/status';
-import { formatPercent, formatPrice, type FormattingLocale } from '@/lib/format';
+import { formatNumber, formatPercent, formatPrice, type Tone } from '@/lib/format';
 
 import { Controls, Note, Section, StateButton } from '../parts';
 
@@ -50,17 +55,54 @@ const ANNOUNCEMENT_KEYS = {
   liveAgain: 'announce.liveAgain',
 } as const satisfies Record<Announcement, string>;
 
+// The values below are shown in the device's language, like every other string in the section.
+const STATE_KEYS = {
+  idle: 'liveData.states.idle',
+  connecting: 'liveData.states.connecting',
+  live: 'liveData.states.live',
+  waiting: 'liveData.states.waiting',
+  paused: 'liveData.states.paused',
+} as const satisfies Record<StreamState, string>;
+
+const PROBLEM_KEYS = {
+  connecting: 'liveData.problems.connecting',
+  reconnecting: 'liveData.problems.reconnecting',
+  offline: 'liveData.problems.offline',
+  unreachable: 'liveData.problems.unreachable',
+} as const satisfies Record<Problem, string>;
+
+const QUERY_STATUS_KEYS = {
+  pending: 'liveData.queryStatuses.pending',
+  error: 'liveData.queryStatuses.error',
+  success: 'liveData.queryStatuses.success',
+} as const satisfies Record<QueryStatus, string>;
+
+const FETCH_STATUS_KEYS = {
+  fetching: 'liveData.fetchStatuses.fetching',
+  paused: 'liveData.fetchStatuses.paused',
+  idle: 'liveData.fetchStatuses.idle',
+} as const satisfies Record<FetchStatus, string>;
+
+const TONE_KEYS = {
+  up: 'liveData.tones.up',
+  down: 'liveData.tones.down',
+  neutral: 'liveData.tones.neutral',
+} as const satisfies Record<Tone, string>;
+
+const MOVE_KEYS = {
+  up: 'liveData.moves.up',
+  down: 'liveData.moves.down',
+  none: 'liveData.moves.none',
+} as const satisfies Record<Headline['move'], string>;
+
 /** A wall-clock time with milliseconds, in UTC, such as "21:34:05.123". */
 function clockTime(ms: number): string {
   return new Date(ms).toISOString().slice(11, 23);
 }
 
-/** An age in seconds with one decimal, in the device's number format, such as "2,5" in Spanish. */
-function formatSeconds(ms: number, locale: FormattingLocale): string {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }).format(ms / 1000);
+/** A price's own number of decimals, which the wire format sets to the asset's precision. */
+function decimalsOf(price: string): number {
+  return price.split('.')[1]?.length ?? 0;
 }
 
 /**
@@ -84,27 +126,20 @@ function useClock(stream: { getLastFrameAt(): number | undefined }) {
   return clock;
 }
 
-function subscribeOnline(listener: () => void) {
-  return onlineManager.subscribe(listener);
-}
-
-function isOnline() {
-  return onlineManager.isOnline();
-}
-
 function QuoteLine({ id, asset }: { id: string; asset: ListedAsset | undefined }) {
   const { t } = useTranslation('gallery');
   const headline = useLiveQuote(id);
   const day = useDayChange(id);
   const tail = useQuoteTail(id);
   const locale = getDeviceSettings().formattingLocale;
-  if (!headline) return <Note>{`${asset?.symbol ?? id} —`}</Note>;
+  const symbol = asset?.symbol ?? id;
+  if (!headline) return <Note>{t('liveData.quoteEmpty', { symbol })}</Note>;
   const percent = day?.ratio === undefined ? undefined : formatPercent(day.ratio, { locale });
   const line = t('liveData.quote', {
-    symbol: asset?.symbol ?? id,
-    price: formatPrice(headline.price, { locale, precision: asset?.precision ?? 2 }),
-    change: percent ? `${percent.text} (${percent.tone})` : '—',
-    move: headline.move,
+    symbol,
+    price: formatPrice(headline.price, { locale, precision: decimalsOf(headline.price) }),
+    change: percent ? `${percent.text} (${t(TONE_KEYS[percent.tone])})` : t('liveData.noValue'),
+    move: t(MOVE_KEYS[headline.move]),
     points: tail.points.length,
   });
   return (
@@ -124,13 +159,10 @@ function LogLine({ entry }: { entry: CapsuleLogEntry }) {
   const { t: common } = useTranslation('common');
   const time = clockTime(entry.at);
   if (entry.kind === 'announcement') {
-    const text = common(ANNOUNCEMENT_KEYS[entry.key as Announcement]);
+    const text = common(ANNOUNCEMENT_KEYS[entry.key]);
     return <Note>{t('liveData.logAnnouncement', { time, text })}</Note>;
   }
-  const text =
-    entry.key === 'hidden'
-      ? t('liveData.hidden')
-      : common(MESSAGE_KEYS[entry.key as CapsuleMessage]);
+  const text = entry.key === 'hidden' ? t('liveData.hidden') : common(MESSAGE_KEYS[entry.key]);
   return <Note>{t('liveData.logMessage', { time, text })}</Note>;
 }
 
@@ -139,11 +171,9 @@ export function LiveDataSection() {
   const { t: common } = useTranslation('common');
   const market = useMarket();
   const clock = useClock(market.stream);
-  const network = useSyncExternalStore(
-    (listener) => market.network.subscribe(listener),
-    () => market.network.isConnected(),
-  );
-  const online = useSyncExternalStore(subscribeOnline, isOnline);
+  const network = useNetworkConnected();
+  const online = useQueriesOnline();
+  const reconnectNow = useReconnectNow();
   const status = useStreamStatus();
   const health = useHealth();
   const capsule = useCapsule();
@@ -165,17 +195,24 @@ export function LiveDataSection() {
       <Note>{t('liveData.socket', { url: market.config.streamUrl })}</Note>
       <Note>
         {clock?.lastFrameAt === undefined
-          ? t('liveData.streamNoFrame', { state: status.state, attempt: status.attempt })
-          : t('liveData.stream', {
-              state: status.state,
+          ? t('liveData.streamNoFrame', {
+              state: t(STATE_KEYS[status.state]),
               attempt: status.attempt,
-              seconds: formatSeconds(
-                clock.monotonic - clock.lastFrameAt,
-                getDeviceSettings().formattingLocale,
-              ),
+            })
+          : t('liveData.stream', {
+              state: t(STATE_KEYS[status.state]),
+              attempt: status.attempt,
+              seconds: formatNumber((clock.monotonic - clock.lastFrameAt) / 1000, {
+                locale: getDeviceSettings().formattingLocale,
+                fractionDigits: 1,
+              }),
             })}
       </Note>
-      <Note>{t('liveData.health', { problem: health.problem ?? t('liveData.none') })}</Note>
+      <Note>
+        {t('liveData.health', {
+          problem: health.problem ? t(PROBLEM_KEYS[health.problem]) : t('liveData.none'),
+        })}
+      </Note>
       <Note>
         {t('liveData.network', {
           value:
@@ -202,8 +239,8 @@ export function LiveDataSection() {
       <Note>
         {t('liveData.query', {
           name: t('liveData.listQuery'),
-          status: list.status,
-          fetchStatus: list.fetchStatus,
+          status: t(QUERY_STATUS_KEYS[list.status]),
+          fetchStatus: t(FETCH_STATUS_KEYS[list.fetchStatus]),
           failures: list.failureCount,
           time: fetchedAt(list.dataUpdatedAt),
         })}
@@ -211,8 +248,8 @@ export function LiveDataSection() {
       <Note>
         {t('liveData.query', {
           name: t('liveData.historyQuery'),
-          status: history.status,
-          fetchStatus: history.fetchStatus,
+          status: t(QUERY_STATUS_KEYS[history.status]),
+          fetchStatus: t(FETCH_STATUS_KEYS[history.fetchStatus]),
           failures: history.failureCount,
           time: fetchedAt(history.dataUpdatedAt),
         })}
@@ -232,11 +269,11 @@ export function LiveDataSection() {
         <StateButton
           label={t('liveData.refresh')}
           onPress={() => {
-            market.stream.reconnectNow();
+            reconnectNow();
             void list.refetch();
           }}
         />
-        <StateButton label={t('liveData.reconnect')} onPress={() => market.stream.reconnectNow()} />
+        <StateButton label={t('liveData.reconnect')} onPress={reconnectNow} />
         <StateButton label={t('liveData.notice')} onPress={postNotice} />
         <StateButton
           label={fullScreen ? t('liveData.fullScreenOff') : t('liveData.fullScreenOn')}
