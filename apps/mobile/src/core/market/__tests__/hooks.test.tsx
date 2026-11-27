@@ -1,12 +1,24 @@
 import type { Quote } from '@markets/contracts';
 import * as fixtures from '@markets/contracts/fixtures';
 import { act, cleanup, render, screen } from '@testing-library/react-native';
-import { Profiler, type ReactNode } from 'react';
+import { Profiler, useEffect, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
-import { useAssetList } from '@/core/api/hooks';
-import { useDayChange, useLiveQuote, useQuoteSubscription } from '@/core/realtime/hooks';
-import { useCapsule, useStale } from '@/core/status/hooks';
+import { useAssetList, useQueriesOnline } from '@/core/api/hooks';
+import {
+  useDayChange,
+  useLiveQuote,
+  useQuoteSubscription,
+  useReconnectNow,
+} from '@/core/realtime/hooks';
+import { OFFLINE_SETTLE_MS } from '@/core/status/network';
+import {
+  useCapsule,
+  useCapsuleInset,
+  useNetworkConnected,
+  useSetCapsuleInset,
+  useStale,
+} from '@/core/status/hooks';
 
 import { MarketProvider } from '../MarketProvider';
 import { createTestMarket } from '../testing';
@@ -43,6 +55,27 @@ function List() {
   return (
     <Text accessibilityLabel="list">{data?.map((asset) => asset.id).join(',') ?? 'loading'}</Text>
   );
+}
+
+function Inset({ height }: { height: number }) {
+  const setInset = useSetCapsuleInset();
+  useEffect(() => setInset(height), [setInset, height]);
+  return <Text accessibilityLabel="inset">{String(useCapsuleInset())}</Text>;
+}
+
+/** Reconnects each time `presses` grows, as pull to refresh would. */
+function Reconnect({ presses }: { presses: number }) {
+  const reconnectNow = useReconnectNow();
+  useEffect(() => {
+    if (presses > 0) reconnectNow();
+  }, [reconnectNow, presses]);
+  return null;
+}
+
+function Connection() {
+  const network = useNetworkConnected();
+  const online = useQueriesOnline();
+  return <Text accessibilityLabel="connection">{`${String(network)} ${String(online)}`}</Text>;
 }
 
 type Setup = ReturnType<typeof createTestMarket>;
@@ -192,5 +225,40 @@ describe('the market’s hooks', () => {
     });
     expect(text('list')).toBe('AAPL');
     expect(market.store.getHeadline('AAPL')?.price).toBe('189.23');
+  });
+
+  it('writes the capsule’s height for lists to read', async () => {
+    const { rerender } = await mount(<Inset height={48} />);
+    expect(text('inset')).toBe('48');
+    await rerender(<Inset height={0} />);
+    expect(text('inset')).toBe('0');
+  });
+
+  it('reconnects at once while the stream waits out its backoff', async () => {
+    const { market, sockets, rerender } = await mount(<Reconnect presses={0} />);
+    await act(async () => {
+      sockets.latest().open();
+      sockets.latest().receive({ v: 1, type: 'heartbeat', ts: Date.now() });
+      sockets.latest().drop();
+    });
+    expect(market.stream.getStatus().state).toBe('waiting');
+    const created = sockets.sockets.length;
+    await rerender(<Reconnect presses={1} />);
+    expect(sockets.sockets.length).toBe(created + 1);
+    expect(market.stream.getStatus().state).toBe('connecting');
+  });
+
+  it('shows the device’s network and whether queries count the market as reachable', async () => {
+    const { network } = await mount(<Connection />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(text('connection')).toBe('true true');
+    // The socket never opens: past the grace period, health shows a problem and queries wait.
+    await act(async () => {
+      network.set(false);
+      await jest.advanceTimersByTimeAsync(Math.max(OFFLINE_SETTLE_MS, 4000));
+    });
+    expect(text('connection')).toBe('false false');
   });
 });

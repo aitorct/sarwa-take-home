@@ -1,6 +1,6 @@
 // React's view of the connection's health and the status capsule. Plan 006's capsule renders from
-// `useCapsule`, its marks from `useStale`, its announcements from `useAnnouncement`, and lists pad
-// themselves with `useCapsuleInset`.
+// `useCapsule`, its marks from `useStale`, its announcements from `useAnnouncement`, and writes its
+// height with `useSetCapsuleInset`, which lists read with `useCapsuleInset` to pad themselves.
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { useMarket } from '@/core/market/context';
@@ -50,6 +50,21 @@ export function useCapsuleInset(): number {
   return useSyncExternalStore(
     (listener) => inset.subscribe(listener),
     () => inset.get(),
+  );
+}
+
+/** Writes the capsule's height: as it starts entering, and 0 once it has left. */
+export function useSetCapsuleInset(): (height: number) => void {
+  const { inset } = useMarket();
+  return useCallback((height: number) => inset.set(height), [inset]);
+}
+
+/** Whether the device reports a network: `false` only when it reports none, for diagnostics. */
+export function useNetworkConnected(): boolean | undefined {
+  const { network } = useMarket();
+  return useSyncExternalStore(
+    (listener) => network.subscribe(listener),
+    () => network.isConnected(),
   );
 }
 

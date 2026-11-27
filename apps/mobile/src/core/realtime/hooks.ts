@@ -1,7 +1,7 @@
 // Thin adapters from React to QuoteStore and MarketStream, as the realtime rule requires. Reading a
 // price and holding a subscription are separate, as plan 005, Decision 1, decides: reads have no
 // side effects, and `useQuoteSubscription` holds ids on the stream while it's mounted and active.
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { useMarket } from '@/core/market/context';
 import { change, changeRatio } from '@/lib/decimal';
@@ -84,4 +84,10 @@ export function useStreamStatus(): StreamStatus {
     (listener) => stream.subscribeStatus(listener),
     () => stream.getStatus(),
   );
+}
+
+/** Connects at once when the stream is waiting out its backoff, as pull to refresh does. */
+export function useReconnectNow(): () => void {
+  const { stream } = useMarket();
+  return useCallback(() => stream.reconnectNow(), [stream]);
 }

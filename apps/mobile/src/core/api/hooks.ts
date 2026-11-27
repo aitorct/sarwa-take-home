@@ -1,8 +1,8 @@
 // The market's queries as hooks, and prefetching for press-in, as plan 005, Decision 6,
 // describes. Their data carries no prices: those come from useLiveQuote.
 import type { Range } from '@markets/contracts';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { onlineManager, useQuery } from '@tanstack/react-query';
+import { useMemo, useSyncExternalStore } from 'react';
 
 import { useMarket } from '@/core/market/context';
 
@@ -36,5 +36,13 @@ export function usePrefetch() {
         queryClient.prefetchQuery(assetHistoryOptions(api, id, range)),
     }),
     [api, queryClient],
+  );
+}
+
+/** Whether the query layer counts the market as reachable, which follows health, for diagnostics. */
+export function useQueriesOnline(): boolean {
+  return useSyncExternalStore(
+    (listener) => onlineManager.subscribe(() => listener()),
+    () => onlineManager.isOnline(),
   );
 }

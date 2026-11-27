@@ -6,6 +6,7 @@ export {
   useLiveStats,
   useQuoteSubscription,
   useQuoteTail,
+  useReconnectNow,
   useStreamStatus,
   type DayChange,
 } from './hooks';

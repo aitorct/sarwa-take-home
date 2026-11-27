@@ -6,7 +6,9 @@ export {
   useCapsuleLog,
   useFullScreenState,
   useHealth,
+  useNetworkConnected,
   usePostNotice,
+  useSetCapsuleInset,
   useStale,
 } from './hooks';
 export type {
