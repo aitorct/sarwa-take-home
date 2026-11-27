@@ -22,20 +22,21 @@ const GLYPHS: Record<IconName, { codepoint: number; filled: boolean }> = {
   market: { codepoint: 0xe6e1, filled: false }, // show_chart
 };
 
-// Material Symbols draw within the middle 20 of their 24 units, so the font is a little larger
-// than the box for the glyph to fill it, as an SF Symbol does.
-const GLYPH_TO_BOX = 24 / 20;
+// Material Symbols draw within the middle 20 of their 24 units, so the icon's box is the glyph's
+// whole em square, a little larger than `size`, for the visible glyph to match an SF Symbol of
+// that size. The text fills the box exactly, so no part of the glyph is clipped.
+const EM_PER_SIZE = 24 / 20;
 
 export function Icon({ name, size, color, maxScale }: IconProps) {
-  const box = size * iconScale(useWindowDimensions().fontScale, maxScale);
+  const em = size * EM_PER_SIZE * iconScale(useWindowDimensions().fontScale, maxScale);
   const glyph = GLYPHS[name];
   return (
     <View
-      style={styles.box(box)}
+      style={styles.box(em)}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Text allowFontScaling={false} style={styles.glyph(box * GLYPH_TO_BOX, glyph.filled, color)}>
+      <Text allowFontScaling={false} style={styles.glyph(em, glyph.filled, color)}>
         {String.fromCharCode(glyph.codepoint)}
       </Text>
     </View>
@@ -43,16 +44,15 @@ export function Icon({ name, size, color, maxScale }: IconProps) {
 }
 
 const styles = StyleSheet.create({
-  box: (box: number) => ({
-    width: box,
-    height: box,
-    alignItems: 'center',
-    justifyContent: 'center',
-  }),
-  glyph: (fontSize: number, filled: boolean, color: ColorValue) => ({
+  box: (em: number) => ({ width: em, height: em }),
+  glyph: (em: number, filled: boolean, color: ColorValue) => ({
     fontFamily: filled ? FILLED : OUTLINED,
-    fontSize,
-    lineHeight: fontSize,
+    fontSize: em,
+    lineHeight: em,
+    width: em,
+    height: em,
+    textAlign: 'center',
+    textAlignVertical: 'center',
     color,
     includeFontPadding: false,
   }),
