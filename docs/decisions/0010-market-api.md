@@ -80,7 +80,14 @@ Plan 004 checks the API in two places:
 - **Tests:** the mock server's tests validate every response and every message it sends against the schemas in `contracts`, and check the range invariants.
 - **On device:** a probe in the development build fetches the list and subscribes over the socket from Hermes, on the iOS simulator and the Android emulator, validating each payload with the same schemas.
 
-The probe's results are added here when the plan closes.
+**Results, 2026-11-27.** The tests pass, with every response and message valid. The probe's payloads were valid on both platforms, from every host it reached:
+
+| Device | Hosts that answered | Hosts refused or cut |
+|---|---|---|
+| iOS 27.2 simulator | `localhost`, `127.0.0.1` and the Mac's network address | None |
+| Pixel_10_Pro emulator, API 37 | `10.0.2.2` and the Mac's network address; `localhost` and `127.0.0.1` after `adb reverse tcp:4000` | `localhost` and `127.0.0.1` without `adb reverse`. Airplane mode cuts `10.0.2.2` and the network address, but not `localhost` through `adb reverse` |
+
+Plan 005 starts its host resolution from these results; the [plan's Outcome](../../plans/004-contracts-mock-server.md#outcome) has the details.
 
 ## Alternatives considered
 

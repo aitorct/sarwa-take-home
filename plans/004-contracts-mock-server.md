@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-27 |
 | Scope | The shared contracts for every REST payload and socket message, the mock server with its simulated market, realism knobs and development switches, their tests, the scripts that run them, and the first check that both devices reach the server |
 | Depends on | [000 Approach](000-approach.md), [002 Design spec](002-design-spec.md), [003 Foundation](003-foundation.md) |
@@ -475,11 +475,161 @@ How a flow reaches every server-dependent state in `ux-foundations.md`, for `ver
 
 ## Outcome
 
-Filled in when the plan closes.
+The contracts and the mock server are in place.
+
+- **`@markets/contracts`** defines every REST payload and socket message with Zod, with the shared constants, fixtures and 66 tests. Node runs it as TypeScript source, and so do Metro and Jest in the app, with no build step.
+- **`pnpm server`** starts a simulated market of 40 US stocks that is a function of the seed and the time. A restart, a reload or a second machine shows the same prices and history for the same moment.
+- **What it serves:** the three REST endpoints and the socket, as record 0010 describes, with every development switch the design spec needs. `pnpm market` changes the switches while the server runs and prints what the socket sends.
+- **Tests:** 114 Vitest tests cover the engine, REST, the socket and the switches, and validate everything the server sends against `contracts`.
+- **The app** depends on `@markets/contracts`, with a Jest guard in `core/api`.
+- **Both devices reach the server** from the app's own runtime, with every payload valid on Hermes. The results, which plan 005 starts from, are in the Verification table and record 0010.
+
+The differences from the plan, and why:
+
+- **A stock's `trend` is its walk's median growth, not an arithmetic return.** Run backward from the anchor, an arithmetic return lets volatility's drag inflate the past prices of volatile stocks: Boeing's five-year chart started at $2,048 for a $205 stock. As median growth, the expected paths look like real ones; Intel's five-year start lands near $57, close to its real price five years ago.
+- **Tick gaps are drawn between 0.3 and 1.7 times each stock's mean, not from an exponential.** The exponential's long tail held the slowest stocks still for up to 17 seconds, against the 15-second criterion. Bounded gaps keep ticks irregular, and the longest stall became 9 seconds. Inside each bar, ticks move the price by about 1.6 cents rather than 1.2.
+- **The default seed was chosen rather than the universe tuned by hand.** The agent scored the first 120 seeds by how far each stock's one- and five-year starts stray from its trend. Seed 105 keeps every stock within two standard deviations, with no past price below $16, and four high trends were eased: NVIDIA, Broadcom, Eli Lilly and AMD. Tesla sits about 60% above its anchor price four weeks in, a rare draw from an unbiased walk, checked over 240 paths.
+- **The modules differ from the planned layout:**
+  - bars and their ticks live in `engine/market.ts`, kept in a map pruned by index rather than a fixed ring;
+  - chaos lives in the hub, in `stream.ts`;
+  - `errors.ts`, `latency.ts`, `testing.ts`, `cli-args.ts` and `log.test.ts` were added.
+- **`contracts` gained more than the sketch:**
+  - `HistoryQuery`;
+  - `Timestamp` and `WholeAmount`;
+  - `RANGE_IDS`;
+  - an exact `compareDecimals`, negatives included;
+  - checks that each quote's price and reference lie between its low and high;
+  - `invalid_request` among the API's error codes, because a request the server can't read gets it on any route.
+- **The server reads `apps/mock-server/.env` in its own code,** shared with `pnpm market`. Node's `--env-file-if-exists` printed ".env not found" twice on every start, once for the watcher and once for the server.
+- **Fastify's JSON logger is off.** The server prints one readable line per event, with requests only at `LOG_LEVEL=debug`.
+- **The banner:**
+  - it shows the seed and the Android emulator's `10.0.2.2`;
+  - it leaves out link-local addresses;
+  - when the server listens on one interface, it names that interface.
+- **REST responses send `cache-control: no-store`,** so iOS's URL cache never serves an old list.
+- **Every bad id answers 404 `not_found`,** a badly encoded or very long one included, through Fastify's `frameworkErrors`.
+- **Shutdown is bounded.** It closes sockets with 1001, drops any that don't answer within a second, and drops requests still waiting out a delay.
+- **The heartbeat stays at exactly one second.** Timer jitter put up to 1,003 ms between heartbeats. The agent recommended leaving it, offering a 900 ms interval as the alternative, and Aitor kept it.
+- **Startup time is checked by hand,** because the testing rule keeps real time out of tests: 310 ms now, and 532 ms a year past the anchor.
+- **Lint:**
+  - `no-redeclare` is off for `contracts` and the server, where each Zod schema shares its type's name;
+  - the server's imports are checked against its manifest, like `contracts`' imports;
+  - the lint test's fixture gained a `package.json` for the app, which one import rule needs.
+- **`verify-on-device` and the server's README** gained the steps a fresh session found missing: stopping the server, waiting for it, how long a switch change lasts, a log file per start, and the order to finish in.
+- **Record 0010** gained the connection's rules plan 005 relies on, such as the close codes, pings and the slow-client cutoff, and `invalid_request`.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Commands | `pnpm typecheck` and `pnpm lint` pass; `pnpm test` passes 66 contracts tests, 114 server tests and 231 app tests |
+| Lint rules | The lint test's 55 cases include a failing case for `contracts` importing a package other than Zod, importing a type from one, importing a dev dependency outside its tests, and importing a Node module; a package reaching another by a relative path; the server importing an undeclared package; and the app importing the server |
+| Type stripping | `node src/main.ts` imports `contracts` through pnpm's link at runtime. `tsc` rejects an extensionless relative import and an enum in the packages. Neither the server nor the app reports a `rootDir` error when it checks `contracts`' source |
+| Running | `pnpm server` listens on 4000, prints the banner, restarts on a file change, names `PORT` when the port is taken and names each invalid flag. `pnpm dev` started the server and Metro together, Metro without key commands. `/health` answers 200. The market started in 310 ms, and in 532 ms a year past the anchor. With a request waiting out a 60-second delay, the server exited 0.06 s after SIGINT |
+| REST | Tests: 40 assets in market-cap order with 72 or 73 sparkline points; `BRK-B` returns `BRK.B`; 404 `not_found` for unknown, lowercase, malformed, very long and badly encoded ids, before the range; 400 `invalid_range`; every body valid against `contracts`; latency between 75 and 225 ms. By hand: `/assets` is 41 KB in 177 ms, Alphabet has passed Apple since the anchor, and one stock's six ranges requested together all answered within 250 ms |
+| Prices and history | Engine tests cover determinism, a restart, unrelated bars, exact decimals including an asset with four and one with eight at $60,000, grid counts, ranges ending at the quote, overlapping ranges agreeing, the 1D reference and extremes, low and high ordering, sparkline points, and the reference moving within 4 seconds of each boundary. On the live server, a 1D history fetched before a restart matched one fetched after at all 289 grid points |
+| Liveness | Over 10 simulated minutes, every stock's price changes at least every 3 seconds on average and never holds for 15, and the 8 largest change within every second. One live minute of `pnpm market tail` on the 8 largest: 487 quote frames about 123 ms apart, 60 heartbeats at most 1,003 ms apart, and price changes every 0.5 to 0.7 seconds |
+| Socket | Through `injectWS`: a heartbeat on connect and every second, snapshots for every subscribe including an empty one, frames carrying only subscribed assets and stopping after unsubscribe, every error case with the connection kept, 1009 over 64 KB, 1001 on exit, the slow-client cutoff, pings, and every message valid. On the live server, `curl` upgraded with 101 and received a heartbeat at once, then every second |
+| Switches | Tests cover each target alone and combined, `DELAY` adding to the latency, `HIDE` across the list, detail, history and subscriptions, `STALL`, `DELAY` and `FAIL` on the stream, `/dev/disconnect`, chaos dropping about its rate of frames and never a heartbeat, and the control routes answering only the machine itself with a JSON body. Every switch was also changed on the live server through `pnpm market` |
+| Devices | See the table below. Metro bundled `@markets/contracts` for both platforms, 2,155 modules for iOS and 2,157 for Android, and the app's Jest guard parses every fixture |
+| Fresh session | A fresh general-purpose subagent, following `verify-on-device`, started, stopped and restarted the server, reached it from both devices, and set and cleared every switch. It passed every step and reported six gaps in the skill and the README and four rough edges in `pnpm market tail`, all since fixed |
+| Reviews | `/code-review` reported 4 bugs and 9 nits. The `code-reviewer` subagent found 1 must-fix item, this close, plus 6 should-fix items and 11 nits. Every finding was fixed, as the AI notes describe |
+
+From the app's runtime on Hermes, with every payload validated against `contracts`:
+
+| Device and setup | `localhost` | `127.0.0.1` | `10.0.2.2` | The Mac's network address |
+|---|---|---|---|---|
+| iOS 27.2 simulator | Works | Works | Not applicable | Works |
+| Pixel_10_Pro emulator, API 37 | Refused | Refused | Works | Works |
+| The emulator with `adb reverse tcp:4000` | Works | Works | Works | Not probed |
+| The emulator in airplane mode, with `adb reverse` | Works | Works | Cut | Cut |
+
+- **Hosts:** Expo's `hostUri` gave Metro's host: the Mac's network address, or `localhost:8081` once the development client was opened through `adb reverse`.
+- **"You're offline":** `adb reverse` bypasses airplane mode, so the emulator's check reaches the server on `10.0.2.2` or the network address.
+- **Cleartext:** iOS's settings allow local networking. Android allows cleartext traffic only in debug builds, so plan 005's release builds need a network security config.
 
 ### AI notes
 
-- **Agents and tools:** …
-- **Suggestions accepted, changed or declined, and why:** …
-- **Decisions Aitor challenged, and where each landed:** …
-- **AI mistakes caught:** …
+- **Agents and tools:**
+  - **Reviews of the draft:** the `staff-engineer` subagent checked every version and API against npm, package source and the official docs, with 28 findings. The `product-manager` subagent then checked scope and every server-dependent state in the spec, with 12 findings and 8 questions. They ran one at a time, and the agent brought both reviews to Aitor before changing the draft.
+  - **Skills:** `write-plan` for the plan and record 0010, `verify-on-device` and Argent's tools for the device checks, and Argent's debugger to read the probe's results and run it again.
+  - **Device checks:** the probe, and the airplane-mode run, used Argent's `restart-app`, `debugger-log-registry`, `debugger-evaluate` and `open-url`, with `adb` for port forwarding and airplane mode.
+  - **Fresh session:** a fresh general-purpose subagent followed `verify-on-device` from a cold start and checked device reach from the app's runtime.
+  - **Reviews of the branch:** `/code-review`, then the `code-reviewer` subagent, with the findings brought to Aitor before any fix.
+- **Working pattern:** Aitor approved each task before the next began. The agent showed task 13's changes to `CLAUDE.md` and the rules before committing them; one smaller change to approved text that came with the review fixes, `invalid_request` in record 0010, was reported to Aitor after it was committed.
+- **Decisions Aitor made, and where each landed:**
+  - **After the draft reviews,** Aitor chose the agent's recommended option on four questions:
+    - variance inside each bar so quiet stocks look live, rather than a one-cent bounce or leaving them quiet;
+    - the reference's time in each quote, with the range table exported from `contracts`;
+    - the list ordered by market cap as of each response;
+    - every other finding applied.
+
+    Aitor then approved the revised plan unchanged.
+  - **Record 0010:** Aitor reviewed the agent's summary of the new record before it was committed, and later approved adding the connection's rules to it.
+  - **Metro:** the probe found the running Metro unable to resolve the newly linked package, and Claude Code's safety check blocked the agent from stopping a Metro an earlier session had started. The agent asked, and Aitor chose a restart.
+  - **The heartbeat:** the agent measured gaps of up to 1,003 ms and recommended keeping the one-second interval, offering 900 ms as the alternative. Aitor kept it as it is.
+  - **The fresh-session findings:** Aitor chose to fix all ten, the agent's recommendation.
+  - **The code reviews:** Aitor chose the agent's recommended option on four questions:
+    - fix every finding;
+    - add the connection's rules to record 0010;
+    - move the startup check from the tests to Verification, as the testing rule asks;
+    - make `compareDecimals` handle negative decimals rather than restrict it to prices.
+- **Suggestions accepted, changed or declined, and why:**
+  - **The agent's proposals Aitor accepted:**
+    - Node's type stripping over tsx or a build step, with `contracts` shipping its source;
+    - the market as a function of time, over a market that restarts at the seed's prices;
+    - every quote as a full 24-hour ticker;
+    - a versioned protocol in record 0010;
+    - sectors as codes the app translates;
+    - the universe of 40 stocks with `BRK-B` and `BRK.B`;
+    - a probe in the app's own runtime;
+    - two terminals as the documented run path.
+  - **Settling the reviewers' disagreement:** the product manager wanted the sparkline to start at the reference, and the staff engineer noted that sampling from the reference shifts its points on every refetch. The agent proposed a fixed 20-minute grid, with the app drawing the quote's reference first, which meets both.
+  - **What the product manager's review added:**
+    - the `HIDE` switch and `FAIL=stream`, so every server-dependent state is reachable;
+    - the liveness criteria;
+    - heartbeat-based liveness for an empty watchlist, handed to plan 005;
+    - the startup banner and readable logs;
+    - the server's README;
+    - the hand-offs table;
+    - negative trends, and a price above $1,000 to show digit grouping.
+  - **The agent's own additions:**
+    - `cache-control: no-store`;
+    - the `pnpm market` command, rather than hand-written `curl`;
+    - the seed search, the median-growth trend and the bounded tick gaps.
+
+    It also turned the probe into one that could run again from the debugger, which gave the airplane-mode results.
+- **AI mistakes caught:**
+  - **In the draft, by the staff engineer:**
+    - `@types/ws` was missing, and Vitest's Vite peer would have installed unpinned.
+    - The tsconfigs didn't enforce the `.ts` extensions under TypeScript 6's defaults.
+    - pure-rand 8's API differs from what the draft assumed, and its plain seeding would have given consecutive bars nearly the same first draw.
+    - React Native's WebSocket can send pings, though it never reports pongs, while the draft said it couldn't send them.
+    - `injectWS` needs `onInit` to catch the heartbeat sent on connect, and fake timers can hang Fastify's `inject`.
+    - `pnpm dev` runs Metro without a terminal.
+    - One lint rule skips imports it can't resolve.
+    - Two point counts were wrong.
+    - Closed enums contradicted the plan's own promise that crypto would be a change of data.
+  - **In the draft, by the product manager:**
+    - the moving 24-hour window would have broken the spec's chart criterion;
+    - two states were unreachable;
+    - quiet stocks would have looked frozen;
+    - an empty watchlist had no liveness signal;
+    - the plan had no hand-offs table.
+  - **During the work, by the agent:**
+    - the volatility drag behind implausible five-year paths;
+    - the exponential gaps behind long stalls;
+    - its own test that 1D and 5Y always share a point, which isn't so;
+    - a chaos test that would have passed with no drops;
+    - a probe that reported a host twice;
+    - `tail` misreading a dropped socket as unreachable;
+    - an invalid key in its own `curl` check of the socket.
+  - **By the fresh session:** six gaps in the skill and the README, and four rough edges in `tail`.
+  - **By the reviews of the branch:**
+    - `tail` dropped its first id without `--seconds`, a case the agent's live checks, all run with `--seconds`, never hit;
+    - very long and badly encoded ids got Fastify's own bodies;
+    - the command line ignored `.env`'s `PORT`;
+    - shutdown could wait on silent clients;
+    - `compareDecimals` was wrong for negatives, and a new test then caught a negative zero in its fix;
+    - the probe's results weren't yet in the plan or the record.
+  - **Commands outside the rules:** the fresh-session subagent ran `node --version` once, against the project's rule that `node` asks first. It changed nothing, and the subagent reported it.
