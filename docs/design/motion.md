@@ -1,0 +1,358 @@
+# Motion and haptics
+
+This document specifies every animation and haptic in the app: its purpose, its tokens, what moves with it, its haptic, its reduced-motion fallback and how it's tested. The `motion-designer` subagent drafted it from [plan 000, section 5](../../plans/000-approach.md#5-decision-motion-is-part-of-the-product), and [plan 002](../../plans/002-design-spec.md) records the decisions behind it. Plan 003 moves the tokens and the feedback map into `ui/motion`, feature plans take their microinteraction acceptance criteria from here, and plan 009 tunes the values by feel on physical devices.
+
+The screens and states these moments belong to are defined in [`ux-foundations.md`](ux-foundations.md).
+
+## 1. Principles
+
+- **Purpose:** motion only explains change: what moved, what is live, where something went.
+- **Speed:** animations run on the UI thread through Reanimated and Skia. Anything a finger drives uses a spring, so a new input interrupts it smoothly.
+- **Platform feel:** iOS springs use the same two settings as SwiftUI, a duration and a damping ratio. Android springs use Material 3's stiffness and damping values. Screen transitions and Expo UI controls keep their own native motion.
+- **Calm list, expressive detail:** rows update in place without animation, and the detail screen carries the movement.
+- **Reduced motion:** every moment has a fallback, described in [section 5](#5-reduced-motion-and-haptics-settings).
+
+## 2. Motion tokens
+
+These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([Expo docs](https://docs.expo.dev/versions/v58.0.0/sdk/reanimated/)), so Reanimated 4's rules for `withSpring` apply ([docs](https://docs.swmansion.com/react-native-reanimated/docs/animations/withSpring/)):
+
+- `duration` with `dampingRatio` can't be combined with `stiffness` and `damping`; when both are set, `duration` wins.
+- `duration` is the perceived duration, and the full run takes 1.5 times longer.
+- `mass` defaults to 4, so the Android springs set `mass: 1` to match Compose.
+
+### Durations, delays and intervals
+
+| Token | Value | Use |
+|---|---|---|
+| `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion |
+| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; the scrub cursor fading in and out; capsule content swaps |
+| `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out, the capsule leaving, reduced-motion cross-fades |
+| `duration.morph` | 350 ms | The range morph |
+| `duration.pulseLive` / `duration.pulseReconnect` | 1600 / 1200 ms | One loop of the live dot's halo and of the connecting and reconnecting dot |
+| `duration.shimmer` | 1300 ms | One skeleton sweep |
+| `delay.dimLoading` | 300 ms | Wait before a slow load shows: dimming the old line, switching the header to the new period, and starting the shimmer |
+| `delay.starPop` | 120 ms | Wait before the row's watched star pops in or out, so it lands as the row settles |
+| `delay.scrubHold` | 150 ms | Hold before scrubbing starts |
+| `delay.liveConfirm` | 1500 ms | How long "Live" shows |
+| `delay.refreshNotice` | 3000 ms | How long "Couldn't refresh" shows |
+| `delay.capsuleMinDwell` | 1000 ms | The shortest time a connection state stays in the capsule |
+| `interval.hapticMin` | 80 ms | The shortest time between two scrub haptics |
+
+### Curves
+
+Curves use Reanimated's `Easing` functions, passed to `withTiming` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/animations/withTiming/)).
+
+| Token | iOS | Android | Use |
+|---|---|---|---|
+| `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering and leaving; small swaps at `duration.fast` |
+| `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
+| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, the capsule's opacity as it leaves, reduced-motion cross-fades. Opacity has no mass, and a linear fade reads as an even dissolve. |
+| `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The connecting and reconnecting dot's pulse |
+| `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer and the halo |
+
+No token uses an ease-in curve, because it delays the moment the user is watching. The pulse eases both ways because it loops, so there's no moment to delay.
+
+### Springs
+
+| Token | iOS | Android | Use |
+|---|---|---|---|
+| `spring.pop` | `{ duration: 350, dampingRatio: 0.55 }` | `{ stiffness: 1400, damping: 45, mass: 1 }`, a damping ratio of about 0.6 | The stars' scale, with a small overshoot |
+| `spring.settle` | `{ duration: 300, dampingRatio: 1 }` | `{ stiffness: 1400, damping: 67, mass: 1 }`, Material's fast spatial spring | Unstarring; a canceled press returning to 1 |
+| `spring.swipeReturn` | `{ duration: 300, dampingRatio: 1, overshootClamping: true }` | `{ stiffness: 1400, damping: 67, mass: 1, overshootClamping: true }` | A swiped row returning home, which never passes its resting position |
+| `spring.digit` | `{ duration: 250, dampingRatio: 1, overshootClamping: true }` | `{ stiffness: 1400, damping: 75, mass: 1, overshootClamping: true }` | Rolling digits, and the slots shifting when the digit count changes, which never overshoot |
+| `spring.capsule` | `{ duration: 400, dampingRatio: 0.85 }` | `{ stiffness: 700, damping: 48, mass: 1 }`, Material's default spatial spring | The capsule entering |
+
+Each Android damping value is 2 × ratio × √(stiffness × mass), which makes it equal to Compose's `spring(dampingRatio, stiffness)` ([Material motion tokens](https://raw.githubusercontent.com/material-components/material-components-android/master/docs/theming/Motion.md)). Material's springs feel stiffer than iOS's, and each platform's own controls set what users expect there, so the values differ per platform.
+
+## 3. Feedback map
+
+Each interaction pairs a motion token with a haptic under one semantic name, so features ask for "toggle feedback" rather than a raw spring and preset. Haptics come from `react-native-pulsar` 1.7.0, through `import { Presets } from 'react-native-pulsar'`, and every preset can be called inside a worklet ([Pulsar docs](https://docs.swmansion.com/pulsar/sdk/react-native/)).
+
+| Name | Moment | Motion token | iOS preset | Android preset | Fired from |
+|---|---|---|---|---|---|
+| `swipeThreshold` | A row swipe arming or disarming at its threshold | `spring.pop` | `Presets.System.selection()` | `Presets.System.Android.clockTick()` | A worklet, when the swipe arms or disarms |
+| `toggleOn` | Watch, from the header star, the menu or a swipe | `spring.pop` | `Presets.System.impactLight()` | `Presets.System.Android.toggleOn()` | The press handler |
+| `toggleOff` | Unwatch or remove | `spring.settle` | `Presets.System.impactLight()` | `Presets.System.Android.toggleOff()` | The press handler |
+| `selection` | Range switch | `duration.morph` | `Presets.System.selection()` | `Presets.System.Android.segmentTick()` | The native control's change event |
+| `scrubStart` | Holding starts a scrub | `duration.fast` | `Presets.System.impactLight()` | `Presets.System.Android.gestureStart()` | A worklet, when the gesture starts |
+| `scrubBoundary` | Crossing the range's high or low | none | `Presets.System.selection()` | `Presets.System.Android.clockTick()` | A worklet |
+| `menuOpen` | The Android long-press menu | native | none, because the system context menu plays its own | `Presets.System.Android.longPress()` | The long-press handler |
+
+`scrubStart` is an addition to plan 000's moments, kept or dropped by feel on device.
+
+- **iOS:** Pulsar maps these presets to `UIImpactFeedbackGenerator` and `UISelectionFeedbackGenerator` ([Pulsar iOS docs](https://docs.swmansion.com/pulsar/sdk/ios/)).
+- **Android uses only `Presets.System.Android.*`.** Those presets call `performHapticFeedback` on the window's root view ([source](https://raw.githubusercontent.com/software-mansion/pulsar/main/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/SystemViewBasedPresets.kt)), Android's recommended way to play feedback ([Android docs](https://developer.android.com/develop/ui/views/haptics/haptic-feedback)). On Android 13 and later it respects the touch feedback setting. On Android 12 and earlier the call returns false while touch feedback is off ([Android 12 source](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android12-release/services/core/java/com/android/server/policy/PhoneWindowManager.java)), and Pulsar then plays its fallback through `Vibrator`, which ignores that setting ([source](https://raw.githubusercontent.com/software-mansion/pulsar/v1.7.0/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/Player.kt)). Pulsar's cross-platform presets play Pulsar's own pattern through the `Vibrator` API instead ([source](https://raw.githubusercontent.com/software-mansion/pulsar/main/Android/Pulsar/src/main/java/com/swmansion/pulsar/presets/CompatibilityPresets.kt)).
+- **Android versions:** `toggleOn`, `toggleOff` and `segmentTick` need Android 14 (API 34), and `gestureStart` needs Android 11 (API 30). On older versions, or whenever the system call returns false, Pulsar plays its fallback pattern, so below Android 14 the toggles and `segmentTick` always use it. `clockTick` and `longPress` have no version limit, which is why the boundary tick uses `clockTick`. Plan 003 decides whether, below Android 14, the toggles and the range switch map to presets with no version limit, such as `clockTick`, which leaves only Android 12 and earlier with touch feedback off still vibrating, or whether that case is accepted and recorded.
+- **Rules for every haptic:**
+  - it fires in the same frame as the visual change;
+  - one haptic per state change, so a swipe plays one as it arms and one as it commits;
+  - ticks, snapshots and entrance animations never fire one;
+  - if a native SwiftUI or Compose control already plays a haptic, the app doesn't add its own;
+  - every haptic comes with a visual change that works on its own.
+- **Latency:** the app preloads every preset in the feedback map once at startup with `Settings.preloadPresets`, by its native name, such as `'SystemSelection'` or `'SystemClockTick'` ([source](https://unpkg.com/react-native-pulsar@1.7.0/src/Presets.ts)). Preloading also turns on Pulsar's cache; without it, each play builds a new preset, and on iOS a new feedback generator.
+
+## 4. Moments
+
+Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-motion fallback and acceptance criteria. The optional moment in 4.11 gets its seven points only if it's built.
+
+### 4.1 Price updates in a row
+
+1. **Trigger:** a live `quotes` frame changes the asset's displayed price string.
+2. **Purpose:** keeps the list current while staying calm, with about one tick per second per stock.
+3. **Motion:** none. The price and the change update in place, in the same frame. Tabular figures keep the digits from shifting.
+4. **Choreography:**
+   - **The sparkline** takes a new point at most every few seconds, without animation, and its last point is always the current price. After a return from the background it refetches and cross-fades, as the chart does in 4.4.
+   - **Stale:** the price and change switch to the tertiary tone with a clock glyph.
+5. **Haptic:** none.
+6. **Reduced motion:** the same, since nothing moves.
+7. **Acceptance criteria:**
+   - A tick re-renders only the rows whose asset changed, with no animation.
+   - A recycled row shows its own asset's price on its first frame.
+
+**Considered:** a green or red tint behind the price on each tick. At about one tick per second per stock, a screen of rows would flash several times a second, against the calm list. Limiting it to one flash per row every few seconds would make it inconsistent: a tick would sometimes flash and sometimes not. So rows don't flash, and liveness shows through the changing numbers and the sparkline.
+
+### 4.2 Rolling digits in the detail header
+
+1. **Trigger:** a live tick changes the displayed price; releasing a scrub also rolls it back to the live price.
+2. **Purpose:** shows which digits changed and in which direction.
+3. **Motion:** each digit slot is clipped to one line height and holds a vertical strip of the digits 0 to 9, twice over. A changed digit moves its strip with `spring.digit`: up on an up tick and down on a down tick, wrapping around like an odometer. Once the roll settles, the strip jumps back to its first copy, out of sight. Line height is measured with `onLayout`, never hard-coded, because of Dynamic Type and font scaling.
+4. **Choreography:**
+   - **Layout** comes from the formatting module's parts. Hermes doesn't define `NumberFormat.prototype.formatToParts` on iOS, and its iOS formatter ignores `notation: 'compact'` and `signDisplay` ([Hermes source](https://raw.githubusercontent.com/facebook/hermes/hermes-v260318099.0.5/lib/VM/JSLib/Intl.cpp), [Hermes Intl docs](https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md)). The module therefore takes parts, compact values and signs from FormatJS's `@formatjs/intl-numberformat` polyfill on both platforms, which also keeps iOS and Android output identical. Jest runs on Node's `Intl`, so plan 003 checks it on device in en-US and es-ES.
+   - **Slots are keyed** by place value relative to the decimal separator, not by position in the string.
+   - **When the digit count changes,** for example from 999.99 to 1,000.01, the new leading slot fades in over `duration.fast` while it rolls, and the existing slots shift by one digit width with `spring.digit`, so the number lands in one beat.
+   - **Releasing a scrub:** the direction rule applies to live ticks only. On release, each changed slot rolls the shortest way, at most 5 places, with `spring.digit`, so a precise gesture doesn't end in a spin through every digit.
+   - **Separators and currency symbols** never roll; they fade in and out over `duration.fast`.
+   - **Locale grouping:** Spain writes 9999,99 but 10.000,00, so one tick can add a digit and a separator together. A test covers it, along with the "US$" suffix.
+   - **The change line** doesn't roll. Its sign, arrow and tone change together over `duration.fast`, and its digits update at once. 0.00% shows no sign and stays neutral.
+   - **A tick mid-roll** retargets the strip from wherever it is, keeping its speed.
+   - **No roll** when the screen opens, on a snapshot, while stale, or when the displayed string is unchanged.
+5. **Haptic:** none.
+6. **Reduced motion:** the strips jump to the new digit. Tabular numerals keep the price steady.
+7. **Acceptance criteria:**
+   - A pure `diffSlots(prevParts, nextParts)` function has tests for a digit count change, separators in en-US and es-ES, equal strings, and a scrub release, where each slot takes the shortest way.
+   - Only the changed slots animate.
+   - The digit glyphs are hidden from screen readers, and the container's label is the full formatted price. It isn't a live region.
+   - The number stays left to right in right-to-left layouts.
+
+**Considered:** swapping each glyph in and out. Set aside because every change would mount and unmount glyphs through React, while the strips move on the UI thread.
+
+### 4.3 Watching: the header star, the row swipe and the watched star
+
+1. **Trigger:** the user taps the detail header's star, picks the long-press menu action, or swipes a row toward the trailing edge past the threshold.
+2. **Purpose:** confirms the stock was added or removed, at the place the user acted.
+3. **Motion:**
+   - **Header star:** on press-in it scales to 0.9 over `duration.press`, and a canceled press returns to 1 with `spring.settle`. When the toggle commits to watched, the filled glyph starts at scale 0.7 and springs to 1 with `spring.pop`, peaking at about 1.04 on iOS and 1.03 on Android. Its opacity goes from 0 to 1 over `duration.fast` with `easing.out`, because an opacity on an underdamped spring would overshoot and be clipped. The outline fades out over `duration.fast`. Removing is quieter but still visible: the filled glyph shrinks to 0.6 and fades out over `duration.fast` with `easing.out`, while the outline settles in from 0.85 with `spring.settle`, with no overshoot.
+   - **Row swipe:** once the swipe activates, the row follows the finger 1:1 from that point, so it doesn't jump by the activation distance: its offset is the finger's travel minus about 12 points, and never below 0. It reveals the accent action from the leading edge until the action is fully shown at its width, about 88 points. That width is the threshold, and the swipe is capped there: for a finger d points past it, the row moves 20 × (1 − e^(−d/80)) points further. That starts at a quarter of the finger's travel and approaches 20 points without reaching them, so the row slows down instead of stopping dead, and it never travels further than the action needs.
+   - **Arming:** the swipe arms when the row reaches 88 points and disarms only below 80, so a finger trembling at the threshold doesn't flicker. Arming scales the action's star to 1.15 with `spring.pop` to show the release will commit; disarming returns it to 1. Releasing while armed commits.
+   - **Release in Stocks:** the row springs home with `spring.swipeReturn`, whichever side of the threshold it was on. It takes the release velocity only when the finger is moving toward home, since velocity away from home would carry it past the limit. It never passes its resting position, and the action only ever spans the revealed width from the leading edge, so no accent shows on the trailing side.
+   - **Release in the Watchlist:** a commit slides the row from where it is to the trailing edge over `duration.standard` with `easing.out`, while "Remove" fills the space it leaves. Then the row is removed and the rows below close the gap at once, or with 4.11 if that's built. A release before the threshold springs home, as in Stocks.
+   - **Watched star in the row:** when a swipe adds the stock, the small star after the symbol starts at scale 0.4 and opacity 0, and after `delay.starPop` it springs to 1 with `spring.pop`, peaking at about 1.08 on iOS and 1.06 on Android as the row settles. Its opacity follows over `duration.fast` with `easing.out`. Removing shrinks it to 0.4 and fades it out over `duration.fast` with `easing.out`, after the same delay.
+   - **From the long-press menu,** the row's star switches at once on both platforms, because on iOS the system menu is still animating away. In the Watchlist, "Remove from Watchlist" removes the row once the menu has closed, sliding out as a committed swipe does.
+4. **Choreography:**
+   - The store updates synchronously, so every mounted instance renders the new state at once. Only the place the user acted on animates; the others switch state immediately.
+   - **Gestures:** the swipe activates only after about 12 points of horizontal movement with little vertical movement, so vertical scrolling always wins. A second finger or a scroll cancels it. Only one row is open at a time. In right-to-left layouts the swipe starts from the right, and the offset is mirrored.
+   - **The action holds until it's hidden:** in Stocks, after a commit, the revealed action keeps its label and icon, such as "Watch" with the popped star, while the row springs home. It switches to the next action, such as "Unwatch", only once the row covers it, so the user never sees the opposite action on the way back. The row's own watched star changes as described above.
+   - **Recycling:** a recycled row resets its offset to 0 with no animation, so a reused row never shows another stock's swipe.
+   - **In the Watchlist,** the store updates at release, and the list keeps the leaving row until it has slid out.
+   - **The header star** is hosted through `Stack.Toolbar.View`. If plan 003's spike finds that animation doesn't run there, the header falls back to `Stack.Toolbar.Button` swapping `star` for `star.fill` with no animation, using SF Symbols on iOS and a vector drawable on Android.
+5. **Haptic:** `swipeThreshold` each time the swipe arms or disarms, then `toggleOn` or `toggleOff` at a committed release. The header star and the menu fire only the toggle haptic, the menu's at the menu action.
+6. **Reduced motion:** the row still follows the finger, because direct manipulation isn't decorative motion, but it returns over `duration.fast` with `easing.out`, and in the Watchlist a committed row is removed at release. The stars cross-fade over `duration.fast`, with no scale, and the header star's press-in dims it to 0.6 opacity over `duration.press` instead of shrinking it.
+7. **Acceptance criteria:**
+   - One toggle haptic per commit, and one threshold haptic each time the swipe arms or disarms. A finger held still at the threshold fires nothing more.
+   - A swipe released before the threshold changes nothing.
+   - The row doesn't jump when the swipe activates.
+   - In Stocks, after a commit, the revealed action keeps showing the action just taken until the row covers it.
+   - In the Watchlist, no frame after a committed release shows the row moving back toward rest.
+   - Releasing never shows the action on the trailing side of the row.
+   - The row never travels 20 points or more past the action's width, however far the finger moves.
+   - The header star's scale goes above 1.0 once and settles at 1.0; its touch target is at least 44 points on iOS and 48 dp on Android.
+   - Vertical scrolling never opens a swipe, and a recycled row never shows another stock's offset.
+   - Screen readers get "Add to Watchlist" or "Remove from Watchlist" as an action on every row, so the swipe is never the only way.
+
+### 4.4 Range switch and morph
+
+1. **Trigger:** the native selector commits a new range.
+2. **Purpose:** shows the same stock seen over another period.
+3. **Motion:** the selector keeps its own native motion. The line and fill are Skia paths on Victory's computed points, animated by a small morph hook in `features/asset-detail` with `{ duration: duration.morph, easing: easing.move }` in a module-level configuration, and the reference line moves with the same timing. Victory Native 43.1.0's `animate` prop isn't used: switching it on remounts the path, so nothing morphs, and a retarget starts from the previous target ([Line.tsx](https://unpkg.com/victory-native@43.1.0/src/cartesian/components/Line.tsx), [useAnimatedPath.ts](https://unpkg.com/victory-native@43.1.0/src/hooks/useAnimatedPath.ts)).
+4. **Choreography:**
+   - **Different point counts:** Skia can only morph paths with the same number of points, so every range is resampled to the same count. The resampler keeps the true high and low points, so the chart, its labels and the boundary haptic agree.
+   - **The curve:** the line uses monotone cubic interpolation, so it's smooth and never overshoots the real high or low. Both shapes of a morph use the same curve, so the morph stays smooth throughout.
+   - **Live ticks never trigger a morph.** The hook animates only while a range switch is in flight, and a tick redraws the last point directly, which meets the fourth check in the [charts record](../decisions/0004-charts.md): no whole-line wobble.
+   - **A second switch before the first settles** starts from the shape currently drawn: the hook snapshots the interpolated path as the new start. This is the charts record's fallback, chosen now.
+   - **A late response** for a range the user has already left is ignored.
+   - **Returning from the background:** the refetched line replaces the old one in one cross-fade over `duration.standard` with `easing.fade`, never a morph, so the time away doesn't animate as a change.
+   - **The header:** the change and the context label keep the previous range until the new range's data arrives or `delay.dimLoading` passes, whichever comes first, so a fast load never flashes "—". When the data comes first, both cross-fade over `duration.fast` as the morph starts; otherwise 4.5 applies.
+5. **Haptic:** `selection`, once per committed change, and none when the selected range is tapped again.
+6. **Reduced motion:** the old and new lines cross-fade over `duration.standard` with `easing.fade`, as two paths in one canvas.
+7. **Acceptance criteria:**
+   - A cached range starts morphing within two frames of the selection event.
+   - Tapping quickly across all six ranges never shows a jump.
+   - One haptic per switch.
+
+### 4.5 The line while a range loads
+
+1. **Trigger:** the selected range isn't cached, and its data hasn't arrived after `delay.dimLoading`.
+2. **Purpose:** shows that the request is in progress without clearing the chart.
+3. **Motion:** the line and fill dim to 0.35 opacity over `duration.standard`, with `easing.fade`.
+4. **Choreography:**
+   - **Data before 300 ms:** no dim; the line morphs directly.
+   - **Data after the dim:** the line morphs and returns to full opacity over the same `duration.morph`, as one movement.
+   - **The header:** as the line dims, the context label switches to the new period and the change to "—", cross-fading over `duration.fast`. The change itself doesn't dim. When the data arrives, the change cross-fades to its value over `duration.fast` as the morph starts.
+   - **Waiting for the connection:** the dimmed line cross-fades to the chart's skeleton over `duration.standard` with `easing.fade`, so no other range's line stands in for this one. Once the connection is back, the range fades in on its own, the same way.
+   - **An error while connected:** the dimmed line cross-fades to the still skeleton line over `duration.standard` with `easing.fade`, and the chart shows its glyph, its message and a bordered Try again.
+   - **Scrubbing** is disabled while the line is dimmed.
+5. **Haptic:** none.
+6. **Reduced motion:** the dim stays, because it's an opacity change, and the return to full opacity is a cross-fade with `easing.fade`.
+7. **Acceptance criterion:** a component test with fake timers and a mocked API: a history response delayed by 200 ms never dims the line, and one delayed by 800 ms dims it at 300 ms, then morphs and brightens in one movement. On device the prefetch usually wins this race, so the feel is checked in plan 009.
+
+### 4.6 Scrubbing
+
+1. **Trigger:** holding on the chart for `delay.scrubHold`, through Victory Native's `chartPressConfig.pan.activateAfterLongPress` ([chart gestures](https://nearform.com/open-source/victory-native/docs/cartesian/chart-gestures)).
+2. **Purpose:** lets the user read the past directly.
+3. **Motion:**
+   - **Entry:** the cursor line and dot fade in over `duration.fast`. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing. On 1D, the live dot's pulse pauses.
+   - **The line shows where the reader is:** up to the cursor, the line and its fill stay in the accent; after it, the line dims to about 30% and the fill drops. The split moves with the cursor every frame, and it cross-fades in and out with the cursor.
+   - **The cursor** is a 1-point line in the tertiary tone that fades out toward the baseline, starting just below the time chip. The dot is the accent with a ring in the card's color and a soft halo.
+   - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
+   - **Exit:** on lift or cancel, the cursor fades out over `duration.fast`, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
+4. **Choreography:**
+   - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan is left exclusive with it. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)), and Victory Native still builds its pan with `Gesture.Pan()`. Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis ([43.1.0 source](https://unpkg.com/victory-native@43.1.0/src/cartesian/utils/applyChartPressPanConfig.ts)), and 43.1.0 is the current release ([npm](https://registry.npmjs.org/victory-native/latest)).
+   - **The header** jumps to the scrubbed point's price and change, with no roll, and the context label shows the point's time. The label on the chart shows only the time.
+   - **Header updates:** when a range's data arrives, the JavaScript thread prepares each point's formatted price, change, percent, tone and time label with big.js and the formatter, as arrays indexed like the chart's points, as the [numbers record](../decisions/0007-numbers.md) requires. During a scrub the UI thread only picks the matched index, and the header re-renders at most once per change of the matched point, never once per frame.
+   - **Live ticks** during a scrub update the store, not the header.
+   - **Crossing the high or low** means the matched point reaches or passes the index of the range's high or low:
+     - with tied values, the first occurrence counts;
+     - the point where the finger lands doesn't fire;
+     - firing again needs the cursor to move at least 2 points away first;
+     - a flat series never fires;
+     - crossing both in one frame fires once.
+   - **Haptic rate:** at most one scrub haptic per `interval.hapticMin`.
+5. **Haptic:** `scrubStart`, if kept, and `scrubBoundary`, both from worklets. Release is silent.
+6. **Reduced motion:** the cursor appears and disappears at once, and the header returns at once. Tracking the finger doesn't change, because direct manipulation isn't decorative motion.
+7. **Acceptance criteria:**
+   - A pure `boundaryCrossed(prevIndex, nextIndex, highIndex, lowIndex, armed)` function has tests for jumps, ties, flat series and the 2-point re-arm.
+   - The React profiler shows the header re-rendering at most once per change of the matched point during a scrub, and nothing else re-rendering.
+   - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. When focus leaves the chart, the header returns to live.
+
+### 4.7 Live dot on 1D
+
+1. **Trigger:** 1D is shown and the stream is live.
+2. **Purpose:** marks "now" and shows that the line is still moving.
+3. **Motion:** a halo grows from 1 to 2.5 times the dot's size while fading from 0.35 to 0, over `duration.pulseLive`, linear and repeating. Skia draws it from shared values.
+4. **Choreography:** the pulse keeps its own rhythm, independent of ticks, so it stays calm. It pauses during a scrub. **When stale,** the dot turns gray over `duration.standard` with `easing.fade`, and the halo finishes its fade and stops.
+5. **Haptic:** none.
+6. **Reduced motion:** a static dot that turns gray at once when stale.
+7. **Acceptance criterion:** the pulse stops within one loop of going stale and starts again on the first live tick.
+
+### 4.8 Skeletons and the cross-fade into content
+
+1. **Trigger:** data isn't on hand when a screen first renders.
+2. **Purpose:** avoids layout jumps while loading.
+3. **Motion:** one shared clock per screen sweeps a band from `skeleton` to `skeleton-highlight` and back, from start to end over `duration.shimmer`, linear, flipping direction in right-to-left layouts. The blocks show on the first frame, but the shimmer starts only once loading has lasted `delay.dimLoading`, the same rule as the range dim, so a fast load goes from still blocks straight into the fade.
+   - **Into content:** the content mounts underneath at full opacity and is never faded. The skeleton sits on top as an opaque layer, its own surface behind the blocks, covering exactly the content's frame, with `pointerEvents="none"` and hidden from screen readers once the fade starts. It fades from 1 to 0 over `duration.standard` with `easing.fade`, then unmounts. Because the top layer is opaque, this is a true cross-fade, and the list, its recycled cells and live ticks never carry opacity.
+   - **During the fade** the shimmer holds its frame, so only opacity changes. On Android the overlay sets `needsOffscreenAlphaCompositing` and `renderToHardwareTextureAndroid` for those 200 ms, so the blocks and their surface fade as one layer.
+   - **The chart** fades its skeleton line and the real line with complementary linear opacities, in one Skia canvas.
+   - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. The recommended way is an opaque overlay inside each cell, over the rows that replace the placeholder rows, sharing one shimmer value, so it inherits the inset, scrolling and pull to refresh; a sibling laid over the list would have to track the content inset. Plan 006 confirms it.
+4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again.
+5. **Haptic:** none.
+6. **Reduced motion:** static blocks. The cross-fade stays, with `ReduceMotion.Never`.
+7. **Acceptance criteria:** a run with the server delayed shows no layout jump. The fade starts on the first frame with content laid out beneath it, and no frame shows an empty card. The skeleton is at 50% ± 5% opacity 100 ms into the fade. A tap during the fade reaches the row.
+
+### 4.9 Status capsule
+
+1. **Trigger:** the connection state changes, or a pull to refresh fails while data stays on screen.
+2. **Purpose:** says what's wrong with the prices, in one place, and that the app is already handling it.
+3. **Motion:**
+   - **Entering:** the capsule rises 16 points with `spring.capsule` as its content fades in over `duration.fast`.
+   - **On iOS,** the opacity of the `GlassView` itself never animates, because glass doesn't render at low opacity. Its `glassEffectStyle` animates from `'none'` to `'regular'`, or a wrapper view fades while the style changes, as Expo documents for iOS 26.1 and later ([Expo glass effect](https://docs.expo.dev/versions/v58.0.0/sdk/glass-effect/)). Below iOS 26, or when `isLiquidGlassAvailable()` is false, the solid fallback shows.
+   - **On Android,** the snackbar rises the same way, with `spring.capsule`'s Android values.
+   - **Leaving:** it moves down 16 points with `easing.out` while its opacity goes to 0 with `easing.fade`, over `duration.standard`.
+   - **Content swaps** cross-fade over `duration.fast`, while the capsule's width follows with a layout transition. The capsule sits outside the layout flow.
+   - **The connecting and reconnecting dot** is gray and pulses its opacity from 1 to 0.35 and back over `duration.pulseReconnect`, with `easing.pulse`.
+   - **The mark swaps with the content:** the gray dot, the Wi-Fi-slash glyph and the accent dot for "Live" cross-fade with the text over `duration.fast`. None of them is red or green.
+4. **Choreography:**
+
+   | From | To | Behavior |
+   |---|---|---|
+   | Hidden | Any message | Enters |
+   | One connection state | Another | Content swaps, once the current one has shown for `delay.capsuleMinDwell` |
+   | A problem | "Live" | Content swaps, holds for `delay.liveConfirm`, then leaves. A new drop cancels the exit. |
+   | Hidden or a connection state | "Couldn't refresh" | The notice takes the capsule for `delay.refreshNotice`, then the connection state returns if it still applies. The stale marks on prices cover the gap. |
+   | Any message | Hidden | Leaves, then the list's bottom padding shrinks |
+
+   - **Bottom padding** grows when the capsule starts entering and shrinks after it finishes leaving, so it never covers a row.
+   - **Navigation** doesn't make it re-enter, because it's rendered once at app level.
+   - **A full-screen state** hides it.
+5. **Haptic:** none.
+6. **Reduced motion:** the capsule fades over `duration.standard` with `easing.fade`, with no movement, the dot is static, and content still cross-fades.
+7. **Acceptance criteria:**
+   - A pure state machine for the capsule has tests for every row of the table above.
+   - Stopping and restarting the server shows "Reconnecting…", then "Live", then the capsule leaves, with no user action.
+   - Launching with the server stopped shows "Connecting…" after the grace period, then "Can't reach the market".
+   - Drops shorter than the stream's grace period show nothing.
+
+### 4.10 Long-press
+
+1. **Trigger:** a long-press on a row.
+2. **Purpose:** offers the row's actions, and on iOS a preview of the stock, without leaving the list.
+3. **Motion:** the system's own. On iOS the context menu lifts the preview; on Android the dropdown opens with the native ripple.
+4. **Choreography:** the compact preview's price updates in place, as in 4.1, and its 1D chart is static.
+5. **Haptic:** none from the app on iOS, where the system context menu plays its own; `menuOpen` on Android when the menu opens.
+6. **Reduced motion:** the system handles it on both platforms.
+7. **Acceptance criterion:** each menu opening on Android fires one `menuOpen`, and iOS plays only the system's feedback.
+
+### 4.11 Optional: Watchlist rows animating in and out
+
+A nice-to-have from [plan 000, section 12.3](../../plans/000-approach.md#123-nice-to-haves): rows enter and leave through Legend List's Reanimated layout support, with an instant change under reduced motion.
+
+## 5. Reduced motion and haptics settings
+
+- **Where users set it:**
+  - iOS: Settings › Accessibility › Motion › Reduce Motion. With Prefer Cross-Fade Transitions also on, system transitions cross-fade.
+  - Android: Settings › Accessibility › Remove animations. React Native's event also fires when the transition animation scale is off ([React Native docs](https://reactnative.dev/docs/accessibilityinfo)).
+- **App wiring:**
+  - `useMotionPreference()` in `ui/motion` takes its first value from Reanimated's synchronous `useReducedMotion()`, which only reports the setting at launch ([docs](https://docs.swmansion.com/react-native-reanimated/docs/device/useReducedMotion/)).
+  - It stays current through `AccessibilityInfo.addEventListener('reduceMotionChanged')`, and mirrors the value into a shared value so worklets can read it.
+  - Every token helper passes `reduceMotion` explicitly: `ReduceMotion.Never` for the fallback fades, and the fallback configuration otherwise. That includes `withDelay`, `withRepeat`, `withSequence`, layout transitions through `.reduceMotion()`, and the chart's timing configuration. Nothing relies on the default `ReduceMotion.System`, which jumps straight to the end value and skips steps inside `withSequence` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/)).
+  - The app-wide `ReducedMotionConfig` isn't used ([docs](https://docs.swmansion.com/react-native-reanimated/docs/device/ReducedMotionConfig/)).
+- **Fallbacks:** listed in point 6 of each moment. Native controls and screen transitions follow the system on their own.
+- **Haptics under reduced motion:** unchanged. Reduce Motion is about visual motion, and each platform has its own switch for haptics.
+- **Haptics switched off:**
+  - iOS plays feedback only while the system Haptics setting is on, and Apple advises letting the system decide rather than checking the setting ([HIG: Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
+  - Android's `performHapticFeedback` respects the touch feedback setting on Android 13 and later; section 3 covers Android 12 and earlier.
+  - The app has no setting of its own, because the system switches already make haptics optional. An in-app switch would gate the feedback map itself, because on Android `Settings.enableHaptics` gates only Pulsar's own engine, not the system presets ([source](https://unpkg.com/react-native-pulsar@1.7.0/src/Settings.ts)).
+
+## 6. Tuned by feel on a physical device
+
+A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid-range and a high-end Android phone:
+
+- [ ] The swipe: the action's width as its threshold, the 8-point hysteresis, how the resistance past it feels, its activation distance against vertical scrolling, the threshold haptic, and whether the toggle haptic right after the threshold tick feels doubled.
+- [ ] The overshoot of `spring.pop` on each platform, `delay.starPop` against the row settling, and whether the springs feel native next to the system controls.
+- [ ] Rolling digits during fast ticks, at the largest text sizes, and in es-ES.
+- [ ] Whether `duration.morph` feels instant, `easing.move` during rapid range switching, and the 300 ms dim with 800 ms of latency.
+- [ ] `delay.scrubHold` against scrolling, how closely the cursor follows the finger, and the haptic timing at the high and low.
+- [ ] Whether `scrubStart` helps or nags.
+- [ ] Each preset's feel. On Android 14 and later compared with older versions, including an Android 12 emulator: whether Pulsar's fallback pattern is acceptable, and what plays with touch feedback off.
+- [ ] Silence with System Haptics off on iOS.
+- [ ] First-play latency with and without preloading, and that Pulsar's audio stand-in is off in release builds.
+- [ ] The cadence of both pulses, and the gray when stale.
+- [ ] The capsule: the glass entering next to the tab bar, the snackbar's feel on Android, the minimum dwell, how long "Live" shows, and any jump when the padding shrinks at the end of a list.
+- [ ] The animated star inside the detail header on both platforms, with no double press response from the native glass toolbar item.
+- [ ] The shimmer's speed, its highlight in both themes, and flashes when loading is fast.
+- [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android. If it still reads as a cut, raise it to 250 ms and keep the curve.
+- [ ] Reduced motion switched on in the middle of a session, on both platforms.
+- [ ] No double haptic from the native range selector.
+- [ ] Whether to unlock 120 Hz on iOS through `CADisableMinimumFrameDurationOnPhone`. It's a plan 009 decision, weighed against plan 000's 60 fps target and its battery cost.
+
+## 7. Showing motion in the design system
+
+Static screens can't show motion, so the Design System artifact's Motion card has live demos in HTML, CSS and JavaScript, with a reduced-motion switch that also follows `prefers-reduced-motion`:
+
+- rolling digits on ticks up and down;
+- the header star's press and pop, and a row swipe with its threshold;
+- the range morph, on paths with equal point counts;
+- the live dot's pulse, and the dot going stale;
+- the skeleton shimmer and its fade into content;
+- the capsule stepping through its states.
+
+The scrub, the loading dim and the capsule's dwell times are specified in section 4 and checked on device. Haptics appear only in the demos' notes, because a browser's vibration doesn't represent how either phone feels.

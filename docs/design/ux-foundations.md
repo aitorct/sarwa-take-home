@@ -1,0 +1,402 @@
+# UX foundations
+
+This document defines each screen of Markets, the app, whose name stays the same in every language. Its first tab is Stocks. For each screen it gives the question it answers, what's most prominent, its states and its interactions, followed by the components and the cross-cutting flows. The `product-manager` and `product-designer` subagents drafted it from the brief and [plan 000](../../plans/000-approach.md#11-the-product), and [plan 002](../../plans/002-design-spec.md) records the decisions behind it. Feature plans build against it. Refinements made during the build follow [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code).
+
+Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`tokens.md`](tokens.md).
+
+## 1. Shared rules
+
+- **One number, one source.** A price comes from `QuoteStore`, a change from one formula over its reference price, and a star from the watchlist store. When a stock shows in two places, both show the same values in the same frame.
+- **Failures stay local.** A state replaces only the part that failed, and data the user already has is never cleared.
+- **App-wide problems use the status capsule.** Full-screen states appear only when there is nothing to show, and the capsule hides while one is on screen, so the app never says the same thing twice.
+- **Connection problems recover on their own.** No connection state has a button: the stream reconnects with backoff, and data that failed to load refetches once the connection is back. Content that can't load while the connection is down shows its skeleton, not a message, because the status capsule already says why. A manual "Try again" appears only when a request fails while the app is connected, after its automatic retries.
+- **Live but calm.** In lists, prices update in place on every tick with no flash, and tabular figures keep the digits from shifting; the sparkline shows the shape of the day. The detail screen's price rolls its digits, the one expressive moment for a single number.
+- **Native chrome, one brand.** Navigation, menus and controls follow each platform. The brand lives in color, numeric typography, the row and the chart.
+
+## 2. Stocks
+
+**The question it answers:** "How are stocks doing right now, and which one do I want to look at?"
+
+### Layout
+
+| Layer | iOS | Android |
+|---|---|---|
+| System bar | Status bar over the content | Transparent status bar, with the app bar drawn behind it (edge-to-edge) |
+| Header | Large title "Stocks" on a transparent bar with the scroll-edge effect, collapsing to inline on scroll. No bar items. | Top app bar with the title "Stocks" at the start, changing color on scroll. No actions. |
+| Caption | "Simulated market · 24-hour change" in the secondary tone, as the list's first header, scrolling away with it | Same |
+| List | Rows in a grouped card with 16 pt margins, a highlight on press, and a swipe toward the trailing edge | Rows in a grouped card with 16 dp margins, a bounded ripple, and a swipe toward the trailing edge |
+| Status capsule | Floats 8 pt above the tab bar while needed | Floats 8 dp above the navigation bar while needed |
+| Tabs | Liquid Glass tab bar with Stocks and Watchlist, content scrolling beneath. The system lays out the bar; the mockup shows it sized to its two tabs and floating centered above the home indicator, which plan 003's spike checks with a screenshot. Minimize on scroll is off (`minimizeBehavior="never"`). | Material 3 navigation bar with the brand indicator color set explicitly. The list's bottom padding clears it and the gesture area. |
+
+Tab icons are SF Symbols `chart.line.uptrend.xyaxis` and `star` on iOS, and Material Symbols `show_chart` and `star` on Android, through `expo-symbols`.
+
+### Prominence
+
+1. **Symbol and live price,** at opposite ends of the row. The eye reads identity at the start and value at the end. The price uses the asset's precision, tabular numerals and the locale's currency format.
+2. **The 24-hour change,** under the price as colored text, percent only, with a sign and an arrow, for example "▲ +1.25%". Its tone comes from the rounded value, so 0.00% is neutral, in the secondary tone, with no arrow. The absolute change lives on the detail screen.
+3. **The 1D sparkline,** between the identity and the price. It shows the shape of the last 24 hours, not just its result, in the up, down or neutral tone of the day's change.
+4. **Name, monogram and the watched star.** The name takes one line and truncates. The monogram helps people find a stock. A watched stock shows a small filled star in the accent after its symbol; an unwatched one shows nothing, so rows carry no button for something people do occasionally.
+
+Rows follow the market-cap order of the list response, and the order holds while prices tick, until the next refresh or launch.
+
+### States
+
+| State | The user sees | The user can |
+|---|---|---|
+| First load | Skeleton rows matching the row layout, filling the screen | Switch tabs |
+| Loaded and live | Rows whose prices update in place on each tick | Do everything |
+| Refreshing | The native refresh control, with rows still live | Keep scrolling |
+| Refresh failed, with data on screen | The rows stay, and the capsule briefly shows "Couldn't refresh" | Pull again |
+| Waiting for the connection, no data | Skeleton rows, holding still, and the capsule saying the app is offline or can't reach the market. The list loads on its own once the connection is back. | Switch tabs |
+| Error while connected, no data | A full-screen error with Try again, after automatic retries | Try again, or pull to refresh |
+| Empty response | "No stocks to show", with "Pull down to check again." | Pull to refresh |
+| Reconnecting, or the stream down since launch | Rows with their last prices, the capsule, and every price marked stale | Star, and open details from the cache |
+| Offline or server unreachable | The same, with the capsule saying which | The same |
+| Back online | "Live" for a moment, then the stale marks clear and prices catch up | Do everything |
+
+### Interactions
+
+- **Tap a row:** the detail screen pushes natively. Press-in prefetches the detail and the 1D history. While offline, the prefetch fails silently.
+- **Swipe toward the trailing edge:** reveals "Watch" or "Unwatch" in the accent, at the row's leading edge. The swipe is capped at the action's width, about 88 points: past it the row resists, moving less than 20 points further. Releasing with the action fully shown toggles the watchlist, with a haptic as the action becomes fully shown and the toggle haptic on release; releasing earlier springs the row back. Vertical scrolling wins over small horizontal movements, so the list never swipes by accident. In right-to-left layouts the swipe runs the other way. On Android, a drag that starts in the system's back-gesture area at the screen edge belongs to the back gesture, so the row ignores it; the card's 16 dp margin keeps most of each row clear of that area.
+- **Long-press:** opens the menu described in [section 5.2](#52-long-press-menu).
+- **Pull to refresh:** refetches the list, and if the stream is down, reconnects at once instead of waiting for the next backoff attempt.
+
+### Accessibility
+
+- **Each row is one element.** Watching is a custom action on it, reached through the VoiceOver Actions rotor and the TalkBack actions menu, so the swipe is never the only way. The sparkline is hidden from screen readers; the change already says which way the day went.
+  - **Label:** "Apple Inc., AAPL".
+  - **Value:** "$187.42, up 1.25% over 24 hours, on your Watchlist", plus ", may be out of date" while stale. Direction is spoken in words (up, down, unchanged), and the arrow glyphs are hidden from screen readers.
+  - **Actions:** "Add to Watchlist" or "Remove from Watchlist".
+- **Ticks are never announced,** because prices aren't live regions. A screen reader reads the current price when a row gets focus.
+- **Focus order:** title, caption, rows, then the capsule and the tabs.
+
+### Largest text sizes
+
+On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
+
+- The row keeps its single-line layout at every text size: the symbol, name, price and change all scale, and the row grows taller.
+- The price never truncates. If the name would show fewer than about 8 characters, the sparkline hides first; then the name truncates.
+- The monogram and the watched star grow with the text up to about 1.5 times their size, and separators stay aligned with the text.
+
+### Spanish and right-to-left
+
+- **The price column** is sized from the longest formatted value in the current locale. Spain writes "1234,56 US$", with no grouping for four-digit numbers and the currency after the number.
+- **The change** fits "−12,34 %", including the space Spanish puts before the percent sign.
+- **In right-to-left layouts** the row mirrors, prices and percentages stay left to right, and the vertical arrows don't mirror. Sparklines keep time flowing left to right, like the chart.
+
+### Acceptance criteria
+
+- A cold launch shows skeleton rows on the first frame. Rows replace them, and at least one visible price changes within 3 seconds of the rows appearing.
+- Rows keep their order through 60 seconds of ticking.
+- A change of 0.00% is neutral and has no arrow. Every other change has a sign and an arrow.
+- Swiping a row until its action is fully shown and releasing adds it to the Watchlist, with one threshold haptic and one toggle haptic, and its watched star appears. Swiping it again removes it.
+- With VoiceOver or TalkBack, focusing a row reads its name, price, change with a direction word, and its watchlist state, and offers watching as an action. Ticks are not announced.
+- With the server stopped at launch, skeleton rows show at once, "Connecting…" within about 3 seconds and "Can't reach the market" after about 10 seconds. Starting the server loads the list and shows "Live", with no user action.
+- At the largest text size, on a 375-point iPhone and a 360 dp Android phone, every row shows its full price and at least 8 characters of its name, or all of it.
+
+## 3. Stock detail
+
+**The question it answers:** "What is this stock worth now, and how has it moved over the period I care about?"
+
+### Layout
+
+| Layer | iOS | Android |
+|---|---|---|
+| Header | Standard navigation bar with the glass back button, the symbol as the inline title, shown at all times, and the star as the trailing item. Content scrolls under the bar's scroll-edge effect. | Top app bar with the back arrow, which mirrors in right-to-left layouts, the symbol as the title, and the star as an action |
+| Identity line | "Apple Inc. · Technology", small, with the name in the primary tone | Same |
+| Price | Display-size number, about 40 points, with rolling digits | Same |
+| Change line | "▲ +$2.31 (+1.25%)" in its tone, then the context label | Same |
+| Chart | Chart-first: edge-to-edge and tall, about a third of the screen, with high and low labels at their points, a dotted reference line at the range's start price, and a live dot on 1D | Same |
+| Range selector | Native segmented control, full width | Expo UI's single-choice `SegmentedButton`, or a row of toggle buttons, as plan 003's spike settles |
+| Stat tiles | A 2 × 2 grid: 24-hour low, 24-hour high, market cap, 24-hour volume | Same |
+| About, footnote | An "About" section title over the full description in a card, then "Simulated market data · Prices in USD" | Same |
+
+The screen leads with the number and its chart. On both platforms, the header's title is the symbol, the same identity the row leads with, and the identity line adds the name and sector. The stock is clear at a glance, and the chart keeps its room. The star in the header is a native header item, rendered through `Stack.Toolbar.View` so it can host the animated star. The range selector sits below the chart, within thumb reach, so the scrubbing hand never covers the readout.
+
+### Prominence
+
+1. **The live price,** the largest thing on screen.
+2. **The change over the selected range,** absolute and percent, with a sign and an arrow, read together with the price.
+   - For 1D, the reference is the 24-hour reference price, so the change matches the row's change exactly.
+   - For every other range, the reference is the first point of that range's history.
+3. **The chart and its range selector.** 1D is selected each time the screen opens, so the header confirms the number the user saw in the row, and a selection lasts while the screen stays open.
+
+The symbol in the header and the identity line above the price name the stock before the eye reaches the number. Both stay well below the price's size, so they orient the reader without competing with it.
+
+**The context label** is one slot with three states, so nothing shifts between them. In order of priority:
+
+1. while scrubbing, the point's time in the user's time zone: a time for 1D, a weekday and time for 1W, a date for 1M and 3M, and a month and year for 1Y and 5Y;
+2. while stale, "Last updated 2:31 PM" with a clock glyph, adding the date when the last price isn't from today, such as "Last updated Nov 26, 2:31 PM";
+3. otherwise, the period: "Past 24 hours", "Past week", "Past month", "Past 3 months", "Past year" or "Past 5 years".
+
+**Below the chart, in order:**
+
+1. the stat tiles: 24-hour low and high, then market cap and 24-hour volume in compact form; a live price beyond the low or high extends it, so they never contradict the price. With 1D selected, the chart's high and low labels show the same values as these tiles;
+2. About, the description shown in full;
+3. the footnote.
+
+The sector sits in the identity line.
+
+### States
+
+| State | Header | Chart | Stats |
+|---|---|---|---|
+| Opened from a row | The title, name and price from the list cache on the first frame, live at once | Skeleton line, then the chart | Skeleton, then the stats |
+| Deep link on a cold start | Skeleton | Skeleton | Skeleton |
+| Range not cached yet | The price stays live. The change and its period label keep the previous range until the new one arrives or 300 ms pass; after that the label shows the new period and the change shows "—" until the range arrives | After 300 ms the previous line dims, then morphs into the new one | Unchanged |
+| Range failed while connected | The price stays live. The change shows "—" for ranges other than 1D, and 1D keeps the 24-hour change. | "Couldn't load this period" with Try again, after automatic retries. Other ranges stay selectable. | Unchanged |
+| Range not cached while offline | The same | The chart's skeleton, holding still, with the capsule explaining why. The range loads and fades in on its own once the connection is back. | Unchanged |
+| Detail failed, list cache present | From the cache, live | Loads on its own | Inline error, following the same rules as the chart |
+| Nothing cached, connection down | Skeletons, holding still, with the capsule | Skeleton | Skeleton |
+| Everything failed while connected | A full-screen error with Try again. Back still works. | | |
+| Unknown id from a deep link | No message: the Stocks tab opens instead | | |
+| Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Frozen at the last point; the live dot turns gray | Unchanged |
+
+The header's title never shows a placeholder. It stays empty until the stock's symbol is known, such as on a cold deep link with nothing cached, then shows it. It doesn't change while stale or scrubbing.
+
+Deep links are the minimum handling that Expo Router's URLs need, not a feature of their own: a stock's URL opens its detail screen, and an unknown id opens the Stocks tab instead, with no error.
+
+### Interactions
+
+- **Range switch:** the selection haptic, and the chart morphs. The change and the context label update with it. Every range is prefetched once 1D loads, so switches feel instant.
+- **Scrub:** press and hold starts it, and scrolling locks. The cursor follows the finger, a tick plays on crossing the range's high or low, and the header shows the scrubbed price, its change from the range start and its time. On release, the header returns to the live price. Ticks that arrive during a scrub update the chart's last point but not the header.
+- **Star:** the header item adds or removes the stock, with the star's spring and the toggle haptic.
+- **Pull to refresh:** refetches the detail and the selected range, and reconnects at once if the stream is down. Scrubbing starts only on press-and-hold, so vertical drags still scroll and refresh.
+- **Back:** native, with the edge swipe on iOS and the system back gesture on Android. Going back resets the range.
+- **Offline:** starring works, and cached ranges still switch.
+
+### Accessibility
+
+- **The title** is the system's, read as the screen's title, such as "AAPL".
+- **The price block** is one element: "Apple Inc., Technology, $187.42, up $2.31, 1.25%, past 24 hours", so the name and sector are heard before the price.
+- **The chart** is one adjustable element.
+  - **Label:** "Price chart, past 24 hours".
+  - **Value:** "Started at $185.11, now $187.42, up 1.25%. Low $184.90, high $188.02."
+  - **Adjusting:** swiping up or down steps through about 12 evenly spaced points, such as "2:00 PM, $186.20", and the header updates as if scrubbed.
+- **Range segments** read as full words, such as "1 week" and "1 semana", never "1W".
+- **The star** reads "Add Apple Inc. to Watchlist" or "Remove Apple Inc. from Watchlist".
+- **Stat tiles** each read as one element, such as "24-hour low, $184.90".
+- **Focus order:** back, title, star, price block, chart, selector, stat tiles, About, footnote.
+
+### Largest text sizes
+
+- The header's title is drawn by the system: on iOS it grows a few steps and then caps, as in Apple's own apps, and on Android it follows font scaling. A symbol is far shorter than the 15 characters Apple suggests for a title, so it never truncates.
+- The identity line wraps rather than truncating the name.
+- The price scales up to about 1.3 times its size and stays on one line.
+- The context label wraps onto its own line.
+- The stat tiles become one column.
+- The chart keeps its height.
+- The native selector is checked at the largest iOS size and at 200% on Android; six two-character labels are its best case.
+
+### Spanish and right-to-left
+
+- Tile labels sit **above** their values, because "Capitalización bursátil" is more than twice as long as "Market cap".
+- Range labels come from the catalog. Spanish uses 1D, 1S, 1M, 3M, 1A and 5A, so the segments stay equal in width.
+- The chart doesn't mirror. The native selector and header mirror on their own.
+- The header's title is the symbol in every language. In right-to-left layouts the iOS title stays centered, and the back button and star swap ends.
+
+### Acceptance criteria
+
+- Opened from a row, the header shows the row's price on the first frame. With 1D selected, its percent equals the row's change.
+- Opened from a row, the header's title shows the symbol on the first frame on both platforms, and keeps showing it while the screen scrolls.
+- Each range updates the change and its label, and every chart ends at the live price.
+- Once 1D has loaded and 2 seconds have passed at the default latency, switching to any range shows no dim and no skeleton.
+- While scrubbing, the header shows the scrubbed price, its change and its time. On release, it shows the live price and the period again.
+- With the mock server's history failure switched on for 1W, the header and stats still show, the chart offers Try again, and the other ranges keep working.
+- With 1D selected, the chart's high and low labels equal the 24-hour high and low tiles, including after a live price extends either.
+- A deep link to an unknown stock opens the Stocks tab, with no error.
+
+## 4. Watchlist
+
+**The question it answers:** "How are the stocks I follow doing?"
+
+### Layout and prominence
+
+The same chrome, caption and rows as Stocks, with the most recently starred stock first.
+
+### States that differ from Stocks
+
+| State | The user sees |
+|---|---|
+| Empty | The empty state on the first frame, with no skeleton, because the watchlist loads from storage synchronously |
+| First load with starred stocks | As many skeleton rows as there are starred stocks, capped at the screen height |
+| A starred id missing from the list | That row is hidden, and the id stays in storage. The empty state shows whenever no rows are visible, even if ids remain in storage. |
+| Refreshing, reconnecting, offline | The same as Stocks; the caption hides while the list is empty |
+
+**The empty state** sits centered between the title and the tab bar: a 48-point star in the tertiary tone, "Nothing on your Watchlist yet", "Swipe a stock, or open it and tap the star, to add it here.", and a "Browse Stocks" button that switches tabs. On iOS the button uses the bordered prominent style rather than glass, because Apple keeps Liquid Glass out of the content layer. On Android it's a Material 3 filled button.
+
+### Interactions
+
+- **Swipe toward the trailing edge:** reveals "Remove". Releasing past the threshold removes the stock with the toggle haptic: the row slides out toward the trailing edge, and the rows below close the gap. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
+- **Star elsewhere:** the stock appears at the top.
+- **Tap and press-in:** the same as Stocks.
+- **Long-press:** the same menu as Stocks. "Remove from Watchlist" removes the row once the menu has closed, and the row slides out as a committed swipe does.
+- **Screen readers:** removing a row with its action moves focus to the next row, or to the empty state's title when the list empties.
+- **Pull to refresh:** the same as Stocks, and not offered while the list is empty.
+- **Live prices:** already live when the tab opens, because starred stocks stay subscribed for the session.
+
+### Spanish
+
+Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a Favoritos", "Quitar de Favoritos") and the empty state, because "Lista de seguimiento" doesn't fit a tab label.
+
+### Acceptance criteria
+
+- Starring B and then A in Stocks shows A above B in the Watchlist.
+- Swiping a row away in the Watchlist removes it, and the Stocks row then shows no watched star.
+- Stars survive a force quit and show correctly on the first frame after relaunch.
+- Starring with the server stopped works and is saved.
+
+## 5. Cross-cutting flows
+
+### 5.1 Starring
+
+- **Local and instant.** Starring updates the watchlist store synchronously and saves it at once. It never waits for the network and works offline, so nothing can fail and need rolling back.
+- **Three entry points:** a swipe on a row, the long-press menu and the detail header's star, all with the toggle haptic. Screen readers get the same action on every row.
+- **Rows show state, not a control:** a watched stock shows a small filled star after its symbol; an unwatched one shows nothing.
+- **Every instance reflects the change at once.** Only the place the user acted on animates: the header star springs, or the swiped row's watched star pops in. A menu action switches the row's star at once, because the menu is still closing. Everything else switches state immediately.
+- **Labels:** "Add to Watchlist" and "Remove from Watchlist" in menus and accessibility actions.
+- **Acceptance criteria:**
+  - Starring from the iOS preview menu and dismissing it shows a filled star on the row underneath.
+  - Starring from the detail header and going back shows the watched star on the Stocks row and the stock at the top of the Watchlist.
+  - Opening a stock from the Watchlist, unstarring it and going back shows the Watchlist without that row.
+  - A component test mounts a row, the detail header and the long-press preview for the same id. After one tick, all three show the new price and change in the same commit, and starring from one updates the others in the same render.
+
+### 5.2 Long-press menu
+
+| | iOS | Android |
+|---|---|---|
+| Component | Native context menu through `Link.Menu`, with a `Link.Preview` | Expo UI `DropdownMenu`, one per screen, anchored to the measured position of the long-pressed row |
+| Trigger | Long-press, with the system's own feedback | Long-press, with the `menuOpen` haptic |
+| Preview | About 370 × 210 points: monogram, name, live price, 1D change and a static 1D chart | None |
+| Items | "Add to Watchlist" or "Remove from Watchlist". Tapping the preview opens the stock. | "Add to Watchlist" or "Remove from Watchlist", then "Open" |
+| Offline | The preview shows cached data marked stale, or only its header when no 1D history is cached | The menu works as usual |
+
+iOS menus stay short because the preview itself opens the stock, as Apple's context menu guidance describes. Android has no preview, so it keeps "Open".
+
+### 5.3 Connection and stale prices
+
+The status capsule is rendered once at app level and floats above the tab bar on every screen, including the detail screen.
+
+- **iOS:** a Liquid Glass capsule through `expo-glass-effect`, sitting next to the tab bar without overlapping it.
+- **Android:** a Material 3 snackbar, 8 dp above the navigation bar, full width with 16 dp margins, in the inverse surface color with the snackbar's small corners and a shadow.
+
+| Status | Shown when | The capsule shows |
+|---|---|---|
+| Connecting | The first launch, after 3 seconds without a snapshot | "Connecting…" with a pulsing gray dot |
+| Reconnecting | The stream has been down or silent for 3 seconds after being live | "Reconnecting…" with a pulsing gray dot |
+| Offline | The stream is down past the grace period, and the device reports no network | "You're offline" with a Wi-Fi-slash glyph |
+| Can't reach the market | The stream has been down for about 10 seconds, and the device has a network | "Can't reach the market" with the same glyph |
+| Back to live | The first snapshot after a problem was shown | "Live" with a solid accent dot, the same as the chart's live dot, for a moment; then the capsule leaves |
+| Refresh failed | A pull to refresh failed while data stays on screen | "Couldn't refresh" with a static gray dot, for a few seconds |
+
+- **No buttons.** The stream keeps reconnecting with backoff, and pull to refresh reconnects at once for anyone who wants to try.
+- **Problem states come from the stream.** The network status only picks the wording once the stream has been down for the grace period: "You're offline" when the device reports no network, otherwise "Connecting…" or "Reconnecting…", then "Can't reach the market". A device that reports no network while prices still arrive shows nothing, as can happen with a local server.
+- **The grace period:** drops and returns from the background that recover within 3 seconds show nothing. Ticks arrive several times a second, so 3 seconds of silence is clearly abnormal: short enough that a stale price never passes for live for long, and long enough to hide quick reconnects.
+- **No red or green:** "Live" isn't green and "Reconnecting…" isn't red, because both colors stay reserved for performance, a red alarm would overstate a problem that fixes itself, and red and green are the pair color-blind users confuse most. The mark carries the state instead: a dot, a glyph or the accent. On the Android snackbar the marks use `on-inverse-secondary` and `inverse-accent`, so they reach 3:1 on its dark surface.
+- **Nothing moves:** rows and headers stay in place, and the list's bottom padding grows by the capsule's height while it shows.
+- **Stale means "this is the last price we received, and it may have moved since."** While the capsule shows a problem, every price is marked stale:
+  - rows switch the price, change and sparkline to the tertiary tone and add a clock glyph at the price's start, so the mark doesn't rely on color;
+  - the detail screen switches the price and change to the tertiary tone and shows "Last updated 2:31 PM", and the chart's line and live dot turn gray;
+  - screen readers add "may be out of date".
+  - The marks clear when the snapshot arrives.
+- **Skeletons** shimmer while a request is in flight and the capsule shows no problem, and hold still once it shows one.
+- **Returning from the background:** prices keep their last values until the snapshot, then update without a roll. The open chart and every sparkline refetch with no skeleton, and each new line replaces the old one in one cross-fade over `duration.standard`, so no straight line bridges the time away.
+- **Announcements:** the capsule announces once when the app goes offline or can't reach the market ("You're offline. Prices may be out of date." or "Can't reach the market. Prices may be out of date."), and once on recovery ("Prices are live again"). "Reconnecting…" is never announced.
+
+**Acceptance criteria:**
+
+- Stopping the server shows the capsule and the stale marks within about 3 seconds.
+- Restarting it shows "Live", clears the marks and resumes live prices, with no user action.
+- With the server stopped for about 15 seconds, the capsule shows "Can't reach the market".
+- With airplane mode on in the Android emulator, the capsule shows "You're offline". iOS is checked on a physical device in plan 009, because the simulator still reaches the Mac's network.
+- Leaving the app in the background for 30 seconds and returning shows no capsule.
+- After 5 minutes in the background, returning shows no capsule, prices update within about 3 seconds, and the 1D chart shows no straight-line gap.
+- No connection state shows a button.
+
+### 5.4 Cold launch
+
+1. The splash screen hides on the first frame, without waiting for the network.
+2. Stocks shows skeleton rows. Stars and an empty Watchlist are already known from storage.
+3. The list arrives, and its rows cross-fade in with the list's prices.
+4. The stream's snapshot updates prices, and ticks keep them live from then on.
+
+- **The server is unreachable:** the skeleton rows stay. After the grace period the capsule shows "Connecting…", then "Can't reach the market", and the skeletons hold still. The list loads on its own once the server answers.
+- **The stream fails but the list loads:** rows show, and the capsule follows after the grace period.
+- **A slow server:** skeletons stay, shimmering, while the request is in flight. If it fails because the server can't be reached, they stay and the capsule explains why; if the server answers with an error, the full-screen error with Try again appears.
+- **A deep link on a cold start:** the detail screen opens on top of Stocks, so back leads to Stocks. If the stock doesn't exist, the app checks the id against the cached list and opens Stocks directly; with nothing cached, the detail screen shows its skeleton until the server answers, then Stocks replaces it.
+
+**Acceptance criterion:** with the server delayed by 5 seconds, the Stocks skeletons appear at once and the splash screen doesn't wait.
+
+### 5.5 Route error recovery
+
+- When a component fails while rendering, the route's content becomes "Something went wrong" with Try again, which renders the route again. The header, back and tabs keep working, and the failure goes to the app's logger.
+- Data errors name what failed. The route error covers render failures only.
+- **Acceptance criterion:** a development-only trigger in the chart shows the recovery view. Back returns to a working Stocks screen, and Try again restores the detail screen.
+
+## 6. Components
+
+| Component | Anatomy and variants | Sizes and targets | Built with |
+|---|---|---|---|
+| Stock row | Monogram (36), symbol with the watched star over the name, the 1D sparkline, then the price over the change. Variants: live, stale, swiping, skeleton, largest text. | At least 64 points tall on iOS and 72 dp on Android, growing with text | React Native in Legend List, with a Gesture Handler swipe |
+| Change label | Colored text with a sign and an arrow. Up, down, neutral ("0.00%" in the secondary tone, no arrow), stale (tertiary tone, keeping its sign and arrow). Tabular figures, at least 4.5:1 on the row. | A minimum width measured per locale, aligned to the end | React Native with Unistyles variants |
+| Sparkline | The last 24 hours as a smooth 1.6-point line, with the same monotone curve as the chart, in the tone of the day's change, with no fill or axes. It takes a new point at most every few seconds rather than on every tick, so the list stays calm. | About 46 × 24 points. On rows at least 380 points wide, 24 points separate it from the price column, so the price never feels crowded. On narrower rows it moves to 12 points from the price, and the price column takes only the width its prices need, so the sparkline sits against the price and the name gets the freed space; the name keeps at least about 8 characters; below that the sparkline hides, and then the name truncates. | Skia, one small path per visible row |
+| Swipe action | Revealed from the leading edge: the accent fills the whole row out to the card's edge, and the card's corner radius clips it. The icon sits above its label, centered in the revealed area. The swipe is capped at the action's width, about 88 points, with resistance beyond it; the icon pops when the action is fully shown: a star with "Watch", or a slashed star with "Unwatch" and, in the Watchlist, "Remove". Rows are full-bleed inside their card, and separators are inset and move with the row, so no line crosses the action. | The full row height | Gesture Handler and Reanimated |
+| Watched star | A small filled star in the accent after the symbol; absent when the stock isn't watched | 14 points, scaling with the text; not a touch target | `expo-symbols` |
+| Header star | Off: an outline in `text-primary`. On: filled in the accent. The shape carries the state, not only the color. Both share the same outer edge, so the star doesn't change size when it fills: SF Symbols' `star` and `star.fill` are drawn to match, and any custom star gives its filled version the same stroke as the outline. | A 44-point or 48 dp target | React Native with `expo-symbols` and Reanimated, hosted through `Stack.Toolbar.View` |
+| Stat tile | A label above a value, on a grouped-card surface | Two per row, one per row at the largest text sizes | React Native |
+| Range selector | Six text segments, never disabled. iOS: a capsule track with a capsule thumb. Android: Expo UI's single-choice `SegmentedButton` row, whose selected segment shows Compose's checkmark; if six labels and the checkmark don't fit at 360 dp and 200% text, a row of toggle buttons, Material's standard button group. Plan 003's spike settles which, and the Android mockup, which shows a connected group, is updated to match. | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose `SegmentedButton` or `ToggleButton` row |
+| Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels set above the high and below the low and kept 16 points inside the edges, live dot. While scrubbing: the line dims after the cursor, a soft fading cursor with a haloed dot, and a time chip centered on it and clamped to the chart's edges. Variants: loading, dimmed, skeleton, inline error while connected (the still skeleton line with a glyph, the message and a bordered Try again), stale, scrubbing. | About 240 points tall, full-bleed. The line and fill reach the screen edge; with a live dot, the line ends at the dot, inset by its radius. | Victory Native and Skia |
+| Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (connecting, reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | About 40 points tall on iOS; at least 48 dp on Android | React Native, with `expo-glass-effect` on iOS |
+| Stale mark | Price, change and sparkline in the tertiary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
+| Skeletons | The same shapes as the final layout, with one shared shimmer per screen while something is loading. They hold still while the connection is down, since nothing is loading, and under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
+| Empty and error states | A symbol, a title, a body and at most one action, centered, with a fixed rhythm: 16 points from the symbol to the title, 8 to the body and 24 to the action. Titles and bodies wrap in balanced lines. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
+| Long-press preview | Monogram, name, live price, 1D change and a non-interactive 1D chart | About 370 × 210 points | React Native inside `Link.Preview` |
+
+### Icons
+
+SF Symbols on iOS and Material Symbols on Android, through `expo-symbols`.
+
+| Meaning | iOS | Android |
+|---|---|---|
+| Stocks tab | `chart.line.uptrend.xyaxis` | `show_chart` |
+| Watchlist tab, watched star | `star`, `star.fill` | `star` |
+| Unwatch and remove actions | `star.slash` | `star`, filled |
+| Stale price | `clock` | `schedule` |
+| Offline, can't reach the market | `wifi.slash` | `wifi_off` |
+| Couldn't load a range | `exclamationmark.circle` | `error` |
+| Open, in the Android menu | None | `north_east`, mirrored in right-to-left layouts |
+| Error while connected, route error | `exclamationmark.triangle` | `warning` |
+
+Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
+
+On Android, `expo-symbols` draws Material Symbols as text in an outline font. The filled glyphs, such as the watched star, the header star when on and the unwatch action, use a custom weight built from the `_Filled` Material Symbols font. Where the toolbar or a Compose menu needs an image rather than a symbol, such as the header star's fallback and the menu's "Open" icon, it uses a vector drawable.
+
+## 7. Content direction
+
+These are directions, not final strings; each feature's catalog holds the final English and Spanish text.
+
+| Element | Direction |
+|---|---|
+| Tabs | "Stocks" / "Watchlist"; in Spanish "Acciones" / "Favoritos" |
+| List caption | "Simulated market · 24-hour change", above both lists |
+| Detail footnote | "Simulated market data · Prices in USD" |
+| Empty Watchlist | "Nothing on your Watchlist yet" / "Swipe a stock, or open it and tap the star, to add it here." / "Browse Stocks"; in Spanish "Aún no hay nada en Favoritos" / "Desliza una acción, o ábrela y toca la estrella, para añadirla aquí." / "Explorar acciones" |
+| Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist; in Spanish "Añadir" / "Quitar", up to two lines within the 88-point action. Spanish keeps the verbs of its menu items, "Añadir a Favoritos" and "Quitar de Favoritos", and the slashed star shows that "Quitar" removes a favorite, not the stock. |
+| Chart labels | "H $188.02" / "L $184.90"; in Spanish "Máx. 188,02 US$" / "Mín. 184,90 US$", kept 16 points inside the chart's edges |
+| Capsule | "Connecting…" / "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh"; in Spanish "Conectando…", "Reconectando…" and "En vivo", which reads naturally in every region |
+| Announcements | "You're offline. Prices may be out of date." / "Can't reach the market. Prices may be out of date." / "Prices are live again" |
+| Error while connected | "Couldn't load the market" / "Something went wrong on our side." / "Try again" |
+| Detail error while connected | "Couldn't load this stock" / "Something went wrong on our side." / "Try again" |
+| Stats error | "Couldn't load the details" / "Try again" |
+| Empty market | "No stocks to show" / "Pull down to check again." |
+| Range error | "Couldn't load this period" / "Try again". Every retry uses "Try again", and "Reintentar" in Spanish. |
+| Route error | "Something went wrong" / "Try again"; in Spanish "Algo salió mal" / "Reintentar". It appears only when a screen fails while rendering, so it stays generic. |
+
+All of them are short, so they leave room for Spanish, which often runs longer. The capsule and the row's change are the first to check in Spanish.
+
+## Sources
+
+- **Apple Human Interface Guidelines:** [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls), [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
+- **Android and Material 3:** [Segmented button](https://developer.android.com/develop/ui/compose/components/segmented-button), [Button groups](https://developer.android.com/develop/ui/compose/components/button-group), [App bars](https://developer.android.com/develop/ui/compose/components/app-bars), [Snackbar](https://developer.android.com/develop/ui/compose/components/snackbar), [Pull to refresh](https://developer.android.com/develop/ui/compose/components/pull-to-refresh), [Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge), [Gesture navigation](https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav), [Non-linear font scaling](https://developer.android.com/about/versions/14/features#non-linear-font-scaling)
+- **Expo SDK 58:** [Stack and toolbar](https://docs.expo.dev/versions/v58.0.0/sdk/router/stack.md), [Native tabs](https://docs.expo.dev/versions/v58.0.0/sdk/router/native-tabs.md), [Link preview](https://docs.expo.dev/router/reference/link-preview/), [SwiftUI Picker](https://docs.expo.dev/versions/v58.0.0/sdk/ui/swift-ui/picker/), [Compose SegmentedButton](https://docs.expo.dev/versions/v58.0.0/sdk/ui/jetpack-compose/segmentedbutton/), [Compose DropdownMenu](https://docs.expo.dev/versions/v58.0.0/sdk/ui/jetpack-compose/dropdownmenu/), [Glass effect](https://docs.expo.dev/versions/v58.0.0/sdk/glass-effect/)
+- **Legend List v3:** [llms-full.txt](https://www.legendapp.com/open-source/list/v3/llms-full.txt)
