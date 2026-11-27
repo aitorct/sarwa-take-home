@@ -18,7 +18,8 @@ jest.mock(
 require('./src/core/logging').setLogSink(null);
 
 // Skia's own mock needs CanvasKit from its Node test environment, which jest-expo doesn't load.
-// Components get a canvas that renders nothing; the sparkline's path is tested through a recorder.
+// Components get a canvas that draws nothing, with one test-ID view per path, so tests can count
+// the lines a canvas holds; the sparkline's path is tested through a recorder.
 jest.mock('react-native-skia', () => {
   const { View } = require('react-native');
   const builder = () => {
@@ -34,7 +35,7 @@ jest.mock('react-native-skia', () => {
   };
   return {
     Canvas: View,
-    Path: () => null,
+    Path: ({ opacity }) => require('react').createElement(View, { testID: 'skia-path', opacity }),
     Skia: { PathBuilder: { Make: builder } },
   };
 });
