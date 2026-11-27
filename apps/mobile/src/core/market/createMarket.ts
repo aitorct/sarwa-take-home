@@ -61,7 +61,7 @@ export function createMarket(options: MarketOptions): Market {
     random: options.random,
     now,
   });
-  const network = new NetworkStatus(options.network);
+  const network = new NetworkStatus(options.network, appState);
   const health = new HealthMonitor(stream, network, now);
   const capsule = new Capsule(health, timings, now);
   const inset = new CapsuleInset();

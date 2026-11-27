@@ -1,10 +1,30 @@
-import { NetworkStatus, OFFLINE_SETTLE_MS, type NetworkSource } from '../network';
+import { FakeAppState } from '@/core/realtime/testing';
+
+import {
+  NetworkStatus as BaseNetworkStatus,
+  OFFLINE_SETTLE_MS,
+  type NetworkSource,
+} from '../network';
+
+// Every test runs in the foreground unless it moves the app.
+class NetworkStatus extends BaseNetworkStatus {
+  constructor(
+    source: NetworkSource,
+    readonly appState = new FakeAppState(),
+  ) {
+    super(source, appState);
+  }
+}
 
 function source(first: Promise<{ isConnected?: boolean } | undefined>) {
   let listener: ((state: { isConnected?: boolean }) => void) | undefined;
   const remove = jest.fn();
-  const fake: NetworkSource = {
-    getNetworkStateAsync: () => first,
+  let next = first;
+  const fake: NetworkSource & { nextRead: (state: { isConnected?: boolean }) => void } = {
+    getNetworkStateAsync: () => next,
+    nextRead: (state) => {
+      next = Promise.resolve(state);
+    },
     addNetworkStateListener: (next) => {
       listener = next;
       return { remove };
@@ -83,5 +103,37 @@ describe('NetworkStatus', () => {
     status.start();
     status.stop();
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores reports in the background, as Android reports no network there, and reads again on return', async () => {
+    const { fake, emit } = source(Promise.resolve({ isConnected: true }));
+    const status = new NetworkStatus(fake);
+    status.start();
+    await Promise.resolve();
+    expect(status.isConnected()).toBe(true);
+
+    status.appState.set('background');
+    emit({ isConnected: false });
+    jest.advanceTimersByTime(OFFLINE_SETTLE_MS * 10);
+    expect(status.isConnected()).toBe(true);
+
+    fake.nextRead({ isConnected: true });
+    status.appState.set('active');
+    await Promise.resolve();
+    expect(status.isConnected()).toBe(true);
+  });
+
+  it('reports no network on return when the device really has none', async () => {
+    const { fake } = source(Promise.resolve({ isConnected: true }));
+    const status = new NetworkStatus(fake);
+    status.start();
+    await Promise.resolve();
+    status.appState.set('background');
+    fake.nextRead({ isConnected: false });
+    status.appState.set('active');
+    await Promise.resolve();
+    expect(status.isConnected()).toBe(true);
+    jest.advanceTimersByTime(OFFLINE_SETTLE_MS);
+    expect(status.isConnected()).toBe(false);
   });
 });
