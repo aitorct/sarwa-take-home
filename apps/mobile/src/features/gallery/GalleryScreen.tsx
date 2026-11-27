@@ -26,5 +26,5 @@ export function GalleryScreen() {
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
-  content: { padding: theme.space[4], gap: theme.space[8], paddingBottom: 160 },
+  content: { padding: theme.space[4], paddingBottom: theme.space[8], gap: theme.space[8] },
 }));

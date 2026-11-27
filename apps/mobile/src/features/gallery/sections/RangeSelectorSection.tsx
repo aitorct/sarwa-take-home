@@ -27,6 +27,7 @@ export function RangeSelectorSection() {
     label: tRange(`range.short.${key}`),
     spokenLabel: tRange(`range.spoken.${unit}`, { count }),
   }));
+  const selectedLabel = options.find((option) => option.key === range)?.spokenLabel ?? '';
 
   return (
     <Section title={t('rangeSelector.title')}>
@@ -36,7 +37,7 @@ export function RangeSelectorSection() {
         accessibilityLabel={label}
         onChange={setRange}
       />
-      <Note>{t('rangeSelector.selected', { value: range })}</Note>
+      <Note>{t('rangeSelector.selected', { value: selectedLabel })}</Note>
     </Section>
   );
 }
