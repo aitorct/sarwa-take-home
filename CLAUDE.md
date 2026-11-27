@@ -50,6 +50,7 @@ Each area's record:
 | Numbers | [0007](docs/decisions/0007-numbers.md) |
 | Testing | [0008](docs/decisions/0008-testing.md) |
 | Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
+| Market API | [0010](docs/decisions/0010-market-api.md) |
 
 ## Repository layout
 
@@ -86,6 +87,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 ## Conventions
 
 - **TypeScript strict.** Every inbound message and payload is validated against `contracts` before the app uses it.
+- **Workspace packages:** `contracts` and the mock server ship TypeScript source that Node runs with type stripping, so relative imports name their `.ts` file, syntax stays erasable, with no enums, namespaces or parameter properties, and type imports say `import type`. `contracts` imports only Zod and no Node module, and `contracts` and the mock server declare what they import; lint enforces both. The API they share is in the [market API record](docs/decisions/0010-market-api.md).
 - **Numbers:** prices and money travel as decimal strings at each asset's precision and are computed with big.js. Plain numbers appear only where exactness can't show, such as chart coordinates and animations. See the [numbers record](docs/decisions/0007-numbers.md).
 - **Text:** every user-facing string, accessibility labels included, comes from the feature's English and Spanish catalogs through typed i18next keys. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`. See the [localization record](docs/decisions/0006-localization.md) and the [number formatting record](docs/decisions/0009-number-formatting.md).
 - **RTL-ready layout:**
@@ -144,7 +146,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 
 The plans that first need them add `charts` and `perf-check`.
 
-**Hooks** in `.claude/settings.json`: Prettier formats each code and config file Claude Code edits, and `pnpm typecheck` runs when a turn ends with code changes, handing any errors back. Markdown, `docs/`, `plans/` and `.claude/` are written by hand, so `.prettierignore` skips them. `pnpm typecheck`, `lint`, `test` and `format` run without asking.
+**Hooks** in `.claude/settings.json`: Prettier formats each code and config file Claude Code edits, and `pnpm typecheck` runs when a turn ends with code changes, handing any errors back. Markdown, `docs/`, `plans/` and `.claude/` are written by hand, so `.prettierignore` skips them. `pnpm typecheck`, `lint`, `test`, `format`, `server` and `market` run without asking.
 
 **Third-party skills** are installed with the skills CLI, committed, and pinned to a commit in `skills-lock.json`:
 
@@ -175,10 +177,15 @@ Each plan adds the commands it introduces. Prerequisites:
 | `pnpm ios` | Builds the development build, opens it on the booted iOS simulator and starts Metro |
 | `pnpm android` | The same on the running Android emulator |
 | `pnpm --filter @markets/mobile exec expo start` | Starts Metro alone, for a development build that's already installed |
+| `pnpm server` | Starts the mock server on port 4000, restarting it when a file changes; its [README](apps/mock-server/README.md) lists the flags |
+| `pnpm market <command>` | Changes the mock server's switches while it runs, drops its sockets, or prints a socket's frames |
+| `pnpm dev` | Starts the mock server and Metro together; Metro then has no key commands |
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm lint` | Runs ESLint, with the boundary, translation, right-to-left and import rules |
 | `pnpm format` | Formats the workspace with Prettier |
 | `pnpm test` | Runs every package's tests |
 | `pnpm expo-doctor` | Runs Expo's project checks |
+
+Start `pnpm server` in its own terminal before `pnpm ios` or `pnpm android`, so stopping the server for a reconnect check leaves Metro running.
 
 The pre-commit hook formats and lints the staged files only. Typecheck and tests stay out of it, so it stays fast.

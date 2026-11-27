@@ -5,6 +5,7 @@
   "main": "./src/index.ts",
   "scripts": {
     "start": "expo start",
+    "dev": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "CI=1 expo customize tsconfig.json > /dev/null && tsc --noEmit",
@@ -12,6 +13,7 @@
   },
   "dependencies": {
     "@expo/ui": "~58.0.30",
+    "@markets/contracts": "workspace:*",
     "@formatjs/intl-getcanonicallocales": "3.4.2",
     "@formatjs/intl-locale": "5.5.2",
     "@formatjs/intl-numberformat": "10.1.2",

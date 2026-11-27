@@ -8,3 +8,6 @@ node_modules/
 
 # Argent's screen recordings
 .argent/recordings/
+
+# Local mock server flags
+apps/mock-server/.env

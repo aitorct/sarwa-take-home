@@ -47,9 +47,18 @@ module.exports = defineConfig([
   {
     settings: {
       react: { version: mobilePackage.dependencies.react },
-      // Resolves the @/ alias, so the boundary rules see aliased imports as local files.
+      // Resolves the app's @/ alias, so the boundary rules see aliased imports as local files, and
+      // the packages' imports, which name their .ts files.
       'import/resolver': {
-        typescript: { project: 'apps/mobile/tsconfig.json', alwaysTryTypes: true },
+        typescript: {
+          project: [
+            'apps/mobile/tsconfig.json',
+            'apps/mock-server/tsconfig.json',
+            'packages/contracts/tsconfig.json',
+          ],
+          noWarnOnMultipleProjects: true,
+          alwaysTryTypes: true,
+        },
       },
     },
   },
@@ -64,6 +73,45 @@ module.exports = defineConfig([
       'apps/mobile/tooling/**/*.js',
     ],
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
+  },
+
+  // The mock server runs on Node.
+  {
+    files: ['apps/mock-server/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+
+  // The workspace's packages, from plan 004, Decision 9. A package that imports a workspace package
+  // it doesn't declare, such as the app importing the mock server, can't resolve it under pnpm's
+  // isolated layout, so import/no-unresolved, from Expo's config, reports it.
+  {
+    files: ['apps/**/*.{ts,tsx,js}', 'packages/**/*.ts'],
+    rules: { 'import/no-relative-packages': 'error' },
+  },
+  {
+    files: ['packages/contracts/**/*.ts', 'apps/mock-server/**/*.ts'],
+    rules: {
+      // Each package declares what it imports, types included; tests may use dev dependencies.
+      'import/no-extraneous-dependencies': [
+        'error',
+        {
+          devDependencies: ['**/*.test.ts'],
+          optionalDependencies: false,
+          peerDependencies: false,
+          includeTypes: true,
+        },
+      ],
+      // Each Zod schema shares its name with the type inferred from it, as Zod documents.
+      // TypeScript already reports real redeclarations.
+      '@typescript-eslint/no-redeclare': 'off',
+    },
+  },
+  {
+    files: ['packages/contracts/**/*.ts'],
+    rules: {
+      // contracts declares only zod and imports no Node module, so the app can always import it.
+      'import/no-nodejs-modules': 'error',
+    },
   },
 
   // Module boundaries, from plan 000, section 7.6, and plan 003, Decision 5.

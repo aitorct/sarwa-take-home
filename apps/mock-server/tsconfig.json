@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Mock server: TypeScript that Node runs with type stripping",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Node's type stripping: relative imports name their .ts file, and only erasable syntax.
+    // Node doesn't read this file, so there are no path aliases.
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "target": "es2024",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

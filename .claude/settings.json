@@ -7,7 +7,9 @@
       "Bash(pnpm typecheck *)",
       "Bash(pnpm lint *)",
       "Bash(pnpm test *)",
-      "Bash(pnpm format *)"
+      "Bash(pnpm format *)",
+      "Bash(pnpm server *)",
+      "Bash(pnpm market *)"
     ],
     "ask": [
       "Bash(npx *)",

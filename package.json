@@ -8,6 +8,9 @@
   "scripts": {
     "ios": "pnpm --filter @markets/mobile ios",
     "android": "pnpm --filter @markets/mobile android",
+    "server": "pnpm --filter @markets/mock-server dev",
+    "market": "pnpm --silent --filter @markets/mock-server cli",
+    "dev": "pnpm --parallel --filter @markets/mock-server --filter @markets/mobile dev",
     "typecheck": "pnpm --recursive --if-present typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",

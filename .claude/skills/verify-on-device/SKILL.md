@@ -1,6 +1,6 @@
 ---
 name: verify-on-device
-description: Build, launch and check the Markets app on the iOS simulator and the Android emulator with Argent. Starts Metro, rebuilds when native code changed, opens a screen by deep link, and checks it by screenshot and accessibility tree, in light and dark and in English and Spanish. Use for every plan's device checks and the pull request's screenshots.
+description: Build, launch and check the Markets app on the iOS simulator and the Android emulator with Argent. Starts Metro and the mock server, rebuilds when native code changed, opens a screen by deep link, reaches server states through the mock server's switches, and checks it by screenshot and accessibility tree, in light and dark and in English and Spanish. Use for every plan's device checks and the pull request's screenshots.
 ---
 
 # Verify on device
@@ -19,9 +19,31 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
   - `connected`: Metro is running and the app is attached, so it's installed and running.
   - `no_app_connected`: Metro is running, but the app isn't attached. Start it with `launch-app` or `restart-app`. On Android, run `adb -s <serial> reverse tcp:8081 tcp:8081` first.
   - `metro_not_running`: start Metro in the background from `apps/mobile` with `pnpm exec expo start`. Never set `CI=1` for Metro, because it turns off file watching.
-- After adding or removing a dependency, restart Metro with `--clear`. pnpm's folder names change, and Metro's cache still points at the old ones.
+- After adding or removing a dependency, restart Metro with `--clear`, linking a workspace package such as `@markets/contracts` included. pnpm's folder names change, and a running Metro neither sees the new link nor drops the old names, so the app shows "Unable to resolve module".
+- The development client reopens the Metro address it last loaded: the Mac's network address, or `localhost:8081` on Android through `adb reverse`. To switch, open `markets://expo-development-client/?url=<encoded address>`, then `restart-app`: switching inside the running app can stop with Reanimated's "runtime not ready" error.
 
-## 3. Build or reload
+## 3. Mock server
+
+The app's data comes from the mock server in `apps/mock-server`, once plan 005 adds its client. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
+
+- **Start it** if `curl -sf http://localhost:4000/health` fails: from the repository root, run `pnpm server` in the background, with its output in a new log file in the session's scratchpad for each start, so a restart doesn't overwrite the last one. Wait for it with `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health`, which retries until the server answers. Its banner names every switch that's on, flags from the shell or `apps/mock-server/.env` included.
+- **Stop it** with `pkill -INT -f "node --watch src/main.ts"`. Switches changed at runtime don't survive a stop or a reload after a file change: the server starts again from its flags.
+- **Each device reaches it** without setup, as plan 004's probe found:
+
+  | Device | Host | Note |
+  |---|---|---|
+  | iOS simulator | `localhost`, `127.0.0.1` or the Mac's network address | The simulator shares the Mac's network |
+  | Android emulator | `10.0.2.2` or the Mac's network address | Airplane mode cuts both. `localhost` works only after `adb -s <serial> reverse tcp:4000 tcp:4000`, which airplane mode doesn't cut, so checks of "You're offline" stay on these two |
+
+  The server logs `Socket opened` when the app connects and `Socket closed` when it leaves, and `LOG_LEVEL=debug` adds a line for every request.
+- **Reach a state** through `pnpm market`, with no restart that would drop the socket. The README's table maps each server-dependent state in `docs/design/ux-foundations.md` to its switch:
+  - `pnpm market switches '{"fail":["history:1W"]}'` sets the switches, replacing them whole;
+  - `pnpm market disconnect` drops every socket, as a lost network would;
+  - `pnpm market tail AAPL --seconds 10` prints what the socket sends, then sums it up, and says when nothing arrived or the socket was refused;
+  - stopping the server reaches the reconnecting and "Can't reach the market" states, and starting it again returns to live.
+- **When done,** follow the end of step 6.
+
+## 4. Build or reload
 
 | What changed | What to do |
 |---|---|
@@ -41,7 +63,7 @@ Two prompts appear the first time:
 - iOS asks "Open in “Markets”?" the first time a `markets://` link opens. Tap Open.
 - Android debug builds ask for nearby-devices access for the development launcher. Allow it.
 
-## 4. Open the screen
+## 5. Open the screen
 
 Open screens with `open-url` rather than by tapping through the app. A link that starts a development build that isn't running opens Expo's development launcher first: tap the server under Recently opened, and the app opens the link once it loads.
 
@@ -54,7 +76,7 @@ Open screens with `open-url` rather than by tapping through the app. A link that
 
 Each plan that adds a route adds its link here.
 
-## 5. Check
+## 6. Check
 
 Start with `restart-app` on each platform, so no state from an earlier session remains in memory, such as a sample left showing by a development screen. Then, on each platform:
 
@@ -69,9 +91,13 @@ Start with `restart-app` on each platform, so no state from an earlier session r
 5. **Measurements.** `screenshot` with `scale: 1` keeps full resolution: 3 pixels per point on the iPhone Pro simulators, and `adb shell wm density` divided by 160 pixels per dp on Android.
 6. **Motion.** Record it with `argent-screen-recording`. Haptics can't be felt on a simulator or an emulator, so say which ones went unchecked.
 
-Leave both devices in light mode and English when done.
+When done, in this order:
 
-## 6. Report
+1. `pnpm market reset`, while the server still runs;
+2. stop the server, only if this session started it;
+3. leave both devices in light mode and English, with airplane mode off.
+
+## 7. Report
 
 - Keep full-resolution screenshots of each changed screen on both platforms, named `<screen>-<platform>-<theme>.png`, for the Verification table in the pull request. Save them in the session's scratchpad, outside the repository; Argent's own recordings land in `.argent/recordings/`, which git ignores.
 - Report what was checked, on which devices and OS versions, and what couldn't be checked.

@@ -8,7 +8,7 @@ Every unit of work starts here: a plan is drafted, refined and committed before 
 | [001](001-ai-workspace.md) | AI workspace | The committed AI setup: guide, settings, rules, subagents, skills, Argent, templates, brief | Done |
 | [002](002-design-spec.md) | Design spec | UX foundations, motion and haptics spec, visual direction and tokens, key-screen mockups for iOS and Android | Done |
 | [003](003-foundation.md) | Foundation | Workspace, Expo app, tooling, themes, motion tokens and the rolling-digit number, translation and number formatting, development builds on both platforms, and the checks the foundation rests on | Done |
-| 004 | Contracts and mock server | REST, socket protocol, price engine, tests | Planned |
+| [004](004-contracts-mock-server.md) | Contracts and mock server | REST, socket protocol, price engine, tests | Done |
 | 005 | Realtime client | MarketStream, QuoteStore, hooks, tests | Planned |
 | 006 | Markets list | Opens with the list checks; then live rows with sparklines and the swipe to watch, the watchlist store, long-press menus, status capsule, states | Planned |
 | 007 | Stock detail | Opens with the chart checks; then chart with range morph and scrubbing, rolling header price, period selector, stats, header star | Planned |
