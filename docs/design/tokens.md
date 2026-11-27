@@ -1,6 +1,6 @@
 # Tokens
 
-The Markets design tokens, generated from the design system's `tokens.json`. Plan 003 moves them into Unistyles themes in `ui/theme`, and from then on the code is the source of truth, as [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code) describes. Motion tokens live in [`motion.md`](motion.md).
+The Markets design tokens, generated from [`tokens.json`](tokens.json), exported from the design system. Sizes are points on iOS and dp, or sp for type, on Android. Plan 003 moves them into Unistyles themes in `ui/theme`, and from then on the code is the source of truth, as [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code) describes. Motion tokens live in [`motion.md`](motion.md).
 
 ## Color
 
@@ -8,17 +8,17 @@ The Markets design tokens, generated from the design system's `tokens.json`. Pla
 |---|---|---|---|
 | `bg` | `#F3F4F6` | `#0B0D11` | Screen background, behind grouped cards. |
 | `surface` | `#FFFFFF` | `#16191F` | Grouped cards: the list card, stat tiles, About. |
-| `surface-elevated` | `#FFFFFF` | `#1F232B` | Raised surfaces: the iOS range selector's thumb, menus, the long-press preview and bordered buttons. |
+| `surface-elevated` | `#FFFFFF` | `#1F232B` | Raised surfaces: the iOS range selector's thumb, menus, the long-press preview, bordered buttons, and the iOS capsule's solid fallback. |
 | `separator` | `#E3E5E9` | `#272B33` | Hairlines between rows, the iOS range selector's track and the Android range buttons. |
-| `text-primary` | `#0E1116` | `#F3F4F6` | Prices, symbols, titles and values. At least 15:1 on bg and surface in both themes. |
+| `text-primary` | `#0E1116` | `#F3F4F6` | Prices, symbols, titles and values, and the header star's outline when off. At least 15:1 on bg and surface in both themes. |
 | `text-secondary` | `#4A515C` | `#A3A9B4` | Names, captions, labels and the period. At least 4.5:1 on every surface in both themes. |
-| `text-tertiary` | `#656B78` | `#8E95A1` | Hints, the chart's reference line and stale values. At least 4.5:1 on every surface in both themes. |
+| `text-tertiary` | `#656B78` | `#8E95A1` | Hints, the chart's reference line, stale values and the capsule's gray dot on iOS. At least 4.5:1 on every surface in both themes. |
 | `accent` | `#2E4BFF` | `#6E86FF` | Cobalt: the watched star, selection, the chart line, the swipe action and primary buttons. Never green, red or yellow. At least 4.5:1 on every surface in both themes. |
 | `on-accent` | `#FFFFFF` | `#0B0D11` | Text and icons on the accent: the swipe action's label, button labels. |
 | `up` | `#08703C` | `#3DD68C` | A rise: change text, sparklines. Reserved for performance, and always paired with a sign and an arrow. |
 | `down` | `#C0262D` | `#FF6B6B` | A fall: change text, sparklines. Reserved for performance, and always paired with a sign and an arrow. |
 | `neutral` | `{text-secondary}` | `{text-secondary}` | An unchanged value, 0.00%, shown without an arrow. |
-| `stale` | `{text-tertiary}` | `{text-tertiary}` | Prices and changes that may be out of date, always with a clock glyph. |
+| `stale` | `{text-tertiary}` | `{text-tertiary}` | Prices and changes that may be out of date, always with a clock glyph, and the chart's line and live dot while stale. |
 | `chart-line` | `{accent}` | `{accent}` | The detail chart's line and live dot. |
 | `chart-fill` | `#2E4BFF29` | `#6E86FF3D` | Top stop of the chart's gradient, fading to clear at the base. |
 | `chart-reference` | `{text-tertiary}` | `{text-tertiary}` | The dotted line at the range's start price. |
@@ -84,7 +84,7 @@ Every ratio below is computed with the WCAG 2 formula from the values above. Tex
 
 ## Type
 
-System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scaling apply. Every number uses tabular figures.
+System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scaling apply. Every number uses tabular figures. Android uses the same sizes in sp with Roboto, except `large-title`, which becomes the top app bar's Title Large at 22/28, and `segment`, which follows the native control at 14/20 medium.
 
 | Style | Size / line height | Weight | Use |
 |---|---|---|---|
@@ -129,6 +129,7 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | `radius-tile` | 14px | Stat tiles. |
 | `radius-card` | 16px | Grouped cards: the list card and About. |
 | `radius-preview` | 22px | The long-press preview. |
+| `radius-snackbar` | 4px | Android's status snackbar, Material's extra-small corner. |
 | `radius-capsule` | 999px | The iOS status capsule and pill-shaped buttons. |
 
 ## Shadow
@@ -143,4 +144,4 @@ Content never casts shadows: depth comes from blur in the iOS chrome. Shadows ar
 
 ## Mark
 
-The app icon is a line rising in two strokes, white on `accent`; the [`mark/`](mark/) folder holds the light icon, the dark icon and the glyph alone for the splash screen. Its farthest point sits 304 units from the center of the 1024 canvas, inside Android's adaptive-icon safe circle of about 313.
+The app icon is a line that rises, dips and rises again, white on `accent`; the [`mark/`](mark/) folder holds the light icon, the dark icon and the glyph alone for the splash screen. Its farthest point sits 304 units from the center of the 1024 canvas, inside Android's adaptive-icon safe circle of about 313.

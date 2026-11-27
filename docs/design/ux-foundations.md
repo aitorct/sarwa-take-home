@@ -57,7 +57,7 @@ Rows follow the market-cap order of the list response, and the order holds while
 ### Interactions
 
 - **Tap a row:** the detail screen pushes natively. Press-in prefetches the detail and the 1D history. While offline, the prefetch fails silently.
-- **Swipe toward the trailing edge:** reveals "Watch" or "Unwatch" in the accent, at the row's leading edge. The swipe is capped at the action's width, about 88 points: past it the row resists and can't be pulled further than the action needs. Releasing with the action fully shown toggles the watchlist, with a haptic as the action becomes fully shown and the toggle haptic on release; releasing earlier springs the row back. Vertical scrolling wins over small horizontal movements, so the list never swipes by accident. In right-to-left layouts the swipe runs the other way. On Android, a drag that starts in the system's back-gesture area at the screen edge belongs to the back gesture, so the row ignores it; the card's 16 dp margin keeps most of each row clear of that area.
+- **Swipe toward the trailing edge:** reveals "Watch" or "Unwatch" in the accent, at the row's leading edge. The swipe is capped at the action's width, about 88 points: past it the row resists, moving less than 20 points further. Releasing with the action fully shown toggles the watchlist, with a haptic as the action becomes fully shown and the toggle haptic on release; releasing earlier springs the row back. Vertical scrolling wins over small horizontal movements, so the list never swipes by accident. In right-to-left layouts the swipe runs the other way. On Android, a drag that starts in the system's back-gesture area at the screen edge belongs to the back gesture, so the row ignores it; the card's 16 dp margin keeps most of each row clear of that area.
 - **Long-press:** opens the menu described in [section 5.2](#52-long-press-menu).
 - **Pull to refresh:** refetches the list, and if the stream is down, reconnects at once instead of waiting for the next backoff attempt.
 
@@ -335,7 +335,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Sparkline | The last 24 hours as a smooth 1.6-point line, with the same monotone curve as the chart, in the tone of the day's change, with no fill or axes. It takes a new point at most every few seconds rather than on every tick, so the list stays calm. | About 46 × 24 points. On rows at least 380 points wide, 24 points separate it from the price column, so the price never feels crowded. On narrower rows it moves to 12 points from the price, and the price column takes only the width its prices need, so the sparkline sits against the price and the name gets the freed space; the name keeps at least about 8 characters; below that the sparkline hides, and then the name truncates. | Skia, one small path per visible row |
 | Swipe action | Revealed from the leading edge: the accent fills the whole row out to the card's edge, and the card's corner radius clips it. The icon sits above its label, centered in the revealed area. The swipe is capped at the action's width, about 88 points, with resistance beyond it; the icon pops when the action is fully shown: a star with "Watch", or a slashed star with "Unwatch" and, in the Watchlist, "Remove". Rows are full-bleed inside their card, and separators are inset and move with the row, so no line crosses the action. | The full row height | Gesture Handler and Reanimated |
 | Watched star | A small filled star in the accent after the symbol; absent when the stock isn't watched | 14 points, scaling with the text; not a touch target | `expo-symbols` |
-| Header star | Off: an outline. On: filled in the accent. The shape carries the state, not only the color. Both share the same outer edge, so the star doesn't change size when it fills: SF Symbols' `star` and `star.fill` are drawn to match, and any custom star gives its filled version the same stroke as the outline. | A 44-point or 48 dp target | React Native with `expo-symbols` and Reanimated, hosted through `Stack.Toolbar.View` |
+| Header star | Off: an outline in `text-primary`. On: filled in the accent. The shape carries the state, not only the color. Both share the same outer edge, so the star doesn't change size when it fills: SF Symbols' `star` and `star.fill` are drawn to match, and any custom star gives its filled version the same stroke as the outline. | A 44-point or 48 dp target | React Native with `expo-symbols` and Reanimated, hosted through `Stack.Toolbar.View` |
 | Stat tile | A label above a value, on a grouped-card surface | Two per row, one per row at the largest text sizes | React Native |
 | Range selector | Six text segments, never disabled. iOS: a capsule track with a capsule thumb. Android: Expo UI's single-choice `SegmentedButton` row, whose selected segment shows Compose's checkmark; if six labels and the checkmark don't fit at 360 dp and 200% text, a row of toggle buttons, Material's standard button group. Plan 003's spike settles which, and the Android mockup, which shows a connected group, is updated to match. | Full width | Expo UI in `ui/native`: SwiftUI segmented control; Compose `SegmentedButton` or `ToggleButton` row |
 | Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels set above the high and below the low and kept 16 points inside the edges, live dot. While scrubbing: the line dims after the cursor, a soft fading cursor with a haloed dot, and a time chip centered on it and clamped to the chart's edges. Variants: loading, dimmed, skeleton, inline error while connected (the still skeleton line with a glyph, the message and a bordered Try again), stale, scrubbing. | About 240 points tall, full-bleed. The line and fill reach the screen edge; with a live dot, the line ends at the dot, inset by its radius. | Victory Native and Skia |
@@ -358,6 +358,8 @@ SF Symbols on iOS and Material Symbols on Android, through `expo-symbols`.
 | Offline, can't reach the market | `wifi.slash` | `wifi_off` |
 | Couldn't load a range | `exclamationmark.circle` | `error` |
 | Open, in the Android menu | None | `north_east`, mirrored in right-to-left layouts |
+| Error while connected, route error | `exclamationmark.triangle` | `warning` |
+| Not found | `magnifyingglass` | `search` |
 
 Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
 
@@ -373,7 +375,7 @@ These are directions, not final strings; each feature's catalog holds the final 
 | List caption | "Simulated market · 24-hour change", above both lists |
 | Detail footnote | "Simulated market data · Prices in USD" |
 | Empty Watchlist | "Nothing on your Watchlist yet" / "Swipe a stock, or open it and tap the star, to add it here." / "Browse Stocks"; in Spanish "Aún no hay nada en Favoritos" / "Desliza una acción, o ábrela y toca la estrella, para añadirla aquí." / "Explorar acciones" |
-| Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist; in Spanish "Añadir" / "Quitar", up to two lines within the 88-point action |
+| Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist; in Spanish "Añadir" / "Quitar", up to two lines within the 88-point action. Spanish keeps the verbs of its menu items, "Añadir a Favoritos" and "Quitar de Favoritos", and the slashed star shows that "Quitar" removes a favorite, not the stock. |
 | Chart labels | "H $188.02" / "L $184.90"; in Spanish "Máx. 188,02 US$" / "Mín. 184,90 US$", kept 16 points inside the chart's edges |
 | Capsule | "Connecting…" / "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh"; in Spanish "Conectando…", "Reconectando…" and "En vivo", which reads naturally in every region |
 | Announcements | "You're offline. Prices may be out of date." / "Can't reach the market. Prices may be out of date." / "Prices are live again" |
@@ -383,7 +385,7 @@ These are directions, not final strings; each feature's catalog holds the final 
 | Empty market | "No stocks to show" / "Pull down to check again." |
 | Range error | "Couldn't load this period" / "Try again". Every retry uses "Try again", and "Reintentar" in Spanish. |
 | Not found | "This stock isn't available" / "The link may be wrong or out of date." / "Go to Stocks"; in Spanish the button is "Ir a Acciones" |
-| Route error | "Something went wrong on this screen" / "Try again" |
+| Route error | "Something went wrong on this screen" / "The rest of the app keeps working." / "Try again" |
 
 All of them are short, so they leave room for Spanish, which often runs longer. The capsule and the row's change are the first to check in Spanish.
 

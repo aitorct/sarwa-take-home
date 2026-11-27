@@ -16,7 +16,7 @@ A mini trading app for iOS and Android, built from a take-home brief: a live sto
 When sources disagree, the higher one wins:
 
 1. The brief.
-2. Accepted plans and decision records.
+2. Accepted plans, the design spec in `docs/design/` they produce, and decision records. Where [`docs/design/README.md`](docs/design/README.md) lists a point on which an older record differs, the spec wins until that record is updated or replaced.
 3. This file and the rules in `.claude/rules/`.
 4. Third-party skills.
 
@@ -92,7 +92,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
   - up, down and text colors meet WCAG AA contrast in both themes;
   - touch targets are at least 44 points on iOS and 48 dp on Android;
   - ticking prices are not live regions, so screen readers read the price on focus.
-- **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product).
+- **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product). The values come from [`docs/design/tokens.md`](docs/design/tokens.md) and [`docs/design/motion.md`](docs/design/motion.md), whose reduced-motion and haptics rules apply app-wide.
 - **Dependencies:** a new library solves a generic problem, is a stable release, is maintained, and supports the New Architecture and React Compiler. Custom code covers only what's specific to this app.
 - **Writing:** US English everywhere except quoted sources, such as the brief. Commits follow Conventional Commits, for example `feat(markets): add the swipe to watch`.
 

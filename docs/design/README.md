@@ -15,7 +15,7 @@ The design spec for Markets: what each screen shows and how it behaves, how it m
 |---|---|
 | [`ux-foundations.md`](ux-foundations.md) | Every screen and flow: the question it answers, prominence, states, interactions, accessibility, text robustness and acceptance criteria; then the components, icons and copy |
 | [`motion.md`](motion.md) | Motion and haptics: tokens per platform, the feedback map, every moment with its fallback and acceptance criteria, reduced motion, and the checklist for tuning on device |
-| [`tokens.md`](tokens.md) | Color, type, spacing, radius and shadow tokens with contrast ratios, generated from the design system's `tokens.json` |
+| [`tokens.md`](tokens.md) | Color, type, spacing, radius and shadow tokens with contrast ratios, generated from [`tokens.json`](tokens.json), which is exported from the design system and is the machine-readable source for plan 003's themes |
 | [`exports/`](exports/) | PNGs of the mockups, every design system card in light and dark, and the brand pages |
 | [`mark/`](mark/) | The app mark as SVG: the icon in light and dark, and the glyph for the splash screen |
 
@@ -80,6 +80,8 @@ The four mockups show the screens' structure on each platform. The states, the l
 
 Plan 002's [hand-offs](../../plans/002-design-spec.md#hand-offs-to-later-plans) list what each later plan takes from this spec, including the checks for plan 003's spike.
 
+Plan 000 is accepted too, and plan 002's Decisions 2, 9, 10 and 11 say which of its points the spec replaces: the connection banner, the row tint, the row star, the tab's name and the change pill.
+
 Some decision records were written before this spec. Accepted records aren't rewritten: the plan that validates a record adds its result, and a changed decision gets a new record. Until then, the spec takes precedence on these points:
 
 | Record | What it says | What the spec decided |
@@ -88,5 +90,5 @@ Some decision records were written before this spec. Accepted records aren't rew
 | [0002 Live data](../decisions/0002-live-data.md) | Describes a "Reconnecting…" and "Offline" banner fed by the connection status | One status capsule above the tab bar (Decision 2), with the states in [`ux-foundations.md`, section 5.3](ux-foundations.md#53-connection-and-stale-prices) |
 | [0004 Charts](../decisions/0004-charts.md) | Victory Native morphs between ranges, with a custom element on its points if a check fails | The range morph uses that fallback from the start, a small hook on Victory's points, because Victory's `animate` prop can't morph as specified ([`motion.md`, section 4.4](motion.md#44-range-switch-and-morph)) |
 | [0005 Styling](../decisions/0005-styling.md) | Tone variants for the change pill and the price tint, and Reanimated helpers that animate colors for the tint | The change is colored text and rows have no tint, so the tone variants serve the change text, and the color-animation helpers aren't needed |
-| [0006 Localization](../decisions/0006-localization.md) | FormatJS's `PluralRules` polyfill loads with its built-in detection, only where Hermes lacks support | Number formatting uses FormatJS's `NumberFormat` polyfill on both platforms, because Hermes on iOS has no `formatToParts`, compact notation or sign display; plan 003's spike adds the result to the record |
+| [0006 Localization](../decisions/0006-localization.md) | FormatJS's `PluralRules` polyfill loads with its built-in detection, only where Hermes lacks support | Number formatting uses FormatJS's `NumberFormat` polyfill on both platforms, because Hermes on iOS has no `formatToParts`, compact notation or sign display; plan 003 adds a new record for it, linked from this one |
 | [0008 Testing](../decisions/0008-testing.md) | Expo SDK 58 bundles jest-expo 58.0.15 | SDK 58.1.0 bundles jest-expo ~58.0.16; plan 003 confirms the version it installs |

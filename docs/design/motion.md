@@ -40,9 +40,11 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 
 ### Curves
 
+Curves use Reanimated's `Easing` functions, passed to `withTiming` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/animations/withTiming/)).
+
 | Token | iOS | Android | Use |
 |---|---|---|---|
-| `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering; small swaps at `duration.fast` |
+| `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering and leaving; small swaps at `duration.fast` |
 | `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
 | `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, the capsule's opacity as it leaves, reduced-motion cross-fades. Opacity has no mass, and a linear fade reads as an even dissolve. |
 | `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The connecting and reconnecting dot's pulse |
@@ -55,7 +57,7 @@ No token uses an ease-in curve, because it delays the moment the user is watchin
 | Token | iOS | Android | Use |
 |---|---|---|---|
 | `spring.pop` | `{ duration: 350, dampingRatio: 0.55 }` | `{ stiffness: 1400, damping: 45, mass: 1 }`, a damping ratio of about 0.6 | The stars' scale, with a small overshoot |
-| `spring.settle` | `{ duration: 300, dampingRatio: 1 }` | `{ stiffness: 1400, damping: 67, mass: 1 }`, Material's fast spatial spring | Unstarring; a cancelled press returning to 1 |
+| `spring.settle` | `{ duration: 300, dampingRatio: 1 }` | `{ stiffness: 1400, damping: 67, mass: 1 }`, Material's fast spatial spring | Unstarring; a canceled press returning to 1 |
 | `spring.swipeReturn` | `{ duration: 300, dampingRatio: 1, overshootClamping: true }` | `{ stiffness: 1400, damping: 67, mass: 1, overshootClamping: true }` | A swiped row returning home, which never passes its resting position |
 | `spring.digit` | `{ duration: 250, dampingRatio: 1, overshootClamping: true }` | `{ stiffness: 1400, damping: 75, mass: 1, overshootClamping: true }` | Rolling digits, and the slots shifting when the digit count changes, which never overshoot |
 | `spring.capsule` | `{ duration: 400, dampingRatio: 0.85 }` | `{ stiffness: 700, damping: 48, mass: 1 }`, Material's default spatial spring | The capsule entering |
@@ -91,7 +93,7 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
 
 ## 4. Moments
 
-Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-motion fallback and acceptance criteria.
+Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-motion fallback and acceptance criteria. The optional moment in 4.11 gets its seven points only if it's built.
 
 ### 4.1 Price updates in a row
 
@@ -139,7 +141,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** the user taps the detail header's star, picks the long-press menu action, or swipes a row toward the trailing edge past the threshold.
 2. **Purpose:** confirms the stock was added or removed, at the place the user acted.
 3. **Motion:**
-   - **Header star:** on press-in it scales to 0.9 over `duration.press`, and a cancelled press returns to 1 with `spring.settle`. When the toggle commits to watched, the filled glyph starts at scale 0.7 and springs to 1 with `spring.pop`, peaking at about 1.04 on iOS and 1.03 on Android. Its opacity goes from 0 to 1 over `duration.fast` with `easing.out`, because an opacity on an underdamped spring would overshoot and be clipped. The outline fades out over `duration.fast`. Removing is quieter but still visible: the filled glyph shrinks to 0.6 and fades out over `duration.fast` with `easing.out`, while the outline settles in from 0.85 with `spring.settle`, with no overshoot.
+   - **Header star:** on press-in it scales to 0.9 over `duration.press`, and a canceled press returns to 1 with `spring.settle`. When the toggle commits to watched, the filled glyph starts at scale 0.7 and springs to 1 with `spring.pop`, peaking at about 1.04 on iOS and 1.03 on Android. Its opacity goes from 0 to 1 over `duration.fast` with `easing.out`, because an opacity on an underdamped spring would overshoot and be clipped. The outline fades out over `duration.fast`. Removing is quieter but still visible: the filled glyph shrinks to 0.6 and fades out over `duration.fast` with `easing.out`, while the outline settles in from 0.85 with `spring.settle`, with no overshoot.
    - **Row swipe:** once the swipe activates, the row follows the finger 1:1 from that point, so it doesn't jump by the activation distance: its offset is the finger's travel minus about 12 points, and never below 0. It reveals the accent action from the leading edge until the action is fully shown at its width, about 88 points. That width is the threshold, and the swipe is capped there: for a finger d points past it, the row moves 20 × (1 − e^(−d/80)) points further. That starts at a quarter of the finger's travel and approaches 20 points without reaching them, so the row slows down instead of stopping dead, and it never travels further than the action needs.
    - **Arming:** the swipe arms when the row reaches 88 points and disarms only below 80, so a finger trembling at the threshold doesn't flicker. Arming scales the action's star to 1.15 with `spring.pop` to show the release will commit; disarming returns it to 1. Releasing while armed commits.
    - **Release in Stocks:** the row springs home with `spring.swipeReturn`, whichever side of the threshold it was on. It takes the release velocity only when the finger is moving toward home, since velocity away from home would carry it past the limit. It never passes its resting position, and the action only ever spans the revealed width from the leading edge, so no accent shows on the trailing side.
@@ -197,7 +199,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Data after the dim:** the line morphs and returns to full opacity over the same `duration.morph`, as one movement.
    - **The header:** as the line dims, the context label switches to the new period and the change to "—", cross-fading over `duration.fast`. The change itself doesn't dim. When the data arrives, the change cross-fades to its value over `duration.fast` as the morph starts.
    - **Waiting for the connection:** the dimmed line cross-fades to the chart's skeleton over `duration.standard` with `easing.fade`, so no other range's line stands in for this one. Once the connection is back, the range fades in on its own, the same way.
-   - **An error while connected:** the line stays dimmed and the chart shows its message with Try again.
+   - **An error while connected:** the dimmed line cross-fades to the still skeleton line over `duration.standard` with `easing.fade`, and the chart shows its glyph, its message and a bordered Try again.
    - **Scrubbing** is disabled while the line is dimmed.
 5. **Haptic:** none.
 6. **Reduced motion:** the dim stays, because it's an opacity change, and the return to full opacity is a cross-fade with `easing.fade`.
@@ -214,7 +216,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
    - **Exit:** on lift or cancel, the cursor fades out over `duration.fast`, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
 4. **Choreography:**
-   - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan is left exclusive with it. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)), and Victory Native still builds its pan with `Gesture.Pan()`. Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis, and 43.1.0 is current.
+   - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan is left exclusive with it. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)), and Victory Native still builds its pan with `Gesture.Pan()`. Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis ([43.1.0 source](https://unpkg.com/victory-native@43.1.0/src/cartesian/utils/applyChartPressPanConfig.ts)), and 43.1.0 is the current release ([npm](https://registry.npmjs.org/victory-native/latest)).
    - **The header** jumps to the scrubbed point's price and change, with no roll, and the context label shows the point's time. The label on the chart shows only the time.
    - **Header updates:** when a range's data arrives, the JavaScript thread prepares each point's formatted price, change, percent, tone and time label with big.js and the formatter, as arrays indexed like the chart's points, as the [numbers record](../decisions/0007-numbers.md) requires. During a scrub the UI thread only picks the matched index, and the header re-renders at most once per change of the matched point, never once per frame.
    - **Live ticks** during a scrub update the store, not the header.
@@ -291,9 +293,13 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ### 4.10 Long-press
 
-- **iOS:** the system context menu provides the motion and the haptic. The compact preview's price updates in place, as in 4.1, and its 1D chart is static.
-- **Android:** `menuOpen` fires when the menu opens, with the native ripple.
-- **Reduced motion:** the system handles it on both platforms.
+1. **Trigger:** a long-press on a row.
+2. **Purpose:** offers the row's actions, and on iOS a preview of the stock, without leaving the list.
+3. **Motion:** the system's own. On iOS the context menu lifts the preview; on Android the dropdown opens with the native ripple.
+4. **Choreography:** the compact preview's price updates in place, as in 4.1, and its 1D chart is static.
+5. **Haptic:** none from the app on iOS, where the system context menu plays its own; `menuOpen` on Android when the menu opens.
+6. **Reduced motion:** the system handles it on both platforms.
+7. **Acceptance criterion:** each menu opening on Android fires one `menuOpen`, and iOS plays only the system's feedback.
 
 ### 4.11 Optional: Watchlist rows animating in and out
 
@@ -308,13 +314,13 @@ A nice-to-have from [plan 000, section 12.3](../../plans/000-approach.md#123-nic
   - `useMotionPreference()` in `ui/motion` takes its first value from Reanimated's synchronous `useReducedMotion()`, which only reports the setting at launch ([docs](https://docs.swmansion.com/react-native-reanimated/docs/device/useReducedMotion/)).
   - It stays current through `AccessibilityInfo.addEventListener('reduceMotionChanged')`, and mirrors the value into a shared value so worklets can read it.
   - Every token helper passes `reduceMotion` explicitly: `ReduceMotion.Never` for the fallback fades, and the fallback configuration otherwise. That includes `withDelay`, `withRepeat`, `withSequence`, layout transitions through `.reduceMotion()`, and the chart's timing configuration. Nothing relies on the default `ReduceMotion.System`, which jumps straight to the end value and skips steps inside `withSequence` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/)).
-  - The app-wide `ReducedMotionConfig` isn't used.
+  - The app-wide `ReducedMotionConfig` isn't used ([docs](https://docs.swmansion.com/react-native-reanimated/docs/device/ReducedMotionConfig/)).
 - **Fallbacks:** listed in point 6 of each moment. Native controls and screen transitions follow the system on their own.
 - **Haptics under reduced motion:** unchanged. Reduce Motion is about visual motion, and each platform has its own switch for haptics.
 - **Haptics switched off:**
   - iOS plays feedback only while the system Haptics setting is on, and Apple advises letting the system decide rather than checking the setting ([HIG: Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
   - Android's `performHapticFeedback` respects the touch feedback setting on Android 13 and later; section 3 covers Android 12 and earlier.
-  - The app has no setting of its own, because the system switches already make haptics optional. An in-app switch would gate the feedback map itself, because on Android `Settings.enableHaptics` gates only Pulsar's own engine, not the system presets.
+  - The app has no setting of its own, because the system switches already make haptics optional. An in-app switch would gate the feedback map itself, because on Android `Settings.enableHaptics` gates only Pulsar's own engine, not the system presets ([source](https://unpkg.com/react-native-pulsar@1.7.0/src/Settings.ts)).
 
 ## 6. Tuned by feel on a physical device
 

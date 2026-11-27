@@ -47,6 +47,8 @@ The three subagents drafted the foundations in sequence, each building on the pr
 - **Together with the stale marks** on every price, it says that all of the app's data is stale.
 - **Nothing moves when it appears:** rows and headers stay in place, and the list's bottom padding grows so every row stays reachable.
 
+This replaces the connection banner in plan 000, sections 1.1, 4.1, 5.2, 7.5, 8 (the fourth journey) and 12.1.
+
 **Considered:**
 
 - **A strip at the top of the app,** between the status bar and the navigation bar. It shifts the whole app, native headers included, each time it appears, and it needs custom layout around the native navigators.
@@ -80,7 +82,7 @@ Six segments is one more than Apple's guidance of about five and Material's two 
 
 **Decision:** the row leaves at once, with the toggle haptic, as [plan 000, section 1.1](000-approach.md#11-the-product) describes.
 
-- Starring it again is one tap away, in Markets or on the detail screen.
+- Watching it again is one swipe away in Stocks, or one tap on the detail screen.
 - **Considered:** an "Undo" message in the capsule after removal. Set aside to keep the capsule dedicated to the connection.
 
 ### 6. Seven artboards
@@ -115,11 +117,12 @@ A component board covers:
 
 **Decision:** on Android, the feedback map uses only Pulsar's `Presets.System.Android.*` presets.
 
-- Those presets call `performHapticFeedback`, which respects the user's touch feedback setting.
-- Pulsar's cross-platform presets play Pulsar's own vibration pattern on Android.
+- Those presets call `performHapticFeedback`, Android's recommended way to play feedback. On Android 13 and later it respects the touch feedback setting. On older versions, and below Android 14 for the toggles and `segmentTick`, Pulsar plays its fallback pattern, as `motion.md` section 3 describes; plan 003 settles that case, as the hand-offs list.
 - iOS uses the system presets backed by UIKit's feedback generators.
 
-This was found by the motion designer.
+**Considered:** Pulsar's cross-platform presets, which play Pulsar's own vibration pattern on Android in every case rather than the system's feedback.
+
+This was found by the motion designer and refined by the staff engineer.
 
 ### 9. Rows update in place, with no tint
 
@@ -144,6 +147,21 @@ Aitor raised the noise of the flashing rows and chose to remove the tint rather 
 **Considered:** a star button on every row, as plan 000 planned. Set aside because it puts a control on every row for something people do occasionally.
 
 Aitor proposed the swipe while choosing the visual direction. The product manager found that the change had never been recorded, and that the store was scheduled after the plans that need it.
+
+### 11. The app is Markets, its first tab is Stocks, and the change is colored text
+
+**Decision:** the app is named Markets in every language. Its first tab is Stocks, "Acciones" in Spanish, and the Watchlist tab is "Favoritos" in Spanish, because "Lista de seguimiento" doesn't fit a tab label. In each row, the 24-hour change sits under the price as colored text, with its sign and arrow, rather than in a pill.
+
+- **Why:** "Stocks" matches the brief and the list's content exactly, and leaves the app's own name free. The colored text comes with the rich-rows layout chosen in the layout round, which pairs the price and its change in one column next to the sparkline.
+- **What it replaces in plan 000:** the "Markets" tab in section 1.1 and in section 8's first journey, and the change pill in sections 1.1 and 4.1.
+
+**Considered:**
+
+- **Assets** for the first tab. It matches the asset-based API, but in finance apps it often reads as holdings.
+- **Explore,** which is neutral and ready for other asset classes, but says less about what's inside.
+- **A change pill,** as in the grouped-rows layout, set aside with that layout.
+
+Aitor named the app Markets, and chose Stocks, the agent's recommendation, for the first tab.
 
 ## Design
 
@@ -225,11 +243,11 @@ Aitor proposed the swipe while choosing the visual direction. The product manage
 - **Rows:** each row is one element, and watching is a custom action on it, so the swipe is never the only way.
 - **Chart:** an adjustable element with about 12 steps, each updating the header as a scrub would.
 - **Range segments:** read as full words, such as "1 week".
-- **Live updates:** ticks are never announced. The capsule announces only going offline and recovering.
+- **Live updates:** ticks are never announced. The capsule announces going offline or losing the market, and recovering.
 
 **Text robustness:**
 
-- **Largest text sizes:** the row keeps its single-line layout and grows taller. The price never truncates: the name gives way first, then the sparkline hides.
+- **Largest text sizes:** the row keeps its single-line layout and grows taller. The price never truncates: the name truncates to about 8 characters, then the sparkline hides, then the name truncates further.
 - **Spanish:** stat tile labels sit above their values, and price columns are sized from each locale's formatted values. One short Spanish term, "Favoritos", is used in the tab, the menu and the empty state.
 
 ### Platform chrome
@@ -267,7 +285,7 @@ Aitor proposed the swipe while choosing the visual direction. The product manage
 | Plan | Item |
 |---|---|
 | 003 spike | The status capsule floats above the native tab bar on every screen, including detail, with the list's bottom padding growing to match; on iOS, `GlassView` enters and leaves cleanly next to the system tab bar |
-| 003 spike | `Stack.Toolbar.View` runs the star's animation, keeps the glass background and a 44 pt target |
+| 003 spike | `Stack.Toolbar.View` runs the star's animation, keeps the glass background and a 44 pt or 48 dp target |
 | 003 spike | Expo UI on Android: `SegmentedButton` with its checkmark at 360 dp and 200% text, or a row of `ToggleButton`s; the Android mockup follows the result |
 | 003 spike | Legend List's pull to refresh under the iOS large title |
 | 003 spike | The iOS tab bar as the system lays it out for two tabs, with a screenshot against the mockup |
@@ -276,15 +294,16 @@ Aitor proposed the swipe while choosing the visual direction. The product manage
 | 003 spike | One recycled row: tap, swipe, long-press and vertical scroll each work, none triggers another, and recycling resets the swipe offset with `useRecyclingEffect` |
 | 003 spike | Fast scrolling on an Android release build with live prices and one Skia sparkline canvas per row across the full Stocks list. This replaces the lists record's check with live price tints, and the result is added to records 0001 and 0004. |
 | 003 spike | `expo-symbols` on Android: filled glyphs from the `_Filled` Material Symbols font, no blank first frame on a recycled row, and glyph size at 200% font scale. If a check fails, an Android icon wrapper in `ui` draws the font itself with `allowFontScaling={false}`. |
-| 003 | Number formatting on Hermes through FormatJS's `@formatjs/intl-numberformat` polyfill (`formatToParts`, compact notation, signs) on both platforms, checked on device in en-US and es-ES; the result is added to the localization record |
+| 003 | Number formatting on Hermes through FormatJS's `@formatjs/intl-numberformat` polyfill (`formatToParts`, compact notation, signs) on both platforms, checked on device in en-US and es-ES. A new record for number formatting, linked from record 0006, records the choice and the spike's result. |
 | 003 | Pulsar below Android 14: map the toggles and the range switch to presets with no version limit, or accept and record the fallback, including Android 12 and earlier with touch feedback off; preload every preset at startup by its native name |
-| 003 | `jest-expo` is ~58.0.16 for SDK 58.1.0, while the testing record names 58.0.15 |
+| 003 | `jest-expo` is ~58.0.16 for SDK 58.1.0 ([bundled modules](https://unpkg.com/expo@58.1.0/bundledNativeModules.json)), while the testing record names 58.0.15 |
 | 004 | `GET /assets` carries each asset's sector, 24-hour reference and a downsampled 1D series taken from the same seeded series as the 1D history, as decimal strings at the asset's precision with a start time and a fixed step, about 48 to 96 points, so a row, the long-press preview and the detail header's first frame render from the list alone. The 24-hour high and low come from the series the 1D history samples, and the 1D history includes both extreme points. |
 | 004 | Development-only failure switches, off by default, as environment flags; an optional control route exists only in development, listens only on the development host and stays out of `contracts`. They make `GET /assets`, `GET /assets/:id` or one range of `GET /assets/:id/history` answer with a 5xx, or delay a single endpoint, so Argent flows reach the connected-error and slow-load states. |
 | 004, 005 | The 24-hour reference, high, low and volume keep moving forward, so they reach the app with the quotes or with periodic snapshots. This was found by the product manager. |
 | 004, 005 | The server sends a heartbeat at least every second on every connection, including one with no subscriptions. The client counts any message as alive and sets the dead-connection timeout from the same numbers, so a quiet, healthy connection never shows "Reconnecting…". |
-| 005 | Problem states come from the stream, and the network status only picks the wording: "You're offline" or "Can't reach the market". `expo-network`'s `isConnected`, through `addNetworkStateListener`, picks "You're offline"; NetInfo is set aside because it probes a Google endpoint by default. The plan checks that airplane mode on the Android emulator cuts the route to the host. |
-| 005, 006 | The capsule's state machine and its inputs live in `core`: the `MarketStream` status, notices that features post, such as a failed refresh, and a full-screen flag that features set. The root layout renders it from `ui`, and lists read its height from `core`. |
+| 005 | Problem states come from the stream, and the network status only picks the wording: "You're offline" or "Can't reach the market". `expo-network`'s `isConnected`, through `addNetworkStateListener`, picks "You're offline"; NetInfo is set aside because it probes a Google endpoint by default ([source](https://unpkg.com/@react-native-community/netinfo@12.0.1/src/internal/defaultConfiguration.ts)). The plan checks that airplane mode on the Android emulator cuts the route to the host. |
+| 005, 006 | The capsule's state machine and its inputs live in `core`: the `MarketStream` status, notices that features post, such as a failed refresh, and a full-screen flag that features set. The root layout renders it from `ui`, and lists read its height from `core`. Its strings and announcements live in a shared `common` namespace next to the features' namespaces, because the capsule renders from `ui`. |
+| 005 | Update `.claude/rules/realtime.md`: rows don't animate on ticks, the tick direction drives the detail header's roll, `QuoteStore` keeps a bounded, sampled sparkline tail, and the capsule's state machine lives in `core` |
 | 005 | Returning from the background: the snapshot updates prices without a roll, and the open chart and sparklines refetch |
 | 005, 006 | A sparkline's last point is always the current price. It adds a point at most every few seconds, a row that comes back on screen draws the missed time as one segment to the current price, pull to refresh replaces the series, and a list refetch never replaces a newer streamed price. `QuoteStore` keeps a bounded, sampled tail of points for each subscribed asset, with a test for the cap, and sparklines and the 1D chart draw the fetched series plus that tail. |
 | 006 | The watchlist store, saved to MMKV and ordered by when each stock was starred, with the row swipe and the watched star, exported from `features/watchlist`, as Decision 10 explains; the long-press menu's watchlist item; the Android menu anchored to the measured row |
@@ -362,7 +381,7 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
 
 - **Four artboards instead of seven, and no separate component board.** By the time the mockups started, the design system's component cards already showed the context menu, the long-press menu, scrubbing, the empty Watchlist and every state, in both themes and in Spanish. The artboards show what the cards can't: whole screens, with the native chrome, hierarchy and spacing on each platform. They are Stocks and Stock detail, on iOS in light and on Android in dark. The plan's Goal, Deliverables, task 5 and its mockup acceptance criterion describe the original seven; this Outcome replaces them.
 - **The visual direction took three rounds.** Three palettes, then variations of the chosen one, then four layouts. The result is a cool, restrained look with one cobalt accent and the system numerals, with rich rows that carry a 1D sparkline, and a chart-first detail screen. The brand book explains each choice in a short "How it was chosen" section, and a longer write-up with image strips was left out of the repository.
-- **Names:** the app is Markets in every language, and its first tab is Stocks.
+- **Names:** the app is Markets in every language, and its first tab is Stocks, as Decision 11 records.
 - **Starring:** rows show the watched state and carry no star button. Watching from a list is a swipe toward the trailing edge, capped at the action's width, plus the long-press menu, as Decision 10 records. The watchlist store, the swipe and the watched star move into plan 006, and the header star into 007.
 - **Rows update in place with no tint,** as Decision 9 records.
 - **Connection:** the status capsule floats above the tab bar with no buttons, as Decision 2 describes.
@@ -370,7 +389,7 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
   - The capsule never uses red or green.
   - "Connecting…" covers the first launch, and "Can't reach the market" shows after about 10 seconds.
 - **The detail screen leads with its chart,** edge to edge, with the high and low labeled at their points, stat tiles, and About in a card. The line and fill reach the screen's edge.
-- **Decisions updated for later plans:** Decision 3 now names the star from `features/watchlist` and a vector drawable for its Android fallback. Decision 4 now names Expo UI's `SegmentedButton` or a row of toggle buttons on Android, because Expo UI in SDK 58 has no connected button group; the Android mockup follows plan 003's spike. Decisions 5 and 6 describe this plan's first scope, which the points above update.
+- **Decisions updated for later plans:** Decision 2 now names the banner it replaces in plan 000. Decision 3 now names the star from `features/watchlist` and a vector drawable for its Android fallback. Decision 4 now names Expo UI's `SegmentedButton` or a row of toggle buttons on Android, because Expo UI in SDK 58 has no connected button group; the Android mockup follows plan 003's spike. Decision 8 now says when Android's haptics respect the touch feedback setting. Decision 11 records the names and the change shown as colored text. Decisions 5 and 6 describe this plan's first scope, which the points above update.
 - **Motion:**
   - skeletons fade into content linearly, with an opaque skeleton over content that never fades itself;
   - the swipe arms with hysteresis, resists toward its limit and returns without overshoot;
@@ -394,7 +413,7 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
 | Spanish | The row, the stat tiles, the capsule and the empty states have Spanish variants on their cards, with prices and percentages in full |
 | Motion demos | Checked in headless Chrome on real time: the skeleton is at 50% at 100 ms; the morph reaches 10%, 50% and 90% at 30, 70 and 186 ms; the swipe ignores a finger held at its threshold and never reaches 20 points past it |
 | Visual check | Every design system and mockup change was rendered locally in light and dark, and at narrow widths, before publishing |
-| Reviews | The product designer, motion designer, product manager and staff engineer each reviewed the spec; every finding was fixed or answered, as the AI notes below describe |
+| Reviews | The product designer, motion designer, product manager and staff engineer each reviewed the spec, and the `code-reviewer` subagent reviewed the branch; every finding was fixed or answered, as the AI notes below describe |
 | Facts | The staff engineer checked versions, APIs and presets against npm, official docs and package source; what couldn't be verified became plan 003 spike checks |
 | Self-contained | `docs/design/` holds the specs and 32 PNG exports, and every link in its README resolves |
 
@@ -403,11 +422,11 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
 - **Agents and tools:**
   - **Drafting:** the `product-manager`, `product-designer` and `motion-designer` subagents drafted the UX foundations and the motion spec in sequence, run one at a time at Aitor's request. The product designer then proposed the visual directions.
   - **Building:** the agent built the Design System and Design artifacts, checked every change locally in headless Chrome, and drove Chrome over its DevTools protocol to check the motion demos on real time.
-  - **Review:** the four subagents reviewed the finished spec one at a time, at Aitor's request. The agent brought each review's findings to Aitor with a recommendation before fixing anything.
+  - **Review:** the four subagents reviewed the finished spec one at a time, at Aitor's request. The agent brought each review's findings to Aitor with a recommendation before fixing anything. The `code-reviewer` subagent then reviewed the branch before the pull request.
 - **Working pattern:** Aitor reviewed the design system card by card from screenshots, across dozens of rounds of refinement, and approved each deliverable before the next began.
 - **Decisions Aitor challenged, and where each landed:**
   - **Connection status:**
-    - The product designer proposed a capsule above the tab bar. Aitor asked how glass would look over a transparent tab bar, and set aside a status row inside the list, because the outage concerns the whole app. A strip at the top of the app was chosen next.
+    - The product designer proposed a capsule above the tab bar. Aitor asked how glass would look over a transparent tab bar, and set aside a status row inside the list, because the outage concerns the whole app. Aitor then chose a strip at the top of the app, the agent's recommendation.
     - The agent's draft of the plan recorded Aitor's question as a rejection of the capsule. At plan review, Aitor corrected it, preferred the capsule, and asked how it would look on Android, which led to the snackbar.
     - Aitor ruled that no connection state has a button, because the app reconnects on its own. Later Aitor decided that content which can't load while offline shows skeletons rather than a message.
   - **The header star:** the agent offered a native header button without animation, or a custom star in the content. Aitor asked whether the native item itself could animate, which led to `Stack.Toolbar.View` hosting the animated star.
@@ -447,6 +466,9 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
   - **Staff engineer's review:**
     - It verified versions, APIs and presets, and found five things the spec had wrong or that couldn't be built as written: number formatting on iOS, Victory's morph, the Android selector, haptics on Android 12 and earlier, and the gesture wiring.
     - Aitor approved every fix with the agent's two recommendations: a header render per matched point, and leaving the Android selector to the spike.
+  - **Code reviewer's review of the branch:**
+    - It found Decision 8 out of date after the staff engineer's fixes, the two specs disagreeing on a range that fails while connected, and points where the spec replaced plan 000 without saying so.
+    - Aitor accepted every finding with the agent's five recommendations: Decision 11 for the names, the design spec in `CLAUDE.md`'s order of authority, a number-formatting record written in plan 003, the realtime rule updated in plan 005, and "Añadir" and "Quitar" kept in Spanish, because they match the Spanish menu items.
 - **AI mistakes caught:**
   - **The directions page:** the agent's first comparison had no visual previews, and the first previews failed because the component bundle wasn't published. Aitor caught both.
   - **"Bolder":** the agent read Aitor's request for a bolder direction as heavier type. Aitor clarified that it meant more personality.
