@@ -102,7 +102,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** keeps the list current while staying calm, with about one tick per second per stock.
 3. **Motion:** none. The price and the change update in place, in the same frame. Tabular figures keep the digits from shifting.
 4. **Choreography:**
-   - **The sparkline** takes a new point at most every few seconds, without animation, and its last point is always the current price. After a return from the background it refetches and cross-fades, as the chart does in 4.4.
+   - **The sparkline** takes a new point at most every few seconds, without animation, and its last point is always the current price. After more than 5 minutes away, it refetches and cross-fades, as the chart does in 4.4.
    - **Stale:** the price and change switch to the tertiary tone with a clock glyph.
 5. **Haptic:** none.
 6. **Reduced motion:** the same, since nothing moves.

@@ -71,7 +71,7 @@ How to reach every server-dependent state in [`ux-foundations.md`](../../docs/de
 | The stream fails but the list loads | `FAIL=stream` |
 | Reconnecting | Stop the server, or set `stall: true` at runtime |
 | Can't reach the market | The server stopped, or stalled, for 10 seconds or more |
-| You're offline | Airplane mode on the Android emulator, reaching the server on `10.0.2.2` or the Mac's network address, not on `localhost` through `adb reverse`, which airplane mode doesn't cut; iOS needs a phone |
+| You're offline | Airplane mode on the Android emulator, reaching the server on `10.0.2.2` or the Mac's network address, not on `localhost` through `adb reverse`, which airplane mode doesn't cut. The app uses `10.0.2.2` on the emulator unless the development client reports the Mac's network address or `EXPO_PUBLIC_API_URL` names another host. iOS needs a phone |
 | Back to live | Restart the server, or reset `stall` |
 | A drop that recovers within 3 seconds | `pnpm market disconnect` |
 | Detail opened from a row, with its skeletons held | `DELAY=detail:5000,history:1D:5000` |

@@ -52,7 +52,7 @@ Rows follow the market-cap order of the list response, and the order holds while
 | Empty response | "No stocks to show", with "Pull down to check again." | Pull to refresh |
 | Reconnecting, or the stream down since launch | Rows with their last prices, the capsule, and every price marked stale | Star, and open details from the cache |
 | Offline or server unreachable | The same, with the capsule saying which | The same |
-| Back online | "Live" for a moment, then the stale marks clear and prices catch up | Do everything |
+| Back online | "Live" for a moment; the stale marks clear as it shows, and prices catch up | Do everything |
 
 ### Interactions
 
@@ -282,12 +282,14 @@ The status capsule is rendered once at app level and floats above the tab bar on
 
 | Status | Shown when | The capsule shows |
 |---|---|---|
-| Connecting | The first launch, after 3 seconds without a snapshot | "Connecting…" with a pulsing gray dot |
+| Connecting | At launch, when the stream hasn't connected within 3 seconds | "Connecting…" with a pulsing gray dot |
 | Reconnecting | The stream has been down or silent for 3 seconds after being live | "Reconnecting…" with a pulsing gray dot |
 | Offline | The stream is down past the grace period, and the device reports no network | "You're offline" with a Wi-Fi-slash glyph |
-| Can't reach the market | The stream has been down for about 10 seconds, and the device has a network | "Can't reach the market" with the same glyph |
-| Back to live | The first snapshot after a problem was shown | "Live" with a solid accent dot, the same as the chart's live dot, for a moment; then the capsule leaves |
+| Can't reach the market | The stream has been down for about 10 seconds while the device has a network | "Can't reach the market" with the same glyph |
+| Back to live | The stream connects again after the capsule showed a problem | "Live" with a solid accent dot, the same as the chart's live dot, for a moment; then the capsule leaves |
 | Refresh failed | A pull to refresh failed while data stays on screen | "Couldn't refresh" with a static gray dot, for a few seconds |
+
+The stream counts as connected once it sends the latest prices the app asked for, or, when the app needs no prices, as on an empty Watchlist, its first heartbeat. A problem that was showing when the app left stays until the stream is connected again.
 
 - **No buttons.** The stream keeps reconnecting with backoff, and pull to refresh reconnects at once for anyone who wants to try.
 - **Problem states come from the stream.** The network status only picks the wording once the stream has been down for the grace period: "You're offline" when the device reports no network, otherwise "Connecting…" or "Reconnecting…", then "Can't reach the market". A device that reports no network while prices still arrive shows nothing, as can happen with a local server.
@@ -298,10 +300,10 @@ The status capsule is rendered once at app level and floats above the tab bar on
   - rows switch the price, change and sparkline to the tertiary tone and add a clock glyph at the price's start, so the mark doesn't rely on color;
   - the detail screen switches the price and change to the tertiary tone and shows "Last updated 2:31 PM", and the chart's line and live dot turn gray;
   - screen readers add "may be out of date".
-  - The marks clear when the snapshot arrives.
+  - The marks clear when the capsule shows "Live".
 - **Skeletons** shimmer while a request is in flight and the capsule shows no problem, and hold still once it shows one.
-- **Returning from the background:** prices keep their last values until the snapshot, then update without a roll. The open chart and every sparkline refetch with no skeleton, and each new line replaces the old one in one cross-fade over `duration.standard`, so no straight line bridges the time away.
-- **Announcements:** the capsule announces once when the app goes offline or can't reach the market ("You're offline. Prices may be out of date." or "Can't reach the market. Prices may be out of date."), and once on recovery ("Prices are live again"). "Reconnecting…" is never announced.
+- **Returning from the background:** prices keep their last values until the snapshot, then update without a roll. After more than 5 minutes away, the open chart and every sparkline refetch with no skeleton, and each new line replaces the old one in one cross-fade over `duration.standard`, so no straight line bridges the time away.
+- **Announcements** follow what the capsule shows: "You're offline. Prices may be out of date." or "Can't reach the market. Prices may be out of date." at most once each in an outage; after either, "Prices are live again" on recovery, or "Prices are live" when the stream hadn't been live since launch. "Couldn't refresh" is announced each time a pull to refresh fails. A state that arrives while a full-screen state hides the capsule is announced when the capsule appears. "Connecting…" and "Reconnecting…" are never announced.
 
 **Acceptance criteria:**
 
@@ -384,7 +386,7 @@ These are directions, not final strings; each feature's catalog holds the final 
 | Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist; in Spanish "Añadir" / "Quitar", up to two lines within the 88-point action. Spanish keeps the verbs of its menu items, "Añadir a Favoritos" and "Quitar de Favoritos", and the slashed star shows that "Quitar" removes a favorite, not the stock. |
 | Chart labels | "H $188.02" / "L $184.90"; in Spanish "Máx. 188,02 US$" / "Mín. 184,90 US$", kept 16 points inside the chart's edges |
 | Capsule | "Connecting…" / "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh"; in Spanish "Conectando…", "Reconectando…" and "En vivo", which reads naturally in every region |
-| Announcements | "You're offline. Prices may be out of date." / "Can't reach the market. Prices may be out of date." / "Prices are live again" |
+| Announcements | "You're offline. Prices may be out of date." / "Can't reach the market. Prices may be out of date." / "Prices are live again" / "Prices are live" / "Couldn't refresh" |
 | Error while connected | "Couldn't load the market" / "Something went wrong on our side." / "Try again" |
 | Detail error while connected | "Couldn't load this stock" / "Something went wrong on our side." / "Try again" |
 | Stats error | "Couldn't load the details" / "Try again" |
