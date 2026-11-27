@@ -22,9 +22,10 @@ import { StockRow } from './row/StockRow';
 const VISIBLE_COMMIT_MS = 250;
 
 /**
- * The layout every row shares: a price column fitting the widest price the list could show, with
- * one digit to spare, and whether sparklines fit beside names of at least eight characters.
- * Measured in the rows' own text styles at the current text size and locale.
+ * The layout every row shares: a price column fitting the widest price in the list with one digit
+ * to spare, and whether sparklines fit beside names of at least eight characters. Measured in the
+ * rows' own text styles at the current text size and locale; a price wider than the spare room
+ * widens every row's column at once.
  */
 function useRowLayout(assets: readonly ListedAsset[]) {
   const { width, fontScale } = useWindowDimensions();
@@ -33,16 +34,18 @@ function useRowLayout(assets: readonly ListedAsset[]) {
 
   const locale = getDeviceSettings().formattingLocale;
   const precision = Math.max(2, ...assets.map((asset) => asset.precision));
-  const priceTemplate = formatPrice(
-    `${'8'.repeat(Math.max(digits, 1) + 1)}.${'8'.repeat(precision)}`,
-    { locale, precision },
-  );
+  // Tabular figures make every digit as wide as an 8.
+  const template = (integerDigits: number) =>
+    formatPrice(`${'8'.repeat(integerDigits)}.${'8'.repeat(precision)}`, { locale, precision });
+  const priceTemplate = template(Math.max(digits, 1));
+  const spareTemplate = template(Math.max(digits, 1) + 1);
   const changeTemplate = `${ARROWS.down}${formatPercent('-0.8888', { locale }).text}`;
   const symbols = [...new Set(assets.map((asset) => asset.symbol))];
 
   const measure = (
     <RowMeasure
       price={priceTemplate}
+      spare={spareTemplate}
       change={changeTemplate}
       symbols={symbols}
       onMeasure={setMeasures}

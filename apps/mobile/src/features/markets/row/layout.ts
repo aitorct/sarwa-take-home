@@ -1,7 +1,9 @@
 // The row's shared geometry, from docs/design/ux-foundations.md, sections 2 and 6, and plan 006's
-// Design › The row: every row of a list takes the same price column, sized from the widest price it
-// could show, so prices align and a tick never shifts the layout, and the list decides once whether
-// its sparklines fit.
+// Design › The row: every row of a list takes the same price column, sized from the widest price
+// in the list with one digit to spare, so prices align and a tick never shifts the layout, and the
+// list decides once whether its sparklines fit. While prices are stale, the clock before the price
+// takes the spare room; the column grows only by what the spare room can't hold, in every row at
+// once, so prices stay aligned.
 import { SPARKLINE_WIDTH } from '../sparkline/Sparkline';
 
 /** Text in a row grows with the system's text size up to this scale, then holds (Decision 16). */
@@ -22,8 +24,10 @@ const WIDE_ROW = 380;
 
 /** Widths measured in the row's own text styles, at the current text size and locale. */
 export type RowMeasures = {
-  /** The widest price the list could show, with one digit to spare. */
+  /** The widest price in the list. */
   price: number;
+  /** The widest price in the list with one more digit, and its grouping separator if it adds one. */
+  spare: number;
   /** The widest change, such as "▼ -88.88%". */
   change: number;
   /** The widest symbol in the list. */
@@ -35,7 +39,8 @@ export type RowMeasures = {
 export type RowLayout = {
   /** The text scale rows draw at: the system's, capped. */
   textScale: number;
-  priceWidth: number;
+  /** The price column's width while prices are live, and while they're stale, with the clock. */
+  priceWidth: { live: number; stale: number };
   sparkline: { visible: boolean; gapAfter: number };
 };
 
@@ -56,15 +61,18 @@ export function rowLayout({
   const textScale = rowTextScale(fontScale);
   const rowWidth = windowWidth - CARD_MARGIN * 2;
   const content = rowWidth - ROW_PADDING * 2;
-  // The column fits the widest price with the stale clock before it, and the widest change, so
-  // going stale moves nothing.
-  const priceWidth = Math.ceil(
-    Math.max(measures.price + CLOCK_SIZE * textScale + MARK_GAP, measures.change),
-  );
+  // The column fits the widest price with a digit to spare, and the widest change; while stale,
+  // the widest price with the clock before it too.
+  const live = Math.max(measures.spare, measures.change);
+  const priceWidth = {
+    live: Math.ceil(live),
+    stale: Math.ceil(Math.max(live, measures.price + CLOCK_SIZE * textScale + MARK_GAP)),
+  };
   const gapAfter = rowWidth >= WIDE_ROW ? 24 : 12;
   const monogram = MONOGRAM_SIZE * textScale;
+  // Measured against the stale column, so going stale never hides or shows a sparkline.
   const identityWithSparkline =
-    content - monogram - COLUMN_GAP - COLUMN_GAP - SPARKLINE_WIDTH - gapAfter - priceWidth;
+    content - monogram - COLUMN_GAP - COLUMN_GAP - SPARKLINE_WIDTH - gapAfter - priceWidth.stale;
   // The symbol and its star never truncate, and the name keeps about eight characters. The star's
   // box is up to 1.08 times its size, as Android's glyph box is.
   const identityMin = Math.max(

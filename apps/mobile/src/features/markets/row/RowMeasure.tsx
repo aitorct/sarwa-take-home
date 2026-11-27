@@ -13,11 +13,13 @@ type Key = keyof RowMeasures;
 
 export function RowMeasure({
   price,
+  spare,
   change,
   symbols,
   onMeasure,
 }: {
   price: string;
+  spare: string;
   change: string;
   symbols: readonly string[];
   onMeasure: (measures: RowMeasures) => void;
@@ -30,14 +32,21 @@ export function RowMeasure({
 
   // Reports once every width is known, and again whenever one changes.
   useEffect(() => {
-    const { price: p, change: c, symbol: s, name: n } = widths;
-    if (p !== undefined && c !== undefined && s !== undefined && n !== undefined) {
-      onMeasure({ price: p, change: c, symbol: s, name: n });
+    const { price: p, spare: sp, change: c, symbol: s, name: n } = widths;
+    if (
+      p !== undefined &&
+      sp !== undefined &&
+      c !== undefined &&
+      s !== undefined &&
+      n !== undefined
+    ) {
+      onMeasure({ price: p, spare: sp, change: c, symbol: s, name: n });
     }
   }, [widths, onMeasure]);
 
   // Each measured text reports its width under its own key.
   const onPrice = report('price');
+  const onSpare = report('spare');
   const onChange = report('change');
   const onName = report('name');
   const onSymbols = report('symbol');
@@ -51,6 +60,9 @@ export function RowMeasure({
     >
       <Text style={styles.price} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP} onLayout={onPrice}>
         {price}
+      </Text>
+      <Text style={styles.price} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP} onLayout={onSpare}>
+        {spare}
       </Text>
       <Text style={styles.change} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP} onLayout={onChange}>
         {change}
