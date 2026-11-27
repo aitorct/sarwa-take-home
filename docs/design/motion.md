@@ -333,7 +333,7 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] Whether `duration.morph` feels instant, `easing.move` during rapid range switching, and the 300 ms dim with 800 ms of latency.
 - [ ] `delay.scrubHold` against scrolling, how closely the cursor follows the finger, and the haptic timing at the high and low.
 - [ ] Whether `scrubStart` helps or nags.
-- [ ] Each preset's feel. On Android 14 and later compared with older versions, including an Android 12 emulator: whether Pulsar's fallback pattern is acceptable, and what plays with touch feedback off.
+- [ ] Each preset's feel. On Android 14 and later compared with the AndroidX fallback presets below Android 14, on an Android 12 emulator, and that nothing plays with touch feedback off.
 - [ ] Silence with System Haptics off on iOS.
 - [ ] First-play latency with and without preloading, and that Pulsar's audio stand-in is off in release builds.
 - [ ] The cadence of both pulses, and the gray when stale.
