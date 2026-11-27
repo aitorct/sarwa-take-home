@@ -66,6 +66,13 @@ module.exports = defineConfig([
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },
 
+  // Each Zod schema shares its name with the type inferred from it, as Zod documents. TypeScript
+  // already reports real redeclarations.
+  {
+    files: ['packages/contracts/**/*.ts'],
+    rules: { '@typescript-eslint/no-redeclare': 'off' },
+  },
+
   // Module boundaries, from plan 000, section 7.6, and plan 003, Decision 5.
   {
     files: SOURCE_FILES,
