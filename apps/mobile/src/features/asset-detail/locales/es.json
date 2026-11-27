@@ -1,0 +1,27 @@
+{
+  "range": {
+    "label": "Periodo del gráfico",
+    "short": {
+      "1D": "1D",
+      "1W": "1S",
+      "1M": "1M",
+      "3M": "3M",
+      "1Y": "1A",
+      "5Y": "5A"
+    },
+    "spoken": {
+      "day_one": "{{count}} día",
+      "day_many": "{{count}} días",
+      "day_other": "{{count}} días",
+      "week_one": "{{count}} semana",
+      "week_many": "{{count}} semanas",
+      "week_other": "{{count}} semanas",
+      "month_one": "{{count}} mes",
+      "month_many": "{{count}} meses",
+      "month_other": "{{count}} meses",
+      "year_one": "{{count}} año",
+      "year_many": "{{count}} años",
+      "year_other": "{{count}} años"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Gallery",
+  "rollingNumber": {
+    "title": "Rolling-digit number",
+    "up": "Tick up",
+    "down": "Tick down",
+    "rollOver": "{{from}} to {{to}}",
+    "locale": "Switch locale",
+    "scrub": "Scrub release",
+    "snapshot": "Snapshot",
+    "same": "Same price"
+  },
+  "rangeSelector": {
+    "title": "Range selector",
+    "selected": "Selected: {{value}}"
+  }
+}

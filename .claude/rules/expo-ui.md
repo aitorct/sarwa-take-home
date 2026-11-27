@@ -1,6 +1,7 @@
 ---
 paths:
   - "apps/mobile/src/ui/native/**"
+  - "apps/mobile/modules/**"
 ---
 
 # Expo UI wrappers
@@ -12,5 +13,6 @@ paths:
 - **Follow each platform's conventions.** Keep the controls' own native motion and feedback instead of layering custom animations on them.
 - **Colors come from the theme.** Pass Unistyles tokens in, and set colors explicitly on Android, where dynamic color can otherwise override the brand.
 - **Labels come from the catalogs.** Accessibility labels and visible text arrive through props, already translated.
-- **When a control is missing or behaves differently on one platform,** fall back to a React Native component for that platform and record it in the plan.
+- **When a control is missing or behaves differently on one platform,** render the platform's own component through a small local Expo module in `apps/mobile/modules/`. Host it in Expo UI's `Host`, and pin its Compose or SwiftUI dependencies to the versions Expo UI uses, as the Android range selector's `connected-button-group` module does. Fall back to a React Native component only when the platform has no such component. Record either in the plan.
+- **A local module changes native code,** so the app needs a rebuild on that platform, as the `verify-on-device` skill describes.
 - **Check the current API** with the `expo-ui` skill before writing a wrapper, because Expo UI changes between SDK releases.

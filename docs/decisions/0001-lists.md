@@ -27,6 +27,9 @@ Both lists, Markets and Watchlist, use Legend List v3.
 
 - The 003 spike checks fast scrolling with live price tints on an Android release build, and watchlist rows animating in and out on both platforms.
 - **If a check fails,** that list moves to FlashList, a change to one internal component, since rows are recycling-safe.
+- **Moved on 2026-11-27** by [plan 003, Decision 1](../../plans/003-foundation.md#1-each-check-runs-where-its-answer-is-used):
+  - The fast-scrolling check opens plan 006, on an Android release build with live prices and one Skia sparkline per row, because rows have no tint ([plan 002, Decision 9](../../plans/002-design-spec.md#9-rows-update-in-place-with-no-tint)).
+  - The check for watchlist rows animating in and out opens plan 008. Those animations are a nice-to-have, so if it fails, the rows close the gap at once and Legend List stays.
 
 ## Alternatives considered
 

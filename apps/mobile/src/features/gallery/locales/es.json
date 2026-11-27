@@ -1,0 +1,17 @@
+{
+  "title": "Galería",
+  "rollingNumber": {
+    "title": "Número con dígitos giratorios",
+    "up": "Subida",
+    "down": "Bajada",
+    "rollOver": "{{from}} a {{to}}",
+    "locale": "Cambiar configuración regional",
+    "scrub": "Soltar el cursor",
+    "snapshot": "Instantánea",
+    "same": "Mismo precio"
+  },
+  "rangeSelector": {
+    "title": "Selector de periodo",
+    "selected": "Seleccionado: {{value}}"
+  }
+}

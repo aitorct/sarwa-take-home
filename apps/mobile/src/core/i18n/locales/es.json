@@ -1,0 +1,6 @@
+{
+  "capsule": {
+    "reconnecting": "Reconectando…",
+    "cantReachMarket": "No se puede conectar con el mercado"
+  }
+}

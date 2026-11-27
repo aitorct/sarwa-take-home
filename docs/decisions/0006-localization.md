@@ -5,6 +5,7 @@
 | Status | Accepted |
 | Date | 2026-11-26 |
 | Decided in | [000 Approach](../../plans/000-approach.md) |
+| Partly replaced by | [0009](0009-number-formatting.md), for number and date formatting |
 
 ## Context
 
@@ -33,6 +34,10 @@ Translation uses i18next with react-i18next and expo-localization, in English an
   - each feature keeps its own catalog as a namespace, matching the feature folders;
   - its JSON catalogs import directly into translation platforms such as Crowdin or Lokalise;
   - the language can change at runtime without a restart. Changing the layout direction for right-to-left (RTL) languages still needs one, on both platforms.
+
+## Validation
+
+- **Plural rules check, passed in plan 003** on 2026-11-27. On the iOS 27.2 simulator and the Pixel_10_Pro emulator, screen readers read the range selector's spoken labels as "1 month" and "3 months" in English, and as "1 mes", "3 meses", "1 año" and "5 años" in Spanish, with FormatJS's `PluralRules` polyfill loaded on Hermes.
 
 ## Alternatives considered
 

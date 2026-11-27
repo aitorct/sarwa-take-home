@@ -5,7 +5,34 @@
   "engines": {
     "node": "^26.13.1"
   },
+  "scripts": {
+    "ios": "pnpm --filter @markets/mobile ios",
+    "android": "pnpm --filter @markets/mobile android",
+    "typecheck": "pnpm --recursive --if-present typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "pnpm --recursive --if-present test",
+    "expo-doctor": "pnpm --filter @markets/mobile exec expo-doctor",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,cjs,mjs}": [
+      "eslint --fix --no-warn-ignored",
+      "prettier --write --ignore-unknown"
+    ],
+    "*.{json,yaml,yml}": "prettier --write --ignore-unknown"
+  },
   "devDependencies": {
-    "@swmansion/argent": "0.35.0"
+    "@swmansion/argent": "0.35.0",
+    "eslint": "9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-plugin-boundaries": "7.4.5",
+    "eslint-plugin-i18next": "6.1.5",
+    "globals": "16.5.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.2",
+    "prettier": "3.10.1"
   }
 }

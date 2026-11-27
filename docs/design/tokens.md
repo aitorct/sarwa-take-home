@@ -8,8 +8,8 @@ The Markets design tokens, generated from [`tokens.json`](tokens.json), exported
 |---|---|---|---|
 | `bg` | `#F3F4F6` | `#0B0D11` | Screen background, behind grouped cards. |
 | `surface` | `#FFFFFF` | `#16191F` | Grouped cards: the list card, stat tiles, About. |
-| `surface-elevated` | `#FFFFFF` | `#1F232B` | Raised surfaces: the iOS range selector's thumb, menus, the long-press preview, bordered buttons, and the iOS capsule's solid fallback. |
-| `separator` | `#E3E5E9` | `#272B33` | Hairlines between rows, the iOS range selector's track and the Android range buttons. |
+| `surface-elevated` | `#FFFFFF` | `#1F232B` | Raised surfaces: menus, the long-press preview, bordered buttons, and the iOS capsule's solid fallback. The iOS range selector keeps the system's thumb. |
+| `separator` | `#E3E5E9` | `#272B33` | Hairlines between rows, and the Android range buttons. The iOS range selector keeps the system's track. |
 | `text-primary` | `#0E1116` | `#F3F4F6` | Prices, symbols, titles and values, and the header star's outline when off. At least 15:1 on bg and surface in both themes. |
 | `text-secondary` | `#4A515C` | `#A3A9B4` | Names, captions, labels and the period. At least 4.5:1 on every surface in both themes. |
 | `text-tertiary` | `#656B78` | `#8E95A1` | Hints, the chart's reference line, stale values and the capsule's gray dot on iOS. At least 4.5:1 on every surface in both themes. |
@@ -125,7 +125,7 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | Token | Value | Use |
 |---|---|---|
 | `radius-segment` | 999px | The range selector: the iOS track and thumb, and in the mockups the Android group's outer ends and selected button. Native controls keep their own shape. |
-| `radius-group-inner` | 8px | Mockups only: inner corners of the Android range buttons that aren't selected, until plan 003's spike settles the Android control. |
+| `radius-group-inner` | 8px | Inner corners of the Android range buttons that aren't selected: Material's small shape, which its connected button group draws natively. The mockups match it. |
 | `radius-tile` | 14px | Stat tiles. |
 | `radius-card` | 16px | Grouped cards: the list card and About. |
 | `radius-preview` | 22px | The long-press preview. |
