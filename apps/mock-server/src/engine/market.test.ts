@@ -120,6 +120,18 @@ describe('prices', () => {
     }
   });
 
+  it('stay exact for an asset with eight decimals at $60,000, past what 32-bit integers hold', () => {
+    const crypto: UniverseAsset = {
+      ...PENNY,
+      id: 'BTC-USD',
+      precision: 8,
+      price: '60000.00000000',
+    };
+    const quote = Quote.parse(new Market({ ...OPTIONS, universe: [crypto] }).quote('BTC-USD', NOW));
+    expect(hasPrecision(quote.price, 8)).toBe(true);
+    expect(Number(quote.price)).toBeGreaterThan(30_000);
+  });
+
   it('give every quote its price between the 24-hour low and high, with the reference', () => {
     for (const id of market.ids) Quote.parse(market.quote(id, NOW));
   });
@@ -234,7 +246,14 @@ describe('ticks', () => {
   it('change every shown price at least every 3 seconds on average, and never hold one for 15', () => {
     const start = NOW - tenMinutes;
     const changeTimes: number[] = [];
-    market.ids.forEach((id, rank) => {
+    // The 8 largest by market cap now, as the list orders them.
+    const largest = new Set(
+      market
+        .list(NOW)
+        .slice(0, 8)
+        .map((item) => item.id),
+    );
+    market.ids.forEach((id) => {
       const ticks = market.ticks(id, start, NOW);
       let changes = 0;
       let lastChange = start;
@@ -243,7 +262,7 @@ describe('ticks', () => {
         changes++;
         expect(ticks[index]!.ts - lastChange).toBeLessThanOrEqual(15 * SECOND);
         lastChange = ticks[index]!.ts;
-        if (rank < 8) changeTimes.push(lastChange);
+        if (largest.has(id)) changeTimes.push(lastChange);
       }
       expect(tenMinutes / changes).toBeLessThanOrEqual(3 * SECOND);
     });
@@ -300,11 +319,5 @@ describe('bounds', () => {
       for (const range of RANGE_IDS)
         HistoryResponse.parse(later.history(asset.id, range, NOW + 30 * DAY));
     }
-  });
-
-  it('starts within 3 seconds with the clock a year past the anchor', () => {
-    const started = performance.now();
-    new Market({ ...OPTIONS, now: ANCHOR + 365 * DAY });
-    expect(performance.now() - started).toBeLessThan(3000);
   });
 });

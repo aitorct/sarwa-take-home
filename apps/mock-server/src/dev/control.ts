@@ -31,10 +31,8 @@ export function controlRoutes(app: FastifyInstance, { switches, hub, log }: Cont
           );
       }
       // A JSON body, which a web page can't send to another origin without asking first.
-      if (
-        request.method !== 'GET' &&
-        !request.headers['content-type']?.startsWith('application/json')
-      ) {
+      const reads = request.method === 'GET' || request.method === 'HEAD';
+      if (!reads && !request.headers['content-type']?.startsWith('application/json')) {
         return reply
           .code(415)
           .send(apiError('invalid_request', 'The control routes take a JSON body'));

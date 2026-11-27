@@ -67,6 +67,11 @@ describe('the control routes', () => {
     expect(ApiError.parse(response.json()).error.code).toBe('invalid_request');
   });
 
+  it('answer HEAD like GET', async () => {
+    const response = await app.inject({ method: 'HEAD', url: '/dev/switches' });
+    expect(response.statusCode).toBe(200);
+  });
+
   it('wait for nothing', async () => {
     await get('/dev/switches');
     expect(waits).toEqual([]);
@@ -141,6 +146,14 @@ describe('the socket switches', () => {
   }
 
   const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  it('hold the upgrade with DELAY=stream, then open the socket', async () => {
+    await put({ delay: { stream: 3000 } });
+    const { messages } = await connect();
+    await settle();
+    expect(waits).toContain(3000);
+    expect(messages[0]?.type).toBe('heartbeat');
+  });
 
   it('refuse the upgrade with FAIL=stream', async () => {
     await put({ fail: ['stream'] });

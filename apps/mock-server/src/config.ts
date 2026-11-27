@@ -4,7 +4,7 @@ import { switchesFromFlags, type SwitchValues } from './dev/switches.ts';
 import { DEFAULT_SEED } from './universe.ts';
 
 // The server's environment flags. They are the mock server's own, so their schema stays here,
-// out of contracts. Each plan task adds the flags its feature reads.
+// out of contracts.
 const Flags = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
   HOST: z.string().min(1).default('0.0.0.0'),

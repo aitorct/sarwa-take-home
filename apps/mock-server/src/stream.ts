@@ -217,7 +217,8 @@ export class StreamHub {
           now + this.#chaos.disconnectMs * this.#chaos.random.exponential();
       } else if (now >= connection.chaosDeadline) {
         connection.socket.terminate();
-        this.#log.info(`Chaos dropped a socket, ${this.#connections.size} open`);
+        // terminate() closes the socket asynchronously, so it still counts here.
+        this.#log.info(`Chaos dropped a socket, ${this.#connections.size - 1} open`);
         continue;
       }
 

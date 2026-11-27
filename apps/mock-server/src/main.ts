@@ -89,18 +89,26 @@ process.stdout.write(
     protocolVersion: PROTOCOL_VERSION,
     changed: config.changed,
     addresses: networkAddresses(),
+    seed: config.seed,
     switches: switches.describe(),
   }),
 );
 
+// A client that never answers the close, such as an emulator in airplane mode, is dropped after a
+// moment, and the process exits even if something still holds it.
+const SHUTDOWN_GRACE_MS = 1000;
+
 let closing = false;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => {
+  // on, not once: Ctrl+C under node --watch can deliver the signal twice, and the guard absorbs it.
+  process.on(signal, () => {
     if (closing) return;
     closing = true;
     log.info('Shutting down');
     stopHub();
     hub.closeAll(1001, 'The server is shutting down');
+    setTimeout(() => hub.dropAll(), SHUTDOWN_GRACE_MS).unref();
+    setTimeout(() => process.exit(0), 3 * SHUTDOWN_GRACE_MS).unref();
     void app.close().then(() => process.exit(0));
   });
 }

@@ -59,35 +59,40 @@ export type BannerDetails = {
   readonly protocolVersion: number;
   readonly changed: readonly string[];
   readonly addresses: readonly string[];
+  readonly seed: number;
   /** The switches that are on, such as `FAIL=list`, or an empty string. */
   readonly switches: string;
 };
 
-/** What the server prints when it starts: where to reach it, and every flag that isn't default. */
+/** What the server prints when it starts: where to reach it, the seed, and every flag that isn't default. */
 export function banner({
   port,
   host,
   protocolVersion,
   changed,
   addresses,
+  seed,
   switches,
 }: BannerDetails): string {
   const reachable = host === '0.0.0.0' || host === '::';
+  const loopback = host === '127.0.0.1' || host === 'localhost' || host === '::1';
+  // On every interface or the loopback, the machine reaches it on localhost; otherwise only on the
+  // interface it listens on.
+  const local = reachable || loopback ? 'localhost' : host;
   // The Android emulator reaches the Mac's loopback on 10.0.2.2.
-  const emulator = reachable || host === '127.0.0.1' || host === 'localhost';
+  const emulator = reachable || loopback;
   const lines = [
     '',
     'Markets mock server',
-    `  Local:     http://localhost:${port}`,
+    `  Local:     http://${local}:${port}`,
     ...(reachable
       ? addresses.map((address) => `  Network:   http://${address}:${port}`)
       : [`  Listening: ${host} only`]),
     ...(emulator ? [`  Emulator:  http://10.0.2.2:${port}, from the Android emulator`] : []),
-    `  Stream:    ws://localhost:${port}/stream, protocol v${protocolVersion}`,
+    `  Stream:    ws://${local}:${port}/stream, protocol v${protocolVersion}`,
+    `  Seed:      ${seed}`,
     `  Flags:     ${changed.length === 0 ? 'all at their defaults' : changed.join(' ')}`,
-    ...(switches
-      ? [`  Switches:  ${switches}. The app shows these failures until pnpm market reset.`]
-      : []),
+    ...(switches ? [`  Switches:  ${switches}. The app sees these until pnpm market reset.`] : []),
     '',
   ];
   return lines.join('\n');

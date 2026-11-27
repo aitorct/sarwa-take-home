@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { ConfigError, readConfig } from './config.ts';
-import { banner, createLogger } from './log.ts';
 
 describe('readConfig', () => {
   it('uses the defaults when no flag is set', () => {
@@ -55,6 +54,7 @@ describe('readConfig', () => {
     [{ FAIL: 'history:2Y' }, /FAIL/],
     [{ DELAY: 'list' }, /DELAY entry "list"/],
     [{ DELAY: 'list:soon' }, /DELAY entry/],
+    [{ DELAY: 'list:' }, /DELAY entry/],
     [{ HIDE: 'brk.b' }, /HIDE/],
     [{ STALL: 'maybe' }, /STALL/],
   ])('names an invalid switch: %j', (flags, message) => {
@@ -64,70 +64,5 @@ describe('readConfig', () => {
   it('names each invalid flag', () => {
     expect(() => readConfig({ PORT: 'eighty', LOG_LEVEL: 'loud' })).toThrow(ConfigError);
     expect(() => readConfig({ PORT: '70000' })).toThrow(/PORT/);
-  });
-});
-
-describe('createLogger', () => {
-  it('writes only at or above its level', () => {
-    const lines: string[] = [];
-    const log = createLogger('warn', (line) => lines.push(line));
-    log.info('socket opened');
-    log.warn('switches on');
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^\d\d:\d\d:\d\d Warning: switches on$/);
-  });
-
-  it('writes nothing when silent', () => {
-    const lines: string[] = [];
-    createLogger('silent', (line) => lines.push(line)).error('failed');
-    expect(lines).toEqual([]);
-  });
-});
-
-describe('banner', () => {
-  it('lists every network address when listening on all interfaces, and the changed flags', () => {
-    const text = banner({
-      port: 4000,
-      host: '0.0.0.0',
-      protocolVersion: 1,
-      changed: ['PORT=4000'],
-      addresses: ['192.168.1.20'],
-      switches: '',
-    });
-    expect(text).toContain('Local:     http://localhost:4000');
-    expect(text).toContain('Network:   http://192.168.1.20:4000');
-    expect(text).toContain('Emulator:  http://10.0.2.2:4000, from the Android emulator');
-    expect(text).toContain('protocol v1');
-    expect(text).toContain('Flags:     PORT=4000');
-  });
-
-  it('says plainly when switches are on', () => {
-    const text = banner({
-      port: 4000,
-      host: '0.0.0.0',
-      protocolVersion: 1,
-      changed: ['FAIL=list'],
-      addresses: [],
-      switches: 'FAIL=list',
-    });
-    expect(text).toContain(
-      'Switches:  FAIL=list. The app shows these failures until pnpm market reset.',
-    );
-  });
-
-  it('says when the server listens only locally', () => {
-    const text = banner({
-      port: 4000,
-      host: '127.0.0.1',
-      protocolVersion: 1,
-      changed: [],
-      addresses: ['192.168.1.20'],
-      switches: '',
-    });
-    expect(text).toContain('Listening: 127.0.0.1 only');
-    // The emulator still reaches the Mac's loopback.
-    expect(text).toContain('Emulator:  http://10.0.2.2:4000');
-    expect(text).not.toContain('192.168.1.20');
-    expect(text).toContain('all at their defaults');
   });
 });

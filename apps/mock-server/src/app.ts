@@ -1,5 +1,5 @@
 import fastifyWebsocket from '@fastify/websocket';
-import { fastify, type FastifyInstance } from 'fastify';
+import { fastify, type FastifyInstance, type FastifyReply } from 'fastify';
 
 import { controlRoutes } from './dev/control.ts';
 import { targetsFor } from './dev/switches.ts';
@@ -15,12 +15,23 @@ export type AppOptions = RestOptions & {
 
 /**
  * The server's routes and socket, for `main.ts` and for tests, which call it through Fastify's
- * `inject`. Each plan task adds what its feature needs to the options.
+ * `inject`.
  */
 export function buildApp({ log, hub, ...rest }: AppOptions): FastifyInstance {
   const { switches, sleep } = rest;
-  // Fastify's own JSON logger stays off; the server prints readable lines through `log`.
-  const app = fastify({ logger: false });
+  const app = fastify({
+    // Fastify's own JSON logger stays off; the server prints readable lines through `log`.
+    logger: false,
+    // A URL Fastify can't route, such as a badly encoded or very long asset id, names no asset.
+    frameworkErrors: (_error, request, reply) => {
+      // Fastify types this reply for any route's schema; this answer needs none.
+      void (reply as FastifyReply)
+        .code(404)
+        .send(apiError('not_found', `No route for ${request.method} ${request.url}`));
+    },
+    // Closing drops open requests at once, such as one waiting out a long DELAY.
+    forceCloseConnections: true,
+  });
 
   app.addHook('onResponse', async (request, reply) => {
     log.debug(

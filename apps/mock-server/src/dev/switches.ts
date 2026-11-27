@@ -51,12 +51,12 @@ export function switchesFromFlags(flags: {
   const delay: Record<string, number> = {};
   for (const entry of list(flags.delay)) {
     const split = entry.lastIndexOf(':');
-    const milliseconds = Number(entry.slice(split + 1));
-    if (split <= 0 || !Number.isInteger(milliseconds)) {
+    const digits = entry.slice(split + 1);
+    if (split <= 0 || !/^\d+$/.test(digits)) {
       issues.push(`DELAY entry "${entry}" is <target>:<milliseconds>, such as list:5000`);
       continue;
     }
-    delay[entry.slice(0, split)] = milliseconds;
+    delay[entry.slice(0, split)] = Number(digits);
   }
   const result = SwitchValues.safeParse({
     fail: list(flags.fail),

@@ -54,6 +54,16 @@ describe('GET /assets/:id', () => {
     expect(detail.symbol).toBe('BRK.B');
   });
 
+  it.each([
+    ['a very long id', `/assets/${'A'.repeat(101)}`],
+    ['a badly encoded id', '/assets/%E0%A4%A'],
+    ['a very long id’s history', `/assets/${'A'.repeat(101)}/history?range=1D`],
+  ])('answers 404 not_found with the error body for %s', async (_name, url) => {
+    const response = await get(url);
+    expect(response.statusCode).toBe(404);
+    expect(ApiError.parse(response.json()).error.code).toBe('not_found');
+  });
+
   it.each(['ZZZZ', 'aapl', 'BRK.B', 'A'.repeat(21)])('answers 404 for %s', async (id) => {
     const response = await get(`/assets/${encodeURIComponent(id)}`);
     expect(response.statusCode).toBe(404);

@@ -56,11 +56,11 @@ export type MarketOptions = {
 type BarTicks = {
   readonly index: number;
   readonly times: Float64Array;
-  readonly prices: Int32Array;
+  readonly prices: Float64Array;
   // Each tick's running high, low and volume since the bar opened, its opening price included.
-  readonly highs: Int32Array;
+  readonly highs: Float64Array;
   readonly highTimes: Float64Array;
-  readonly lows: Int32Array;
+  readonly lows: Float64Array;
   readonly lowTimes: Float64Array;
   readonly volumes: Float64Array;
 };
@@ -221,7 +221,9 @@ class AssetMarket {
       this.asset.volatility,
       unitMove / Math.sqrt(this.#baseMeanGap / YEAR),
     );
-    const prices = new Int32Array(count);
+    // Whole minor units, which a Float64Array holds exactly up to 2^53: a price of $90 million at
+    // eight decimals, where an Int32Array would wrap at $21.47.
+    const prices = new Float64Array(count);
     let log = openLog;
     let previous = start;
     for (let tick = 0; tick < count - 1; tick++) {
@@ -237,9 +239,9 @@ class AssetMarket {
     prices[count - 1] = toMinor(closeLog, this.#scale);
 
     const open = toMinor(openLog, this.#scale);
-    const highs = new Int32Array(count);
+    const highs = new Float64Array(count);
     const highTimes = new Float64Array(count);
-    const lows = new Int32Array(count);
+    const lows = new Float64Array(count);
     const lowTimes = new Float64Array(count);
     const volumes = new Float64Array(count);
     let high = open;
