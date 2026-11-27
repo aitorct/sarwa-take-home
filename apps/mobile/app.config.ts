@@ -9,6 +9,10 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: 'com.aitorct.markets',
+    // iOS 26 and later, to fit the take-home's time frame: the design is built on Liquid Glass, and
+    // earlier versions would need a non-glass version of each glass surface, built and checked
+    // there. A production app would support them too.
+    deploymentTarget: '26.0',
     supportsTablet: false,
   },
   android: {

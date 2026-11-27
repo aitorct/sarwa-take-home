@@ -70,6 +70,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 ## Architecture rules
 
 - **Native chrome, shared content.** Navigation and controls are native: Expo Router's native tabs and stack, Expo UI controls and `expo-symbols` icons, and, where Expo UI lacks a control, the platform's own component through a local Expo module. The live list and the chart are shared React Native and Skia code carrying one brand.
+- **iOS 26 and later,** set by `ios.deploymentTarget` in `app.config.ts`. The design is built on Liquid Glass, and the headers rely on the system's scroll-edge effect. A production app would also support earlier versions, with a non-glass version of each glass surface built and checked there; this take-home targets iOS 26 to fit its time frame.
 - **Module boundaries in `apps/mobile/src/`**, enforced by ESLint with eslint-plugin-boundaries:
   - routes in `app/` import features, and features import `core`, `ui` and `lib`;
   - each feature exposes a public `index.ts`, and other features import only from it;
