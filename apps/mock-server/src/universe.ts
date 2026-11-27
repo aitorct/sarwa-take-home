@@ -3,6 +3,13 @@ import type { KnownSector } from '@markets/contracts';
 /** The moment each asset's `price` describes: the walk runs backward and forward from here. */
 export const ANCHOR = Date.UTC(2026, 10, 1);
 
+/**
+ * The seed every machine uses unless `SEED` says otherwise, so everyone sees the same market. It was
+ * chosen among the first 120 for plausible long-range charts: every stock's 1Y and 5Y start stays
+ * within two standard deviations of its trend.
+ */
+export const DEFAULT_SEED = 105;
+
 export type UniverseAsset = {
   readonly id: string;
   readonly symbol: string;
@@ -17,7 +24,10 @@ export type UniverseAsset = {
   readonly price: string;
   /** Annual volatility of the walk. */
   readonly volatility: number;
-  /** Annual expected return of the walk; negative for a few, so long ranges show losses too. */
+  /**
+   * Annual growth of the walk's median path, in log terms; negative for a few, so long ranges show
+   * losses too.
+   */
   readonly trend: number;
   /** Shares traded on a typical day. */
   readonly averageDailyVolume: number;
@@ -48,7 +58,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     sharesOutstanding: 24_300_000_000,
     price: '191.45',
     volatility: 0.45,
-    trend: 0.35,
+    trend: 0.3,
     averageDailyVolume: 180_000_000,
     description:
       'Designs graphics processors and the systems built on them, used for gaming, data centers and training AI models.',
@@ -108,7 +118,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     sharesOutstanding: 4_720_000_000,
     price: '352.60',
     volatility: 0.42,
-    trend: 0.3,
+    trend: 0.25,
     averageDailyVolume: 20_000_000,
     description:
       'Designs chips for networking, wireless and data centers, and sells infrastructure software such as VMware.',
@@ -156,7 +166,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     sharesOutstanding: 946_000_000,
     price: '1018.40',
     volatility: 0.32,
-    trend: 0.22,
+    trend: 0.2,
     averageDailyVolume: 3_500_000,
     description:
       'Develops medicines for diabetes, obesity, cancer and immunology, including Mounjaro and Zepbound.',
@@ -275,7 +285,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     sharesOutstanding: 1_620_000_000,
     price: '241.65',
     volatility: 0.5,
-    trend: 0.2,
+    trend: 0.12,
     averageDailyVolume: 45_000_000,
     description: 'Designs processors and graphics chips for PCs, game consoles and data centers.',
   }),
