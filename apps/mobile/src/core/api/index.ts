@@ -6,6 +6,7 @@ export {
   useAssetList,
   usePrefetch,
   useQueriesOnline,
+  useRefreshAssetList,
 } from './hooks';
 export { assetKeys } from './keys';
 export type { AssetProfile, ListedAsset } from './queries';

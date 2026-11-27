@@ -2,16 +2,38 @@
 // describes. Their data carries no prices: those come from useLiveQuote.
 import type { Range } from '@markets/contracts';
 import { onlineManager, useQuery } from '@tanstack/react-query';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import { useMarket } from '@/core/market/context';
 
-import { assetDetailOptions, assetHistoryOptions, assetListOptions } from './queries';
+import { assetKeys } from './keys';
+import {
+  assetDetailOptions,
+  assetHistoryOptions,
+  assetListOptions,
+  fetchAssetList,
+  type ListedAsset,
+} from './queries';
 
 /** Every asset in market-cap order, with its 1D sparkline. */
 export function useAssetList() {
   const { api } = useMarket();
   return useQuery(assetListOptions(api));
+}
+
+/**
+ * Refreshes the list once, as a pull to refresh with rows on screen does, as plan 006, Decision 10,
+ * describes: one request with no retries, so a failure shows within the client's timeout. Success
+ * writes the list to the cache, where structural sharing keeps every unchanged asset, series
+ * included, and returns it. A failure throws a `RequestError` that says whether the stream was
+ * live.
+ */
+export function useRefreshAssetList(): () => Promise<ListedAsset[]> {
+  const { api, queryClient } = useMarket();
+  return useCallback(async () => {
+    const assets = await fetchAssetList(api, new AbortController().signal);
+    return queryClient.setQueryData<ListedAsset[]>(assetKeys.list(), assets) ?? assets;
+  }, [api, queryClient]);
 }
 
 /** A stock's profile: the asset and its description. */

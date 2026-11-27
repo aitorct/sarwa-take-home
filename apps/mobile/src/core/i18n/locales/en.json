@@ -13,5 +13,7 @@
     "refreshFailed": "Couldn't refresh",
     "live": "Prices are live",
     "liveAgain": "Prices are live again"
-  }
+  },
+  "loading": "Loading",
+  "tryAgain": "Try again"
 }

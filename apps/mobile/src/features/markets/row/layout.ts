@@ -36,9 +36,17 @@ export type RowMeasures = {
   name: number;
 };
 
+/** Before any price arrives, the column is sized for prices with this many integer digits. */
+export const PLACEHOLDER_PRICE_DIGITS = 3;
+
+/** The texts placeholder rows size their price and change slots from, in the current locale. */
+export type PlaceholderTexts = { price: string; change: string };
+
 export type RowLayout = {
   /** The text scale rows draw at: the system's, capped. */
   textScale: number;
+  /** The texts placeholders draw invisibly, the same the price column is measured with. */
+  placeholder: PlaceholderTexts;
   /** The price column's width while prices are live, and while they're stale, with the clock. */
   priceWidth: { live: number; stale: number };
   sparkline: { visible: boolean; gapAfter: number };
@@ -53,10 +61,12 @@ export function rowLayout({
   windowWidth,
   fontScale,
   measures,
+  placeholder,
 }: {
   windowWidth: number;
   fontScale: number;
   measures: RowMeasures;
+  placeholder: PlaceholderTexts;
 }): RowLayout {
   const textScale = rowTextScale(fontScale);
   const rowWidth = windowWidth - CARD_MARGIN * 2;
@@ -81,6 +91,7 @@ export function rowLayout({
   );
   return {
     textScale,
+    placeholder,
     priceWidth,
     sparkline: { visible: identityWithSparkline >= identityMin, gapAfter },
   };

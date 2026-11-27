@@ -10,5 +10,16 @@
     },
     "watched": ", on your Watchlist",
     "stale": ", may be out of date"
+  },
+  "states": {
+    "error": {
+      "title": "Couldn't load the market",
+      "body": "Something went wrong on our side."
+    },
+    "empty": {
+      "title": "No stocks to show",
+      "body": "Pull down to check again.",
+      "checkAgain": "Check again"
+    }
   }
 }

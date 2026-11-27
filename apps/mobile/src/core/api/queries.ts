@@ -76,18 +76,25 @@ export function parseAssetList(api: MarketApi, json: unknown): AssetListItem[] {
   return valid;
 }
 
+/**
+ * Fetches the list once: validates it, seeds QuoteStore with its quotes and returns the assets
+ * without them. The query and a pull to refresh share it.
+ */
+export function fetchAssetList(api: MarketApi, signal: AbortSignal): Promise<ListedAsset[]> {
+  return tracked(api, signal, async () => {
+    const items = parseAssetList(api, await api.client.getJson('/assets', signal));
+    api.store.apply(
+      items.map((item) => item.quote),
+      'rest',
+    );
+    return items.map(({ quote: _quote, ...asset }) => asset);
+  });
+}
+
 export function assetListOptions(api: MarketApi) {
   return queryOptions({
     queryKey: assetKeys.list(),
-    queryFn: ({ signal }): Promise<ListedAsset[]> =>
-      tracked(api, signal, async () => {
-        const items = parseAssetList(api, await api.client.getJson('/assets', signal));
-        api.store.apply(
-          items.map((item) => item.quote),
-          'rest',
-        );
-        return items.map(({ quote: _quote, ...asset }) => asset);
-      }),
+    queryFn: ({ signal }) => fetchAssetList(api, signal),
   });
 }
 

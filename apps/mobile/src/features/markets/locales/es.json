@@ -10,5 +10,16 @@
     },
     "watched": ", en tus Favoritos",
     "stale": ", es posible que no esté actualizado"
+  },
+  "states": {
+    "error": {
+      "title": "No se pudo cargar el mercado",
+      "body": "Algo ha fallado por nuestra parte."
+    },
+    "empty": {
+      "title": "No hay acciones que mostrar",
+      "body": "Desliza hacia abajo para volver a comprobarlo.",
+      "checkAgain": "Volver a comprobar"
+    }
   }
 }
