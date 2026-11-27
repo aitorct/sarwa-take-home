@@ -118,7 +118,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** shows which digits changed and in which direction.
 3. **Motion:** each digit slot is clipped to one line height and holds a vertical strip of the digits 0 to 9, twice over. A changed digit moves its strip with `spring.digit`: up on an up tick and down on a down tick, wrapping around like an odometer. Once the roll settles, the strip jumps back to its first copy, out of sight. Line height is measured with `onLayout`, never hard-coded, because of Dynamic Type and font scaling.
 4. **Choreography:**
-   - **Layout** comes from the formatting module's parts. Hermes doesn't define `NumberFormat.prototype.formatToParts` on iOS, and its iOS formatter ignores `notation: 'compact'` and `signDisplay` ([Hermes source](https://raw.githubusercontent.com/facebook/hermes/hermes-v260318099.0.5/lib/VM/JSLib/Intl.cpp), [Hermes Intl docs](https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md)). The module therefore takes parts, compact values and signs from FormatJS's `@formatjs/intl-numberformat` polyfill on both platforms, which also keeps iOS and Android output identical. Jest runs on Node's `Intl`, so plan 003 checks it on device in en-US and es-ES.
+   - **Layout** comes from the formatting module's parts. Hermes doesn't define `NumberFormat.prototype.formatToParts` on iOS, and its iOS formatter ignores `notation: 'compact'` and `signDisplay` ([Hermes source](https://raw.githubusercontent.com/facebook/hermes/hermes-v260318099.0.5/lib/VM/JSLib/Intl.cpp), [Hermes Intl docs](https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md)). The module therefore takes parts, compact values and signs from FormatJS's `@formatjs/intl-numberformat` polyfill on both platforms, which also keeps iOS and Android output identical. Jest loads the same polyfill, and plan 003 compared the output on both platforms in en-US and es-ES, as [record 0009](../decisions/0009-number-formatting.md) records.
    - **Slots are keyed** by place value relative to the decimal separator, not by position in the string.
    - **When the digit count changes,** for example from 999.99 to 1,000.01, the new leading slot fades in over `duration.fast` while it rolls, and the existing slots shift by one digit width with `spring.digit`, so the number lands in one beat.
    - **Releasing a scrub:** the direction rule applies to live ticks only. On release, each changed slot rolls the shortest way, at most 5 places, with `spring.digit`, so a precise gesture doesn't end in a spin through every digit.
@@ -130,7 +130,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 5. **Haptic:** none.
 6. **Reduced motion:** the strips jump to the new digit. Tabular numerals keep the price steady.
 7. **Acceptance criteria:**
-   - A pure `diffSlots(prevParts, nextParts)` function has tests for a digit count change, separators in en-US and es-ES, equal strings, and a scrub release, where each slot takes the shortest way.
+   - A pure `diffSlots(prevParts, nextParts, mode)` function has tests for a digit count change, separators in en-US and es-ES, equal strings, and a scrub release, where each slot takes the shortest way.
    - Only the changed slots animate.
    - The digit glyphs are hidden from screen readers, and the container's label is the full formatted price. It isn't a live region.
    - The number stays left to right in right-to-left layouts.
