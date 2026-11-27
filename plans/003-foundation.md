@@ -371,6 +371,7 @@ Each check runs with Argent on the iOS 27.2 simulator and the Pixel_10_Pro emula
 | 006 to 010 | The development-only gallery at `markets://gallery`: each plan adds its shared components and their states |
 | 008 | Watchlist rows animating in and out, before the tab's list is built; if it fails, rows close the gap at once and Legend List stays. "Browse Stocks" links to `/`, which switches tabs |
 | 007 | The price display caps its text scaling: at iOS's largest accessibility size, `RollingNumber` clipped a Spanish price to "189,2…" on the checks screen |
+| 007 | Times follow a change of the device's time zone: `lib/format` caches each date formatter with the zone the app started in, so the chart's times need the cache cleared when the zone changes |
 | 009 | On Android, the window shows the system's gray instead of the theme's background for the moment before the first render, most visibly in dark mode; the splash screen sets it |
 
 ## Tasks
@@ -499,7 +500,8 @@ The differences from the plan, and why:
 - **ESLint stays on version 9, which reached end of life on 2026-08-06.** Decision 6 first called it maintained. Expo SDK 58's `expo lint` still installs ESLint 9 with `eslint-config-expo`, whose React plugin breaks on ESLint 10, so Decision 6 now says so and names when to revisit it.
 - **The doctor script is `pnpm expo-doctor`,** because pnpm 12 has a built-in `doctor` command.
 - **The Android 12 checks didn't run:** AndroidX's haptic fallbacks below Android 14, and silence with touch feedback off. The emulator image wasn't installed. Unit tests cover the mapping by Android version, and on API 37 each feedback name played its expected constant through the system call.
-- **Two new hand-offs,** in the table above: plan 007 caps the price display's text scaling, and plan 009 sets Android's window background before the first render.
+- **The app runs on iOS 26 and later.** The code review found that iOS headers are transparent, which only works where iOS 26 draws its scroll-edge effect, while the deployment target was still Expo's default, iOS 16.4. A production app would also support earlier versions, with a non-glass version of each glass surface, such as the headers, the tab bar and the capsule, built and checked on those versions. This take-home sets `ios.deploymentTarget` to 26 to fit its time frame, as `CLAUDE.md` records.
+- **Three new hand-offs,** in the table above: plan 007 caps the price display's text scaling and follows a change of time zone, and plan 009 sets Android's window background before the first render.
 
 ### Verification
 
