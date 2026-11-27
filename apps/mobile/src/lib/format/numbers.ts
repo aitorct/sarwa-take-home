@@ -1,0 +1,121 @@
+import type { FormattingLocale } from './locales';
+
+/**
+ * A price or amount as a machine decimal string, such as "189.23": an optional minus, digits and
+ * an optional dot with digits, never localized. Record 0007 describes the format. FormatJS
+ * formats these strings exactly, so a value never passes through a float on its way to the screen.
+ */
+export type DecimalString = string;
+
+/** The direction a signed value shows: its color and arrow. */
+export type Tone = 'up' | 'down' | 'neutral';
+
+export type NumberPart = Intl.NumberFormatPart;
+
+export type SignedText = { text: string; parts: NumberPart[]; tone: Tone };
+
+type CurrencyOptions = {
+  locale: FormattingLocale;
+  /** The asset's number of decimals. */
+  precision: number;
+  /** ISO 4217 code. Prices stay in US dollars, whatever the language. */
+  currency?: string;
+};
+
+// Building a NumberFormat is the expensive step, so each one is built once per locale and options.
+const formatters = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(locale: FormattingLocale, options: Intl.NumberFormatOptions) {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
+// Intl takes decimal strings, but TypeScript types them as numeric literals.
+function asDecimal(value: DecimalString): Intl.StringNumericLiteral {
+  return value as Intl.StringNumericLiteral;
+}
+
+function currencyOptions({
+  precision,
+  currency = 'USD',
+}: CurrencyOptions): Intl.NumberFormatOptions {
+  return {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
+  };
+}
+
+/** The tone of a formatted signed value, from its sign. A value that rounds to zero is neutral. */
+export function toneOf(parts: NumberPart[]): Tone {
+  if (parts.some((part) => part.type === 'minusSign')) return 'down';
+  if (parts.some((part) => part.type === 'plusSign')) return 'up';
+  return 'neutral';
+}
+
+function signed(formatter: Intl.NumberFormat, value: DecimalString): SignedText {
+  const parts = formatter.formatToParts(asDecimal(value));
+  return { text: parts.map((part) => part.value).join(''), parts, tone: toneOf(parts) };
+}
+
+/** A price at the asset's precision, such as "$189.23" or "189,23 US$". */
+export function formatPrice(value: DecimalString, options: CurrencyOptions): string {
+  return numberFormat(options.locale, currencyOptions(options)).format(asDecimal(value));
+}
+
+/** A price in parts, for the rolling digits. */
+export function formatPriceParts(value: DecimalString, options: CurrencyOptions): NumberPart[] {
+  return numberFormat(options.locale, currencyOptions(options)).formatToParts(asDecimal(value));
+}
+
+/** A change in money with its sign, such as "+$2.31", and its tone. */
+export function formatChange(value: DecimalString, options: CurrencyOptions): SignedText {
+  const formatter = numberFormat(options.locale, {
+    ...currencyOptions(options),
+    signDisplay: 'exceptZero',
+  });
+  return signed(formatter, value);
+}
+
+/** A ratio as a signed percentage, such as "0.0125" as "+1.25%", and its tone. */
+export function formatPercent(
+  ratio: DecimalString,
+  { locale, fractionDigits = 2 }: { locale: FormattingLocale; fractionDigits?: number },
+): SignedText {
+  const formatter = numberFormat(locale, {
+    style: 'percent',
+    signDisplay: 'exceptZero',
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+  return signed(formatter, ratio);
+}
+
+/** A large amount of money in compact form, such as a market cap: "$2.95T" or "2,95 B US$". */
+export function formatCompactCurrency(
+  value: DecimalString,
+  { locale, currency = 'USD' }: { locale: FormattingLocale; currency?: string },
+): string {
+  const formatter = numberFormat(locale, {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumSignificantDigits: 3,
+  });
+  return formatter.format(asDecimal(value));
+}
+
+/** A large count in compact form, such as a volume: "48.2M". */
+export function formatCompactNumber(
+  value: number | DecimalString,
+  { locale }: { locale: FormattingLocale },
+): string {
+  const formatter = numberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });
+  return formatter.format(typeof value === 'number' ? value : asDecimal(value));
+}
