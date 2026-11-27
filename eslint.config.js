@@ -51,7 +51,13 @@ module.exports = defineConfig([
 
   // Configuration files and tooling run on Node.
   {
-    files: ['*.config.js', 'apps/mobile/*.config.js', 'apps/mobile/tooling/**/*.js'],
+    files: [
+      '*.config.js',
+      'apps/mobile/*.config.js',
+      'apps/mobile/jest.setup.js',
+      'apps/mobile/jest.setup-after-env.js',
+      'apps/mobile/tooling/**/*.js',
+    ],
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },
 
