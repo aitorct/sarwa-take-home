@@ -89,7 +89,7 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | Style | Size / line height | Weight | Use |
 |---|---|---|---|
 | `large-title` | 34px / 41px | 700 | iOS large title (Large Title); Android uses the top app bar's Title Large at 22. |
-| `nav-title` | 17px / 22px | 600 | Inline navigation title (Headline). |
+| `nav-title` | 17px / 22px | 600 | Inline navigation title (Headline), such as the symbol on the detail screen. iOS draws it natively, so the value is for mockups. |
 | `section-title` | 20px / 25px | 600 | Section titles on the detail screen, such as About, above their card (Title 3). |
 | `empty-title` | 20px / 25px | 700 | Empty and error state titles (Title 3). |
 | `context-label` | 15px / 20px | 400 | The detail screen's context label after the change: the period, the scrubbed time or "Last updated". |

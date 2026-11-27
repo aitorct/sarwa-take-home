@@ -202,7 +202,7 @@ Aitor named the app Markets, and chose Stocks, the agent's recommendation, for t
 
 **Stock detail:**
 
-- A small identity line, such as "Apple Inc. · Technology", sits above the price, and the symbol is the header's title.
+- The symbol is the header's title on both platforms, shown at all times, and a small identity line, such as "Apple Inc. · Technology", sits above the price.
 - The context label shows one of three things, in this order of priority: the scrubbed point's time, "Last updated 2:31 PM" while stale, or the period, such as "Past week".
 - Below the chart:
   - the range selector;
@@ -255,7 +255,7 @@ Aitor named the app Markets, and chose Stocks, the agent's recommendation, for t
 | | iOS | Android |
 |---|---|---|
 | Lists | Large title over a transparent bar with the scroll-edge effect; Liquid Glass tab bar | Top app bar; Material 3 navigation bar with the indicator color set explicitly; edge-to-edge |
-| Detail header | Glass back button, the symbol fading in as the title, the star as the trailing item | Back arrow (mirrors in RTL), the symbol as title, the star as an action |
+| Detail header | Glass back button, the symbol as the inline title at all times, the star as the trailing item | Back arrow (mirrors in RTL), the symbol as title, the star as an action |
 | Range selector | SwiftUI segmented control | `SegmentedButton`, or a row of toggle buttons |
 | Long-press | `Link.Menu` with `Link.Preview` | Expo UI `DropdownMenu`, one per screen, anchored to the measured row |
 | Press feedback | Highlight | Bounded ripple |
@@ -285,7 +285,7 @@ Aitor named the app Markets, and chose Stocks, the agent's recommendation, for t
 | Plan | Item |
 |---|---|
 | 003 spike | The status capsule floats above the native tab bar on every screen, including detail, with the list's bottom padding growing to match; on iOS, `GlassView` enters and leaves cleanly next to the system tab bar |
-| 003 spike | `Stack.Toolbar.View` runs the star's animation, keeps the glass background and a 44 pt or 48 dp target |
+| 003 spike | `Stack.Toolbar.View` runs the star's animation, keeps the glass background and a 44 pt or 48 dp target; the inline title stays legible as content scrolls under it |
 | 003 spike | Expo UI on Android: `SegmentedButton` with its checkmark at 360 dp and 200% text, or a row of `ToggleButton`s; the Android mockup follows the result |
 | 003 spike | Legend List's pull to refresh under the iOS large title |
 | 003 spike | The iOS tab bar as the system lays it out for two tabs, with a screenshot against the mockup |
@@ -388,7 +388,7 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
   - Content that can't load while the connection is down shows its skeleton, not a message.
   - The capsule never uses red or green.
   - "Connecting…" covers the first launch, and "Can't reach the market" shows after about 10 seconds.
-- **The detail screen leads with its chart,** edge to edge, with the high and low labeled at their points, stat tiles, and About in a card. The line and fill reach the screen's edge.
+- **The detail screen leads with its chart,** with the symbol as the header's title on both platforms, edge to edge, with the high and low labeled at their points, stat tiles, and About in a card. The line and fill reach the screen's edge.
 - **Decisions updated for later plans:** Decision 2 now names the banner it replaces in plan 000. Decision 3 now names the star from `features/watchlist` and a vector drawable for its Android fallback. Decision 4 now names Expo UI's `SegmentedButton` or a row of toggle buttons on Android, because Expo UI in SDK 58 has no connected button group; the Android mockup follows plan 003's spike. Decision 8 now says when Android's haptics respect the touch feedback setting. Decision 11 records the names and the change shown as colored text. Decisions 5 and 6 describe this plan's first scope, which the points above update.
 - **Motion:**
   - skeletons fade into content linearly, with an opaque skeleton over content that never fades itself;
@@ -439,6 +439,7 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
     - no accent showing on the trailing side.
   - **The tint:** Aitor questioned a flash on every tick at about one tick per second per stock. The agent proposed limiting it to one flash per row every few seconds. Aitor rejected that as inconsistent and removed the tint.
   - **The brand book:** Aitor pushed the overview from a wall of text to a designed page with the screens. Aitor also asked for the reasoning behind each choice, a stronger voice section, and no duplicated color and type text. Aitor rejected calling the sparkline series a "trade-off", since it's a feature.
+  - **The iOS header:** Aitor noticed that the iOS detail screen named the stock only in a small caption, while Android showed the symbol in its app bar. The product designer agreed, citing Apple's guidance that each screen has a useful title, and recommended the symbol as the inline title at all times, which costs no space. The agent added the sector to the screen reader's label. Aitor chose that option after seeing it rendered.
   - **Error states:** after the code review, Aitor asked for a less explicit route error, and for a deep link to an unknown stock to open Stocks rather than an error screen. The agent explained that the route error appears only when a screen fails while rendering, so it became a generic "Something went wrong", and the not-found state was removed.
   - **Details Aitor caught on the cards:**
     - the sparkline's spacing against the price on narrow rows, and smoother lines;

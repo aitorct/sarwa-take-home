@@ -102,7 +102,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 
 | Layer | iOS | Android |
 |---|---|---|
-| Header | Standard navigation bar with the glass back button. The title is the symbol, fading in once the identity row scrolls under the bar. The star is the trailing item. | Top app bar with the back arrow, which mirrors in right-to-left layouts, the symbol as the title, and the star as an action |
+| Header | Standard navigation bar with the glass back button, the symbol as the inline title, shown at all times, and the star as the trailing item. Content scrolls under the bar's scroll-edge effect. | Top app bar with the back arrow, which mirrors in right-to-left layouts, the symbol as the title, and the star as an action |
 | Identity line | "Apple Inc. · Technology", small, with the name in the primary tone | Same |
 | Price | Display-size number, about 40 points, with rolling digits | Same |
 | Change line | "▲ +$2.31 (+1.25%)" in its tone, then the context label | Same |
@@ -111,7 +111,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 | Stat tiles | A 2 × 2 grid: 24-hour low, 24-hour high, market cap, 24-hour volume | Same |
 | About, footnote | An "About" section title over the full description in a card, then "Simulated market data · Prices in USD" | Same |
 
-The screen leads with the number and its chart: the identity stays in one small line and the header title, so the chart gets the room. The star in the header is a native header item, rendered through `Stack.Toolbar.View` so it can host the animated star. The range selector sits below the chart, within thumb reach, so the scrubbing hand never covers the readout.
+The screen leads with the number and its chart. On both platforms, the header's title is the symbol, the same identity the row leads with, and the identity line adds the name and sector. The stock is clear at a glance, and the chart keeps its room. The star in the header is a native header item, rendered through `Stack.Toolbar.View` so it can host the animated star. The range selector sits below the chart, within thumb reach, so the scrubbing hand never covers the readout.
 
 ### Prominence
 
@@ -121,7 +121,7 @@ The screen leads with the number and its chart: the identity stays in one small 
    - For every other range, the reference is the first point of that range's history.
 3. **The chart and its range selector.** 1D is selected each time the screen opens, so the header confirms the number the user saw in the row, and a selection lasts while the screen stays open.
 
-The identity line sits above the price but stays small, orienting the reader without competing with the number.
+The symbol in the header and the identity line above the price name the stock before the eye reaches the number. Both stay well below the price's size, so they orient the reader without competing with it.
 
 **The context label** is one slot with three states, so nothing shifts between them. In order of priority:
 
@@ -141,7 +141,7 @@ The sector sits in the identity line.
 
 | State | Header | Chart | Stats |
 |---|---|---|---|
-| Opened from a row | Name and price from the list cache on the first frame, live at once | Skeleton line, then the chart | Skeleton, then the stats |
+| Opened from a row | The title, name and price from the list cache on the first frame, live at once | Skeleton line, then the chart | Skeleton, then the stats |
 | Deep link on a cold start | Skeleton | Skeleton | Skeleton |
 | Range not cached yet | The price stays live. The change and its period label keep the previous range until the new one arrives or 300 ms pass; after that the label shows the new period and the change shows "—" until the range arrives | After 300 ms the previous line dims, then morphs into the new one | Unchanged |
 | Range failed while connected | The price stays live. The change shows "—" for ranges other than 1D, and 1D keeps the 24-hour change. | "Couldn't load this period" with Try again, after automatic retries. Other ranges stay selectable. | Unchanged |
@@ -151,6 +151,8 @@ The sector sits in the identity line.
 | Everything failed while connected | A full-screen error with Try again. Back still works. | | |
 | Unknown id from a deep link | No message: the Stocks tab opens instead | | |
 | Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Frozen at the last point; the live dot turns gray | Unchanged |
+
+The header's title never shows a placeholder. It stays empty until the stock's symbol is known, such as on a cold deep link with nothing cached, then shows it. It doesn't change while stale or scrubbing.
 
 Deep links are the minimum handling that Expo Router's URLs need, not a feature of their own: a stock's URL opens its detail screen, and an unknown id opens the Stocks tab instead, with no error.
 
@@ -165,7 +167,8 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 
 ### Accessibility
 
-- **The price block** is one element: "Apple Inc., $187.42, up $2.31, 1.25%, past 24 hours".
+- **The title** is the system's, read as the screen's title, such as "AAPL".
+- **The price block** is one element: "Apple Inc., Technology, $187.42, up $2.31, 1.25%, past 24 hours", so the name and sector are heard before the price.
 - **The chart** is one adjustable element.
   - **Label:** "Price chart, past 24 hours".
   - **Value:** "Started at $185.11, now $187.42, up 1.25%. Low $184.90, high $188.02."
@@ -177,6 +180,8 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 
 ### Largest text sizes
 
+- The header's title is drawn by the system: on iOS it grows a few steps and then caps, as in Apple's own apps, and on Android it follows font scaling. A symbol is far shorter than the 15 characters Apple suggests for a title, so it never truncates.
+- The identity line wraps rather than truncating the name.
 - The price scales up to about 1.3 times its size and stays on one line.
 - The context label wraps onto its own line.
 - The stat tiles become one column.
@@ -188,10 +193,12 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 - Tile labels sit **above** their values, because "Capitalización bursátil" is more than twice as long as "Market cap".
 - Range labels come from the catalog. Spanish uses 1D, 1S, 1M, 3M, 1A and 5A, so the segments stay equal in width.
 - The chart doesn't mirror. The native selector and header mirror on their own.
+- The header's title is the symbol in every language. In right-to-left layouts the iOS title stays centered, and the back button and star swap ends.
 
 ### Acceptance criteria
 
 - Opened from a row, the header shows the row's price on the first frame. With 1D selected, its percent equals the row's change.
+- Opened from a row, the header's title shows the symbol on the first frame on both platforms, and keeps showing it while the screen scrolls.
 - Each range updates the change and its label, and every chart ends at the live price.
 - Once 1D has loaded and 2 seconds have passed at the default latency, switching to any range shows no dim and no skeleton.
 - While scrubbing, the header shows the scrubbed price, its change and its time. On release, it shows the live price and the period again.
