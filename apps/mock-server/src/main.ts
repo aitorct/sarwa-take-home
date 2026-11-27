@@ -7,7 +7,9 @@ import { PROTOCOL_VERSION } from '@markets/contracts';
 
 import { buildApp } from './app.ts';
 import { ConfigError, readConfig, type Config } from './config.ts';
+import { Switches } from './dev/switches.ts';
 import { Market } from './engine/market.ts';
+import { Random, streamFor } from './engine/random.ts';
 import { createLatency } from './latency.ts';
 import { banner, createLogger, networkAddresses } from './log.ts';
 import { startHub, StreamHub } from './stream.ts';
@@ -42,8 +44,15 @@ const market = new Market({
 });
 log.debug(`Market ready in ${Math.round(performance.now() - started)} ms`);
 
+const switches = new Switches(config.switches);
 // The hub's frames move the market forward, so its storage stays bounded.
-const hub = new StreamHub({ market, clock, log });
+const hub = new StreamHub({
+  market,
+  clock,
+  log,
+  switches,
+  chaos: { ...config.chaos, random: new Random(streamFor(config.seed, 'chaos')) },
+});
 const stopHub = startHub(hub, {
   every: (milliseconds, task) => {
     const timer = setInterval(task, milliseconds);
@@ -56,6 +65,7 @@ const app = buildApp({
   hub,
   market,
   clock,
+  switches,
   latency: createLatency(config.latencyMs, config.seed),
   sleep: (milliseconds) => sleep(milliseconds),
 });
@@ -79,6 +89,7 @@ process.stdout.write(
     protocolVersion: PROTOCOL_VERSION,
     changed: config.changed,
     addresses: networkAddresses(),
+    switches: switches.describe(),
   }),
 );
 

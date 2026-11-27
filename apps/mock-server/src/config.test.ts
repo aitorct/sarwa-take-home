@@ -12,6 +12,8 @@ describe('readConfig', () => {
       seed: 105,
       tickRate: 1,
       latencyMs: 150,
+      switches: { fail: [], delay: {}, hide: [], stall: false, chaos: false },
+      chaos: { disconnectMs: 30_000, dropRate: 0.05 },
       changed: [],
     });
   });
@@ -28,6 +30,35 @@ describe('readConfig', () => {
     expect([config.seed, config.tickRate, config.latencyMs]).toEqual([7, 5, 0]);
     expect(config.changed).toEqual(['SEED=7', 'TICK_RATE=5', 'LATENCY_MS=0']);
     expect(() => readConfig({ TICK_RATE: '0' })).toThrow(/TICK_RATE/);
+  });
+
+  it('reads the switches from their flags', () => {
+    const config = readConfig({
+      FAIL: 'list, history:1W',
+      DELAY: 'list:5000,history:1D:3000',
+      HIDE: 'PLD,NEE',
+      STALL: '1',
+      CHAOS: 'true',
+    });
+    expect(config.switches).toEqual({
+      fail: ['list', 'history:1W'],
+      delay: { list: 5000, 'history:1D': 3000 },
+      hide: ['PLD', 'NEE'],
+      stall: true,
+      chaos: true,
+    });
+    expect(readConfig({ HIDE: '*' }).switches.hide).toEqual(['*']);
+  });
+
+  it.each([
+    [{ FAIL: 'stocks' }, /FAIL/],
+    [{ FAIL: 'history:2Y' }, /FAIL/],
+    [{ DELAY: 'list' }, /DELAY entry "list"/],
+    [{ DELAY: 'list:soon' }, /DELAY entry/],
+    [{ HIDE: 'brk.b' }, /HIDE/],
+    [{ STALL: 'maybe' }, /STALL/],
+  ])('names an invalid switch: %j', (flags, message) => {
+    expect(() => readConfig(flags)).toThrow(message);
   });
 
   it('names each invalid flag', () => {
@@ -61,11 +92,26 @@ describe('banner', () => {
       protocolVersion: 1,
       changed: ['PORT=4000'],
       addresses: ['192.168.1.20'],
+      switches: '',
     });
     expect(text).toContain('Local:     http://localhost:4000');
     expect(text).toContain('Network:   http://192.168.1.20:4000');
     expect(text).toContain('protocol v1');
     expect(text).toContain('Flags:     PORT=4000');
+  });
+
+  it('says plainly when switches are on', () => {
+    const text = banner({
+      port: 4000,
+      host: '0.0.0.0',
+      protocolVersion: 1,
+      changed: ['FAIL=list'],
+      addresses: [],
+      switches: 'FAIL=list',
+    });
+    expect(text).toContain(
+      'Switches:  FAIL=list. The app shows these failures until pnpm market reset.',
+    );
   });
 
   it('says when the server listens only locally', () => {
@@ -75,6 +121,7 @@ describe('banner', () => {
       protocolVersion: 1,
       changed: [],
       addresses: ['192.168.1.20'],
+      switches: '',
     });
     expect(text).toContain('Listening: 127.0.0.1 only');
     expect(text).not.toContain('192.168.1.20');

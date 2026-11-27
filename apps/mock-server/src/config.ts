@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { switchesFromFlags, type SwitchValues } from './dev/switches.ts';
 import { DEFAULT_SEED } from './universe.ts';
 
 // The server's environment flags. They are the mock server's own, so their schema stays here,
@@ -14,6 +15,15 @@ const Flags = z.object({
   TICK_RATE: z.coerce.number().positive().max(20).default(1),
   // Each REST response waits between half and one and a half times this, as on a phone network.
   LATENCY_MS: z.coerce.number().int().min(0).max(10_000).default(150),
+  // The development switches, off by default; `pnpm market switches` changes them at runtime.
+  FAIL: z.string().default(''),
+  DELAY: z.string().default(''),
+  HIDE: z.string().default(''),
+  STALL: z.stringbool().default(false),
+  CHAOS: z.stringbool().default(false),
+  // How chaos behaves: each connection drops after about this long, and this share of quote frames is lost.
+  CHAOS_DISCONNECT_MS: z.coerce.number().int().min(1000).default(30_000),
+  CHAOS_DROP_RATE: z.coerce.number().min(0).max(1).default(0.05),
 });
 
 type FlagValues = z.infer<typeof Flags>;
@@ -26,6 +36,8 @@ export type Config = {
   readonly seed: number;
   readonly tickRate: number;
   readonly latencyMs: number;
+  readonly switches: SwitchValues;
+  readonly chaos: { readonly disconnectMs: number; readonly dropRate: number };
   /** Every flag set to something other than its default, as `NAME=value`, for the banner. */
   readonly changed: readonly string[];
 };
@@ -47,6 +59,18 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     throw new ConfigError(`Invalid flags:\n${z.prettifyError(result.error)}`);
   }
   const flags = result.data;
+  const switches = switchesFromFlags({
+    fail: flags.FAIL,
+    delay: flags.DELAY,
+    hide: flags.HIDE,
+    stall: flags.STALL,
+    chaos: flags.CHAOS,
+  });
+  if (!switches.values) {
+    throw new ConfigError(
+      `Invalid flags:\n${switches.issues.map((issue) => `✖ ${issue}`).join('\n')}`,
+    );
+  }
   const changed = (Object.keys(flags) as (keyof FlagValues)[])
     .filter((name) => flags[name] !== DEFAULTS[name])
     .map((name) => `${name}=${String(flags[name])}`);
@@ -58,6 +82,8 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     seed: flags.SEED,
     tickRate: flags.TICK_RATE,
     latencyMs: flags.LATENCY_MS,
+    switches: switches.values,
+    chaos: { disconnectMs: flags.CHAOS_DISCONNECT_MS, dropRate: flags.CHAOS_DROP_RATE },
     changed,
   };
 }

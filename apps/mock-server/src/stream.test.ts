@@ -12,7 +12,8 @@ import {
   StreamHub,
   type StreamSocket,
 } from './stream.ts';
-import { testApp, testMarket, TEST_NOW } from './testing.ts';
+import { Switches } from './dev/switches.ts';
+import { testApp, testChaos, testMarket, TEST_NOW } from './testing.ts';
 
 let now = TEST_NOW;
 const { app, hub } = testApp({ clock: () => now });
@@ -255,7 +256,13 @@ describe('connections that stop answering', () => {
 
   it('closes a connection whose unsent data passes 1 MB', () => {
     let clock = TEST_NOW;
-    const local = new StreamHub({ market: testMarket(), clock: () => clock, log: quiet });
+    const local = new StreamHub({
+      market: testMarket(),
+      clock: () => clock,
+      log: quiet,
+      switches: new Switches(),
+      chaos: testChaos(),
+    });
     const slow = fakeSocket(MAX_BUFFERED_BYTES + 1);
     local.attach(slow as unknown as StreamSocket);
     slow.emit(
@@ -270,7 +277,13 @@ describe('connections that stop answering', () => {
   });
 
   it('closes a connection that doesn’t answer a ping by the next one, and keeps one that does', () => {
-    const local = new StreamHub({ market: testMarket(), clock: () => TEST_NOW, log: quiet });
+    const local = new StreamHub({
+      market: testMarket(),
+      clock: () => TEST_NOW,
+      log: quiet,
+      switches: new Switches(),
+      chaos: testChaos(),
+    });
     const answering = fakeSocket();
     const silent = fakeSocket();
     local.attach(answering as unknown as StreamSocket);

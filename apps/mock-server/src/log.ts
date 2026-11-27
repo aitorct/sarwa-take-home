@@ -59,10 +59,19 @@ export type BannerDetails = {
   readonly protocolVersion: number;
   readonly changed: readonly string[];
   readonly addresses: readonly string[];
+  /** The switches that are on, such as `FAIL=list`, or an empty string. */
+  readonly switches: string;
 };
 
 /** What the server prints when it starts: where to reach it, and every flag that isn't default. */
-export function banner({ port, host, protocolVersion, changed, addresses }: BannerDetails): string {
+export function banner({
+  port,
+  host,
+  protocolVersion,
+  changed,
+  addresses,
+  switches,
+}: BannerDetails): string {
   const reachable = host === '0.0.0.0' || host === '::';
   const lines = [
     '',
@@ -73,6 +82,9 @@ export function banner({ port, host, protocolVersion, changed, addresses }: Bann
       : [`  Listening: ${host} only`]),
     `  Stream:    ws://localhost:${port}/stream, protocol v${protocolVersion}`,
     `  Flags:     ${changed.length === 0 ? 'all at their defaults' : changed.join(' ')}`,
+    ...(switches
+      ? [`  Switches:  ${switches}. The app shows these failures until pnpm market reset.`]
+      : []),
     '',
   ];
   return lines.join('\n');

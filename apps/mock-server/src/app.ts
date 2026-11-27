@@ -1,6 +1,8 @@
 import fastifyWebsocket from '@fastify/websocket';
 import { fastify, type FastifyInstance } from 'fastify';
 
+import { controlRoutes } from './dev/control.ts';
+import { targetsFor } from './dev/switches.ts';
 import { apiError } from './errors.ts';
 import type { Logger } from './log.ts';
 import { assetRoutes, type RestOptions } from './rest.ts';
@@ -16,6 +18,7 @@ export type AppOptions = RestOptions & {
  * `inject`. Each plan task adds what its feature needs to the options.
  */
 export function buildApp({ log, hub, ...rest }: AppOptions): FastifyInstance {
+  const { switches, sleep } = rest;
   // Fastify's own JSON logger stays off; the server prints readable lines through `log`.
   const app = fastify({ logger: false });
 
@@ -31,8 +34,28 @@ export function buildApp({ log, hub, ...rest }: AppOptions): FastifyInstance {
   // The socket. A message over 64 KB closes the connection with code 1009, through ws's maxPayload.
   void app.register(fastifyWebsocket, { options: { maxPayload: MAX_MESSAGE_BYTES } });
   void app.register(async (scope) => {
-    scope.get('/stream', { websocket: true }, (socket) => hub.attach(socket));
+    scope.get(
+      '/stream',
+      {
+        websocket: true,
+        // DELAY=stream holds the upgrade, and FAIL=stream refuses it, before the socket opens.
+        onRequest: async (_request, reply) => {
+          const targets = targetsFor('stream');
+          const delay = switches.delayFor(targets);
+          if (delay > 0) await sleep(delay);
+          if (switches.fails(targets)) {
+            return reply
+              .code(503)
+              .send(apiError('unavailable', `A simulated failure, from ${switches.describe()}`));
+          }
+          return undefined;
+        },
+      },
+      (socket) => hub.attach(socket),
+    );
   });
+
+  controlRoutes(app, { switches, hub, log });
 
   // Fastify's default not-found and error bodies don't match the API's, so both answer with it.
   app.setNotFoundHandler((request, reply) => {

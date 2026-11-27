@@ -101,6 +101,9 @@ module.exports = defineConfig([
           includeTypes: true,
         },
       ],
+      // Each Zod schema shares its name with the type inferred from it, as Zod documents.
+      // TypeScript already reports real redeclarations.
+      '@typescript-eslint/no-redeclare': 'off',
     },
   },
   {
@@ -108,9 +111,6 @@ module.exports = defineConfig([
     rules: {
       // contracts declares only zod and imports no Node module, so the app can always import it.
       'import/no-nodejs-modules': 'error',
-      // Each Zod schema shares its name with the type inferred from it, as Zod documents.
-      // TypeScript already reports real redeclarations.
-      '@typescript-eslint/no-redeclare': 'off',
     },
   },
 

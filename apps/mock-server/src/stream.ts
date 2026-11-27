@@ -11,7 +11,9 @@ import {
   type ServerMessage,
 } from '@markets/contracts';
 
+import type { Switches } from './dev/switches.ts';
 import type { Market } from './engine/market.ts';
+import type { Random } from './engine/random.ts';
 import type { Logger } from './log.ts';
 
 /** How often quote frames go out. */
@@ -44,12 +46,25 @@ type Connection = {
   /** The time of the last quote sent for each asset, so a frame never repeats or goes back. */
   readonly sent: Map<string, number>;
   alive: boolean;
+  /** While chaos is on, when this connection drops. */
+  chaosDeadline: number | undefined;
+};
+
+export type ChaosOptions = {
+  /** Each connection drops after an exponential draw around this long. */
+  readonly disconnectMs: number;
+  /** The share of quote frames lost; heartbeats are never lost, so chaos tests reconnection. */
+  readonly dropRate: number;
+  /** Its own seeded stream, so a chaos run repeats. */
+  readonly random: Random;
 };
 
 export type HubOptions = {
   readonly market: Market;
   readonly clock: () => number;
   readonly log: Logger;
+  readonly switches: Switches;
+  readonly chaos: ChaosOptions;
 };
 
 function text(data: unknown): string {
@@ -64,13 +79,17 @@ export class StreamHub {
   readonly #market: Market;
   readonly #clock: () => number;
   readonly #log: Logger;
+  readonly #switches: Switches;
+  readonly #chaos: ChaosOptions;
   readonly #connections = new Map<StreamSocket, Connection>();
   #lastFrame: number;
 
-  constructor({ market, clock, log }: HubOptions) {
+  constructor({ market, clock, log, switches, chaos }: HubOptions) {
     this.#market = market;
     this.#clock = clock;
     this.#log = log;
+    this.#switches = switches;
+    this.#chaos = chaos;
     this.#lastFrame = clock();
   }
 
@@ -85,6 +104,7 @@ export class StreamHub {
       subscriptions: new Set(),
       sent: new Map(),
       alive: true,
+      chaosDeadline: undefined,
     };
     this.#connections.set(socket, connection);
     this.#log.info(`Socket opened, ${this.#connections.size} open`);
@@ -163,7 +183,7 @@ export class StreamHub {
   }
 
   #known(id: string): boolean {
-    return AssetId.safeParse(id).success && this.#market.has(id);
+    return AssetId.safeParse(id).success && this.#market.has(id) && !this.#switches.isHidden(id);
   }
 
   /** Sends each connection the latest quote of every subscribed asset that ticked since the last frame. */
@@ -172,7 +192,7 @@ export class StreamHub {
     this.#market.advance(now);
     const ticked = new Set(this.#market.tickedBetween(this.#lastFrame, now));
     this.#lastFrame = now;
-    if (ticked.size === 0) return;
+    const chaos = this.#switches.chaos;
 
     const quotes = new Map<string, Quote>();
     const quoteFor = (id: string): Quote => {
@@ -190,16 +210,31 @@ export class StreamHub {
         connection.socket.terminate();
         continue;
       }
+      if (!chaos) {
+        connection.chaosDeadline = undefined;
+      } else if (connection.chaosDeadline === undefined) {
+        connection.chaosDeadline =
+          now + this.#chaos.disconnectMs * this.#chaos.random.exponential();
+      } else if (now >= connection.chaosDeadline) {
+        connection.socket.terminate();
+        this.#log.info(`Chaos dropped a socket, ${this.#connections.size} open`);
+        continue;
+      }
+
       const frame: Quote[] = [];
       for (const id of connection.subscriptions) {
-        if (!ticked.has(id)) continue;
+        if (!ticked.has(id) || this.#switches.isHidden(id)) continue;
         const quote = quoteFor(id);
         if (quote.ts <= (connection.sent.get(id) ?? -1)) continue;
         connection.sent.set(id, quote.ts);
         frame.push(quote);
       }
-      if (frame.length > 0)
-        this.#send(connection, { v: PROTOCOL_VERSION, type: 'quotes', quotes: frame });
+      if (frame.length === 0) continue;
+      if (chaos && this.#chaos.random.uniform() < this.#chaos.dropRate) {
+        this.#log.debug('Chaos dropped a quote frame');
+        continue;
+      }
+      this.#send(connection, { v: PROTOCOL_VERSION, type: 'quotes', quotes: frame });
     }
   }
 
@@ -227,6 +262,13 @@ export class StreamHub {
     for (const connection of this.#connections.values()) connection.socket.close(code, reason);
   }
 
+  /** Drops every connection with no close frame, as a lost network would. Returns how many. */
+  dropAll(): number {
+    const sockets = [...this.#connections.keys()];
+    for (const socket of sockets) socket.terminate();
+    return sockets.length;
+  }
+
   #error(
     connection: Connection,
     code: KnownSocketErrorCode,
@@ -243,7 +285,8 @@ export class StreamHub {
   }
 
   #send(connection: Connection, message: ServerMessage): void {
-    if (connection.socket.readyState !== OPEN) return;
+    // A stalled hub keeps its sockets open but sends nothing, heartbeats included.
+    if (this.#switches.stall || connection.socket.readyState !== OPEN) return;
     connection.socket.send(JSON.stringify(message));
   }
 }

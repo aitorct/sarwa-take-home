@@ -3,6 +3,8 @@ import type { FastifyInstance } from 'fastify';
 
 import { buildApp, type AppOptions } from './app.ts';
 import { Market } from './engine/market.ts';
+import { Switches } from './dev/switches.ts';
+import { Random, streamFor } from './engine/random.ts';
 import { createLogger } from './log.ts';
 import { StreamHub } from './stream.ts';
 import { ANCHOR, DEFAULT_SEED, UNIVERSE } from './universe.ts';
@@ -24,9 +26,15 @@ export function testMarket(): Market {
   return shared;
 }
 
+/** Chaos options with a seeded stream, for hubs built in tests. */
+export function testChaos(seed = 1, dropRate = 0.05) {
+  return { disconnectMs: 30_000, dropRate, random: new Random(streamFor(seed, 'chaos')) };
+}
+
 export type TestApp = {
   readonly app: FastifyInstance;
   readonly hub: StreamHub;
+  readonly switches: Switches;
   /** Every wait the app asked for, in milliseconds, in order. */
   readonly waits: number[];
   readonly lines: string[];
@@ -38,10 +46,20 @@ export function testApp(overrides: Partial<AppOptions> = {}): TestApp {
   const log = createLogger('debug', (line) => lines.push(line));
   const market = overrides.market ?? testMarket();
   const clock = overrides.clock ?? (() => TEST_NOW);
-  const hub = overrides.hub ?? new StreamHub({ market, clock, log });
+  const switches = overrides.switches ?? new Switches();
+  const hub =
+    overrides.hub ??
+    new StreamHub({
+      market,
+      clock,
+      log,
+      switches,
+      chaos: testChaos(),
+    });
   const app = buildApp({
     log,
     hub,
+    switches,
     market,
     clock,
     latency: () => 0,
@@ -50,5 +68,5 @@ export function testApp(overrides: Partial<AppOptions> = {}): TestApp {
     },
     ...overrides,
   });
-  return { app, hub, waits, lines };
+  return { app, hub, switches, waits, lines };
 }
