@@ -6,3 +6,8 @@ import './ui/theme/unistyles';
 import './i18n';
 import './ui/motion/setup';
 import 'expo-router/entry';
+
+// Temporary, for plan 004: checks that each device reaches the mock server. Removed in task 11.
+import { runServerProbe } from './core/api/probe';
+
+if (__DEV__) runServerProbe();
