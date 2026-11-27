@@ -9,13 +9,16 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
 
 ## 1. Devices
 
-- Call `list-devices` and use the iPhone simulator on iOS 27.2 and the Pixel emulator on API 37 that earlier plans used, unless the change needs another device. Start a stopped one with `boot-device`.
+- Call `list-devices` and use the iPhone 18 Pro simulator on iOS 27.2 and the `Pixel_10_Pro` emulator on API 37 that earlier plans used, unless the change needs another device. Start a stopped one with `boot-device`. The Android build takes the AVD name, `Pixel_10_Pro`; Argent's tools take its serial, such as `emulator-5554`.
 - The app is `com.aitorct.markets` on both platforms.
 
 ## 2. Metro
 
 - Run `nvm use` before any `pnpm` command: pnpm needs the Node version in `.nvmrc`.
-- If `debugger-status` reports `metro_not_running`, start Metro in the background from `apps/mobile` with `pnpm exec expo start`. Never set `CI=1` for Metro, because it turns off file watching.
+- Call `debugger-status` with each device's id to see where things stand:
+  - `connected`: Metro is running and the app is attached, so it's installed and running.
+  - `no_app_connected`: Metro is running, but the app isn't attached. Start it with `launch-app` or `restart-app`. On Android, run `adb -s <serial> reverse tcp:8081 tcp:8081` first.
+  - `metro_not_running`: start Metro in the background from `apps/mobile` with `pnpm exec expo start`. Never set `CI=1` for Metro, because it turns off file watching.
 - After adding or removing a dependency, restart Metro with `--clear`. pnpm's folder names change, and Metro's cache still points at the old ones.
 
 ## 3. Build or reload
@@ -24,6 +27,8 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
 |---|---|
 | JavaScript or TypeScript only | Nothing: Fast Refresh applies it. Use `restart-app` for a clean start. |
 | A native dependency, `app.config.ts`, a config plugin, or a module in `apps/mobile/modules/` | Rebuild that platform. |
+
+A fresh session can't tell from the files whether the installed build is current. Build a platform when `launch-app` reports that the app isn't installed, or when the app starts with an error about a missing native module, such as one that isn't registered.
 
 Run the builds from `apps/mobile`. Write each build's output to a log file and check the exit code, because piping a build through `tail` hides a failure.
 
@@ -50,7 +55,7 @@ Each plan that adds a route adds its link here.
 
 ## 5. Check
 
-On each platform:
+Start with `restart-app` on each platform, so no state from an earlier session remains in memory, such as a sample left showing by a development screen. Then, on each platform:
 
 1. **Screen and accessibility tree.** Interaction tools return both. Check the plan's acceptance criteria against them: labels as screen readers read them, roles, selected states, and frames. Frames are fractions of the screen, so multiply them by the screen's size in points or dp to check a 44-point or 48 dp touch target.
 2. **Logs.** `debugger-log-registry` with the `warning` and `error` levels shows no new entries.
@@ -67,5 +72,5 @@ Leave both devices in light mode and English when done.
 
 ## 6. Report
 
-- Keep full-resolution screenshots of each changed screen on both platforms, named `<screen>-<platform>-<theme>.png`, for the Verification table in the pull request.
+- Keep full-resolution screenshots of each changed screen on both platforms, named `<screen>-<platform>-<theme>.png`, for the Verification table in the pull request. Save them in the session's scratchpad, outside the repository; Argent's own recordings land in `.argent/recordings/`; keep that folder out of commits too.
 - Report what was checked, on which devices and OS versions, and what couldn't be checked.
