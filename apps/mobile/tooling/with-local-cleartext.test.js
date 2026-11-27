@@ -60,12 +60,30 @@ describe('with-local-cleartext', () => {
     fs.rmSync(projectRoot, { recursive: true, force: true });
   });
 
-  it('adds the override host once', async () => {
-    const { read, projectRoot } = await runPlugin({ extraHosts: ['192.168.1.20', 'localhost'] });
+  it('adds the override host', async () => {
+    const { read, projectRoot } = await runPlugin({ apiUrl: 'http://192.168.1.20:4000' });
     const release = read('main');
     expect(release).toContain('<domain includeSubdomains="false">192.168.1.20</domain>');
     expect(release.match(/<domain /g)).toHaveLength(4);
     fs.rmSync(projectRoot, { recursive: true, force: true });
+  });
+
+  it('lists a local host the override names only once', async () => {
+    const { read, projectRoot } = await runPlugin({ apiUrl: 'http://localhost:4001' });
+    expect(read('main').match(/<domain /g)).toHaveLength(3);
+    fs.rmSync(projectRoot, { recursive: true, force: true });
+  });
+
+  it.each([
+    ['an http URL', 'http://192.168.1.20:4000', '192.168.1.20'],
+    ['an https URL', ' https://markets.local ', 'markets.local'],
+    ['an IPv6 address, without its brackets', 'http://[fd00::1]:4000', 'fd00::1'],
+    ['a local host already allowed', 'http://localhost:4001', 'localhost'],
+    ['a URL the app ignores', 'ws://192.168.1.20:4000', undefined],
+    ['text that isn’t a URL', 'markets', undefined],
+    ['nothing', undefined, undefined],
+  ])('reads the override’s host from %s', (_name, url, host) => {
+    expect(withLocalCleartext.hostOfApiUrl(url)).toBe(host);
   });
 
   it('keeps cleartext everywhere in debug and debugOptimized builds', async () => {

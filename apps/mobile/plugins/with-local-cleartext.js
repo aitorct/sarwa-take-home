@@ -20,6 +20,22 @@ const HEADER =
   '<?xml version="1.0" encoding="utf-8"?>\n<!-- Written by plugins/with-local-cleartext.js. -->\n';
 
 /**
+ * EXPO_PUBLIC_API_URL's host, when the app would use the URL: an http or https URL, as
+ * core/config accepts. An IPv6 address loses its brackets, which Android's <domain> doesn't take.
+ * @param {string | undefined} url
+ * @returns {string | undefined}
+ */
+function hostOfApiUrl(url) {
+  const trimmed = url?.trim();
+  if (!trimmed || !/^https?:\/\/[^/?#\s]+/.test(trimmed)) return undefined;
+  try {
+    return new URL(trimmed).hostname.replace(/^\[(.*)\]$/, '$1') || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * The release config: cleartext to the local hosts, and to any extra host such as
  * EXPO_PUBLIC_API_URL's, and nothing else.
  * @param {string[]} [extraHosts]
@@ -55,9 +71,10 @@ function write(file, contents) {
   fs.writeFileSync(file, contents);
 }
 
-/** @type {import('expo/config-plugins').ConfigPlugin<{ extraHosts?: string[] } | undefined>} */
+/** @type {import('expo/config-plugins').ConfigPlugin<{ apiUrl?: string } | undefined>} */
 function withLocalCleartext(config, options) {
-  const extraHosts = options?.extraHosts ?? [];
+  const apiHost = hostOfApiUrl(options?.apiUrl);
+  const extraHosts = apiHost ? [apiHost] : [];
   config = withAndroidManifest(config, (manifest) => {
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest.modResults);
     application.$['android:networkSecurityConfig'] = `@xml/${RESOURCE}`;
@@ -77,6 +94,7 @@ function withLocalCleartext(config, options) {
 }
 
 module.exports = withLocalCleartext;
+module.exports.hostOfApiUrl = hostOfApiUrl;
 module.exports.releaseConfig = releaseConfig;
 module.exports.debugConfig = debugConfig;
 module.exports.LOCAL_HOSTS = LOCAL_HOSTS;
