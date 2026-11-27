@@ -71,7 +71,7 @@ describe('QuoteStore', () => {
     expect(onStats).toHaveBeenCalledTimes(1);
   });
 
-  it('updates the reference without a price change, keeping the last move and its time', () => {
+  it('updates the reference without a price change, keeping the change’s time but no move', () => {
     const store = new QuoteStore();
     store.apply([quote({ ts: T0, price: '189.00' })], 'rest');
     store.apply([quote({ ts: T0 + 1000, price: '189.10' })], 'frame');
@@ -89,7 +89,7 @@ describe('QuoteStore', () => {
     expect(store.getHeadline('AAPL')).toEqual({
       price: '189.10',
       changedAt: T0 + 1000,
-      move: 'up',
+      move: 'none',
       reference24h: '187.00',
       reference24hTs: T0 - DAY + TAIL_STEP_MS,
     });

@@ -19,7 +19,11 @@ export type Headline = Readonly<{
   price: string;
   /** The server's time of the last price change, not of the last quote. */
   changedAt: number;
-  /** `up` or `down` when a live frame changed the price; `none` for a snapshot or a REST payload. */
+  /**
+   * `up` or `down` when a live frame changed the price in this headline; `none` when a snapshot or
+   * a REST payload changed it, or when only the 24-hour reference changed, so a new headline rolls
+   * the header only for a live price change.
+   */
   move: Direction;
   reference24h: string;
   reference24hTs: number;
@@ -145,7 +149,7 @@ export class QuoteStore {
               quote.ts,
               source === 'frame' ? direction(headline.price, quote.price) : 'none',
             )
-          : headlineOf(quote, headline.changedAt, headline.move);
+          : headlineOf(quote, headline.changedAt, 'none');
         notify(quote.id, 'headline');
       }
       if (
