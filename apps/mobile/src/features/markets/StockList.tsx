@@ -20,15 +20,16 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ListedAsset } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
 import { useMaxPriceDigits, useQuoteSubscription } from '@/core/realtime';
+import { useCapsuleInset } from '@/core/status';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { SwipeGroup } from '@/ui/gestures';
+import { useTabBarClearance } from '@/ui/overlay';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
@@ -49,8 +50,6 @@ import { PlaceholderRow, SkeletonFadeContext } from './skeleton/SkeletonRow';
 const VISIBLE_COMMIT_MS = 250;
 // Built once on the JavaScript thread; the worklet captures the config itself.
 const FADE = timing(duration.standard, 'fade');
-/** The iPhone tab bar's height above the home indicator, which the list scrolls under. */
-const IOS_TAB_BAR_HEIGHT = 49;
 
 /**
  * The height an empty list's view gets, so it centers between the title and the tab bar. On iOS
@@ -59,12 +58,12 @@ const IOS_TAB_BAR_HEIGHT = 49;
  */
 function useEmptyHeight() {
   const headerHeight = useHeaderHeight();
-  const { bottom } = useSafeAreaInsets();
+  const tabBar = useTabBarClearance();
   const [listHeight, setListHeight] = useState<number>();
   const onLayout = (event: LayoutChangeEvent) => setListHeight(event.nativeEvent.layout.height);
   const height =
     Platform.OS === 'ios' && listHeight !== undefined
-      ? listHeight - headerHeight - bottom - IOS_TAB_BAR_HEIGHT
+      ? listHeight - headerHeight - tabBar
       : undefined;
   return { height, onLayout };
 }
@@ -217,6 +216,8 @@ export function StockList({
   const { layout, measure } = useRowLayout(assets ?? []);
   const { phase, fade, returned } = useFadeIn(assets, layout);
   const empty = useEmptyHeight();
+  // The capsule floats over the list's end, so the list makes room for it while it shows.
+  const capsule = useCapsuleInset();
 
   // Enough placeholders to fill the screen.
   const placeholders = Math.ceil(window.height / theme.size.rowMinHeight);
@@ -281,8 +282,13 @@ export function StockList({
             onLayout={empty.onLayout}
             style={styles.list}
             contentContainerStyle={
-              count > 0 ? styles.content : empty.height ? { height: empty.height } : styles.fill
+              count > 0
+                ? styles.content(capsule)
+                : empty.height
+                  ? { height: empty.height }
+                  : styles.fill
             }
+            scrollIndicatorInsets={{ bottom: capsule }}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -302,7 +308,8 @@ export function StockList({
 
 const styles = StyleSheet.create((theme) => ({
   list: { flex: 1, backgroundColor: theme.colors.bg },
-  content: { paddingBottom: theme.space[4] },
+  // 16 points under the card, plus the capsule while it shows.
+  content: (capsule: number) => ({ paddingBottom: theme.space[4] + capsule }),
   // On Android, an empty list's view fills the space between the app bar and the tab bar.
   fill: { flexGrow: 1 },
 }));
