@@ -44,6 +44,7 @@ export function buildApp({ log, hub, ...rest }: AppOptions): FastifyInstance {
           const delay = switches.delayFor(targets);
           if (delay > 0) await sleep(delay);
           if (switches.fails(targets)) {
+            log.info(`Refused a socket, from ${switches.describe()}`);
             return reply
               .code(503)
               .send(apiError('unavailable', `A simulated failure, from ${switches.describe()}`));

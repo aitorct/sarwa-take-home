@@ -9,7 +9,7 @@ import { isLoopback } from './control.ts';
 import { NO_SWITCHES, Switches, type SwitchValues } from './switches.ts';
 
 let now = TEST_NOW;
-const { app, hub, switches, waits } = testApp({ clock: () => now, latency: () => 100 });
+const { app, hub, switches, waits, lines } = testApp({ clock: () => now, latency: () => 100 });
 
 beforeAll(async () => {
   await app.ready();
@@ -145,6 +145,7 @@ describe('the socket switches', () => {
   it('refuse the upgrade with FAIL=stream', async () => {
     await put({ fail: ['stream'] });
     await expect(app.injectWS('/stream')).rejects.toThrow(/503/);
+    expect(lines).toContainEqual(expect.stringMatching(/Refused a socket, from FAIL=stream$/));
   });
 
   it('send nothing while stalled, heartbeats included, and pick up again once cleared', async () => {

@@ -96,6 +96,7 @@ describe('banner', () => {
     });
     expect(text).toContain('Local:     http://localhost:4000');
     expect(text).toContain('Network:   http://192.168.1.20:4000');
+    expect(text).toContain('Emulator:  http://10.0.2.2:4000, from the Android emulator');
     expect(text).toContain('protocol v1');
     expect(text).toContain('Flags:     PORT=4000');
   });
@@ -124,6 +125,8 @@ describe('banner', () => {
       switches: '',
     });
     expect(text).toContain('Listening: 127.0.0.1 only');
+    // The emulator still reaches the Mac's loopback.
+    expect(text).toContain('Emulator:  http://10.0.2.2:4000');
     expect(text).not.toContain('192.168.1.20');
     expect(text).toContain('all at their defaults');
   });

@@ -73,6 +73,8 @@ export function banner({
   switches,
 }: BannerDetails): string {
   const reachable = host === '0.0.0.0' || host === '::';
+  // The Android emulator reaches the Mac's loopback on 10.0.2.2.
+  const emulator = reachable || host === '127.0.0.1' || host === 'localhost';
   const lines = [
     '',
     'Markets mock server',
@@ -80,6 +82,7 @@ export function banner({
     ...(reachable
       ? addresses.map((address) => `  Network:   http://${address}:${port}`)
       : [`  Listening: ${host} only`]),
+    ...(emulator ? [`  Emulator:  http://10.0.2.2:${port}, from the Android emulator`] : []),
     `  Stream:    ws://localhost:${port}/stream, protocol v${protocolVersion}`,
     `  Flags:     ${changed.length === 0 ? 'all at their defaults' : changed.join(' ')}`,
     ...(switches

@@ -41,7 +41,15 @@ async function call(
   return JSON.parse(text);
 }
 
-const time = (ts: number) => new Date(ts).toISOString().slice(11, 23);
+// Local time, like the server's own log, so the two line up.
+const clock = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  fractionalSecondDigits: 3,
+  hour12: false,
+});
+const time = (ts: number) => clock.format(new Date(ts));
 const prices = (quotes: readonly Quote[]) =>
   quotes.map((quote) => `${quote.id} ${quote.price}`).join('  ');
 
@@ -69,6 +77,8 @@ async function tail(): Promise<void> {
   const url = new URL('/stream', base);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   const socket = new WebSocket(url);
+  let openedAt = Date.now();
+  let received = 0;
   const frameTimes: number[] = [];
   const heartbeatTimes: number[] = [];
   const changes = new Map<string, number>();
@@ -77,6 +87,7 @@ async function tail(): Promise<void> {
   let opened = false;
   socket.addEventListener('open', () => {
     opened = true;
+    openedAt = Date.now();
     socket.send(JSON.stringify({ v: 1, type: 'subscribe', ids }));
   });
   socket.addEventListener('message', (event) => {
@@ -86,6 +97,7 @@ async function tail(): Promise<void> {
       return;
     }
     const message = parsed.data;
+    received++;
     process.stdout.write(`${describe(message)}\n`);
     if (message.type === 'heartbeat') heartbeatTimes.push(Date.now());
     if (message.type === 'quotes') frameTimes.push(Date.now());
@@ -98,36 +110,57 @@ async function tail(): Promise<void> {
       }
     }
   });
-  // A socket that drops after opening reports its close code; one that never opened can't be reached.
+  /** Sums up what arrived, whether the tail ran its course or the socket closed early. */
+  const summarize = () => {
+    const elapsed = (Date.now() - openedAt) / 1000;
+    if (received === 0) {
+      process.stdout.write(`\nNothing arrived in ${elapsed.toFixed(1)} s.\n`);
+      return;
+    }
+    const gaps = (times: readonly number[]) =>
+      times.slice(1).map((at, index) => at - times[index]!);
+    const longestHeartbeatGap = Math.max(0, ...gaps(heartbeatTimes));
+    const meanFrameGap =
+      gaps(frameTimes).reduce((sum, gap) => sum + gap, 0) / Math.max(1, frameTimes.length - 1);
+    process.stdout.write(
+      [
+        '',
+        `In ${elapsed.toFixed(1)} s: ${frameTimes.length} quote frames, about ${Math.round(meanFrameGap)} ms apart; ` +
+          `${heartbeatTimes.length} heartbeats, at most ${longestHeartbeatGap} ms apart (every ${HEARTBEAT_INTERVAL_MS} ms expected)`,
+        ...ids.map((id) => {
+          const count = changes.get(id) ?? 0;
+          return `  ${id}: ${count} price changes${count > 0 ? `, ${(elapsed / count).toFixed(1)} s apart on average` : ''}`;
+        }),
+        '',
+      ].join('\n'),
+    );
+  };
+
+  // A socket that drops after opening reports its close code. One that never opened was either
+  // refused, which /health tells apart, or can't be reached at all.
   socket.addEventListener('error', () => {
-    if (!opened) fail(`Can't reach the mock server's socket at ${url.href}.`);
+    if (opened) return;
+    void fetch(new URL('/health', base))
+      .then((response) => response.ok)
+      .catch(() => false)
+      .then((up) =>
+        fail(
+          up
+            ? `The mock server is up but refused the socket at ${url.href}. Is fail on for stream? Check pnpm market switches.`
+            : `Can't reach the mock server at ${base}. Start it with pnpm server.`,
+        ),
+      );
   });
   socket.addEventListener('close', (event) => {
+    // A socket that never opened is explained by the error handler.
+    if (!opened) return;
+    summarize();
     process.stdout.write(`Closed with code ${event.code}\n`);
     process.exit(0);
   });
 
   if (seconds !== undefined) {
-    setTimeout(() => {
-      const gaps = (times: readonly number[]) =>
-        times.slice(1).map((at, index) => at - times[index]!);
-      const longestHeartbeatGap = Math.max(0, ...gaps(heartbeatTimes));
-      const meanFrameGap =
-        gaps(frameTimes).reduce((sum, gap) => sum + gap, 0) / Math.max(1, frameTimes.length - 1);
-      process.stdout.write(
-        [
-          '',
-          `In ${seconds} s: ${frameTimes.length} quote frames, about ${Math.round(meanFrameGap)} ms apart; ` +
-            `${heartbeatTimes.length} heartbeats, at most ${longestHeartbeatGap} ms apart (every ${HEARTBEAT_INTERVAL_MS} ms expected)`,
-          ...ids.map(
-            (id) =>
-              `  ${id}: ${changes.get(id) ?? 0} price changes, ${(seconds / Math.max(1, changes.get(id) ?? 0)).toFixed(1)} s apart on average`,
-          ),
-          '',
-        ].join('\n'),
-      );
-      socket.close(1000);
-    }, seconds * 1000);
+    setTimeout(() => socket.close(1000), seconds * 1000);
   }
 }
 
