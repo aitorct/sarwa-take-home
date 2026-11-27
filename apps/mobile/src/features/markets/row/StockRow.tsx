@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import type { ListedAsset } from '@/core/api';
+import { WatchedStar } from '@/features/watchlist';
 import { SwipeRow } from '@/ui/gestures';
 
 import { Sparkline } from '../sparkline/Sparkline';
@@ -32,9 +33,12 @@ export function StockRow({
             {position.first ? null : <View style={styles.separator} />}
             <Monogram id={asset.id} symbol={asset.symbol} />
             <View style={styles.identity}>
-              <Text style={styles.symbol} numberOfLines={1}>
-                {asset.symbol}
-              </Text>
+              <View style={styles.symbolLine}>
+                <Text style={styles.symbol} numberOfLines={1}>
+                  {asset.symbol}
+                </Text>
+                <WatchedStar id={asset.id} />
+              </View>
               <Text style={styles.name} numberOfLines={1}>
                 {asset.name}
               </Text>
@@ -82,6 +86,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.separator,
   },
   identity: { flex: 1, minWidth: 0 },
+  symbolLine: { flexDirection: 'row', alignItems: 'center', gap: theme.space[1] },
   symbol: { ...theme.typography.rowSymbol, color: theme.colors.textPrimary },
   name: { ...theme.typography.rowName, color: theme.colors.textSecondary },
 }));
