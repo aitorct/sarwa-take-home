@@ -5,3 +5,4 @@ import es from './locales/es.json';
 export const assetDetailCatalogs = { en, es };
 
 export { AssetDetailScreen } from './AssetDetailScreen';
+export { RANGES, useRangeOptions, type RangeKey } from './rangeOptions';
