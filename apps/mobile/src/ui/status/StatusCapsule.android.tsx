@@ -27,6 +27,7 @@ export function StatusCapsule({ content, onInsetChange }: StatusCapsuleProps) {
 
   return (
     <Animated.View
+      testID="capsule-layout"
       style={[styles.snackbar(lines), containerStyle, contentStyle]}
       onLayout={onLayout}
       needsOffscreenAlphaCompositing

@@ -5,7 +5,11 @@ import { duration } from '@/ui/motion';
 
 import { StatusCapsule as AndroidCapsule } from '../StatusCapsule.android';
 import { StatusCapsule as IosCapsule } from '../StatusCapsule.ios';
-import type { CapsuleContent, StatusCapsuleProps } from '../StatusCapsule.types';
+import {
+  CAPSULE_TRAVEL,
+  type CapsuleContent,
+  type StatusCapsuleProps,
+} from '../StatusCapsule.types';
 
 // Reanimated's helper is typed for web elements; it reads a test instance's animated style.
 const getAnimatedStyle = getAnimatedStyleUntyped as unknown as (
@@ -32,9 +36,10 @@ async function wait(ms: number) {
   });
 }
 
-/** The capsule's measured height, as native layout would report it. */
-async function layout(label: string, height: number) {
-  await fireEvent(screen.getByLabelText(label), 'layout', {
+/** The capsule's measured height, as native layout would report it to the view that measures it. */
+async function layout(height: number) {
+  const measured = screen.getByTestId('capsule-layout', { includeHiddenElements: true });
+  await fireEvent(measured, 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 200, height } },
   });
 }
@@ -88,17 +93,17 @@ describe.each([
     const { onInsetChange } = await mount(RECONNECTING);
     expect(onInsetChange).not.toHaveBeenCalled();
 
-    await layout('Reconnecting…', 40);
+    await layout(40);
     expect(onInsetChange).toHaveBeenLastCalledWith(48);
 
     // A swap that wraps the text grows it.
-    await layout('Reconnecting…', 60);
+    await layout(60);
     expect(onInsetChange).toHaveBeenLastCalledWith(68);
   });
 
   it('clears the inset only once its leave has finished', async () => {
     const { onInsetChange, update } = await mount(RECONNECTING);
-    await layout('Reconnecting…', 40);
+    await layout(40);
     await wait(duration.standard);
 
     await update(undefined);
@@ -114,7 +119,7 @@ describe.each([
 
   it('re-enters when a message arrives mid-leave, never clearing the inset', async () => {
     const { onInsetChange, update } = await mount(RECONNECTING);
-    await layout('Reconnecting…', 40);
+    await layout(40);
     await wait(duration.standard);
 
     await update(undefined);
@@ -127,9 +132,34 @@ describe.each([
     expect(screen.getByText('Live')).toBeOnTheScreen();
   });
 
+  it('fades as it moves, so position and opacity finish together', async () => {
+    const { update } = await mount(RECONNECTING);
+    await layout(40);
+    await wait(1000);
+    const capsule = () => getAnimatedStyle(screen.getByLabelText('Reconnecting…'));
+    const state = () => {
+      const style = capsule();
+      const [{ translateY }] = style.transform as [{ translateY: number }];
+      return { opacity: Number(style.opacity), travel: translateY / CAPSULE_TRAVEL };
+    };
+    expect(state()).toEqual({ opacity: 1, travel: 0 });
+
+    await update(undefined);
+    let last = 1;
+    for (let step = 0; step < 3; step += 1) {
+      await wait(duration.standard / 4);
+      const { opacity, travel } = state();
+      // Mid-flight, and as far down as it is faded: it never stands still while it fades.
+      expect(opacity).toBeLessThan(last);
+      expect(opacity).toBeGreaterThan(0);
+      expect(opacity + travel).toBeCloseTo(1, 2);
+      last = opacity;
+    }
+  });
+
   it('pulses the connecting dot, and stops when the message changes', async () => {
     const { update } = await mount(RECONNECTING);
-    await layout('Reconnecting…', 40);
+    await layout(40);
     const dot = () => screen.getByTestId('capsule-dot');
 
     const seen = new Set<number>();

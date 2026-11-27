@@ -46,6 +46,7 @@ export function CapsuleMark({
   mark,
   glyphSize,
   offset,
+  still = false,
   dotColor,
   glyphColor,
   liveColor,
@@ -53,6 +54,8 @@ export function CapsuleMark({
   mark: Mark;
   glyphSize: number;
   offset: MarkOffset;
+  /** Never pulses, as in the copy the iOS capsule measures. */
+  still?: boolean;
   dotColor: ColorValue;
   glyphColor: ColorValue;
   liveColor: ColorValue;
@@ -60,7 +63,7 @@ export function CapsuleMark({
   const reduced = useMotionPreference();
   const scale = iconScale(useWindowDimensions().fontScale, MAX_SCALE);
   const opacity = useSharedValue(1);
-  const pulses = mark === 'pulse' && !reduced;
+  const pulses = mark === 'pulse' && !reduced && !still;
 
   useEffect(() => {
     if (!pulses) {
