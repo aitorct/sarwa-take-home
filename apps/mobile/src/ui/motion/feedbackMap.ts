@@ -26,7 +26,7 @@ export type SystemPreset =
 
 /** The motion token each interaction pairs with. */
 export const FEEDBACK_MOTION: Record<FeedbackName, string> = {
-  swipeThreshold: 'duration.fast',
+  swipeThreshold: 'none',
   toggleOn: 'spring.pop',
   toggleOff: 'spring.settle',
   selection: 'duration.morph',
