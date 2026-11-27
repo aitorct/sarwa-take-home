@@ -439,6 +439,7 @@ The spec is in place. `docs/design/` holds the UX foundations, the motion and ha
     - no accent showing on the trailing side.
   - **The tint:** Aitor questioned a flash on every tick at about one tick per second per stock. The agent proposed limiting it to one flash per row every few seconds. Aitor rejected that as inconsistent and removed the tint.
   - **The brand book:** Aitor pushed the overview from a wall of text to a designed page with the screens. Aitor also asked for the reasoning behind each choice, a stronger voice section, and no duplicated color and type text. Aitor rejected calling the sparkline series a "trade-off", since it's a feature.
+  - **Error states:** after the code review, Aitor asked for a less explicit route error, and for a deep link to an unknown stock to open Stocks rather than an error screen. The agent explained that the route error appears only when a screen fails while rendering, so it became a generic "Something went wrong", and the not-found state was removed.
   - **Details Aitor caught on the cards:**
     - the sparkline's spacing against the price on narrow rows, and smoother lines;
     - the star's filled and outline sizes, and the monogram's aspect ratio;
