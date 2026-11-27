@@ -71,6 +71,7 @@ module.exports = defineConfig([
       'apps/mobile/jest.setup.js',
       'apps/mobile/jest.setup-after-env.js',
       'apps/mobile/tooling/**/*.js',
+      'apps/mobile/plugins/**/*.js',
     ],
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },

@@ -1,5 +1,17 @@
 import type { ExpoConfig } from 'expo/config';
 
+// EXPO_PUBLIC_API_URL's host, when set, so Android release builds allow cleartext to it too.
+// Plan 005, Decision 8, explains the plugin.
+function hostOf(url: string | undefined): string | undefined {
+  if (!url?.trim()) return undefined;
+  try {
+    return new URL(url.trim()).hostname || undefined;
+  } catch {
+    return undefined;
+  }
+}
+const apiHost = hostOf(process.env.EXPO_PUBLIC_API_URL);
+
 const config: ExpoConfig = {
   name: 'Markets',
   slug: 'markets',
@@ -36,6 +48,7 @@ const config: ExpoConfig = {
         supportsRTL: false,
       },
     ],
+    ['./plugins/with-local-cleartext', { extraHosts: apiHost ? [apiHost] : [] }],
   ],
   experiments: {
     typedRoutes: true,
