@@ -1,6 +1,7 @@
 // Checks that the project's conventions fail lint: module boundaries, translated strings,
-// right-to-left styles and restricted imports. It writes sample files into a small copy of the
-// app's module layout in a temporary folder, and lints them once with the real ESLint CLI and config.
+// right-to-left styles, restricted imports, and what the workspace's packages may import. It writes
+// sample files into a small copy of the app's module layout and the packages in a temporary folder,
+// and lints them once with the real ESLint CLI and config.
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -25,12 +26,48 @@ const MODULES = {
   'apps/mobile/src/ui/theme/index.ts': 'export const theme = 1;\n',
   'apps/mobile/src/ui/native/index.ts': 'export const RangeSelector = 1;\n',
   'apps/mobile/src/lib/format/index.ts': 'export const format = 1;\n',
+
+  // The workspace's packages, each with its manifest, and stub dependencies to resolve.
+  'apps/mobile/package.json': JSON.stringify({ name: '@markets/mobile' }),
+  'packages/contracts/package.json': JSON.stringify({
+    name: '@markets/contracts',
+    type: 'module',
+    dependencies: { zod: '*' },
+    devDependencies: { vitest: '*' },
+  }),
+  'packages/contracts/tsconfig.json': JSON.stringify({
+    compilerOptions: { module: 'nodenext', allowImportingTsExtensions: true, noEmit: true },
+  }),
+  'packages/contracts/src/index.ts': 'export const contracts = 1;\n',
+  'apps/mock-server/package.json': JSON.stringify({
+    name: '@markets/mock-server',
+    type: 'module',
+    dependencies: { '@markets/contracts': 'workspace:*', fastify: '*' },
+  }),
+  'apps/mock-server/tsconfig.json': JSON.stringify({
+    compilerOptions: { module: 'nodenext', allowImportingTsExtensions: true, noEmit: true },
+  }),
+  'apps/mock-server/node_modules/@markets/contracts/package.json': JSON.stringify({
+    name: '@markets/contracts',
+    main: 'index.js',
+  }),
+  'apps/mock-server/node_modules/@markets/contracts/index.js': 'export const contracts = 1;\n',
+  ...Object.fromEntries(
+    ['zod', 'fastify', 'vitest'].flatMap((name) => [
+      [`node_modules/${name}/package.json`, JSON.stringify({ name, main: 'index.js' })],
+      [`node_modules/${name}/index.js`, 'export {};\n'],
+    ]),
+  ),
 };
 
 const cases = [];
 function addCase(name, dir, extension, code, rule, fails) {
   const file = `${dir ? `${dir}/` : ''}case-${cases.length}.${extension}`;
   cases.push({ name, file: `apps/mobile/src/${file}`, code, rule, fails });
+}
+// A case in one of the workspace's packages, by its path from the repository's root.
+function addPackageCase(name, dir, extension, code, rule, fails) {
+  cases.push({ name, file: `${dir}/case-${cases.length}.${extension}`, code, rule, fails });
 }
 
 // Module boundaries: each forbidden import fails both aliased and relative.
@@ -210,6 +247,98 @@ addCase(
   false,
 );
 
+// The workspace's packages, from plan 004, Decision 9.
+const CONTRACTS = 'packages/contracts/src';
+const SERVER = 'apps/mock-server/src';
+addPackageCase(
+  'contracts importing a package it doesn’t declare',
+  CONTRACTS,
+  'ts',
+  "import 'fastify';\n",
+  'import/no-extraneous-dependencies',
+  true,
+);
+addPackageCase(
+  'contracts importing a type from a package it doesn’t declare',
+  CONTRACTS,
+  'ts',
+  "import type { FastifyInstance } from 'fastify';\nexport type App = FastifyInstance;\n",
+  'import/no-extraneous-dependencies',
+  true,
+);
+addPackageCase(
+  'contracts importing a dev dependency outside its tests',
+  CONTRACTS,
+  'ts',
+  "import 'vitest';\n",
+  'import/no-extraneous-dependencies',
+  true,
+);
+addPackageCase(
+  'contracts importing zod',
+  CONTRACTS,
+  'ts',
+  "import 'zod';\n",
+  'import/no-extraneous-dependencies',
+  false,
+);
+addPackageCase(
+  'a contracts test importing a dev dependency',
+  CONTRACTS,
+  'test.ts',
+  "import 'vitest';\n",
+  'import/no-extraneous-dependencies',
+  false,
+);
+addPackageCase(
+  'contracts importing a Node module',
+  CONTRACTS,
+  'ts',
+  "import { readFileSync } from 'node:fs';\nexport const read = readFileSync;\n",
+  'import/no-nodejs-modules',
+  true,
+);
+addPackageCase(
+  'the mock server importing a Node module',
+  SERVER,
+  'ts',
+  "import { readFileSync } from 'node:fs';\nexport const read = readFileSync;\n",
+  'import/no-nodejs-modules',
+  false,
+);
+addPackageCase(
+  'the mock server reaching contracts by a relative path',
+  SERVER,
+  'ts',
+  "import '../../../packages/contracts/src/index.ts';\n",
+  'import/no-relative-packages',
+  true,
+);
+addPackageCase(
+  'the mock server importing contracts by name',
+  SERVER,
+  'ts',
+  "import '@markets/contracts';\n",
+  'import/no-extraneous-dependencies',
+  false,
+);
+addPackageCase(
+  'the mock server importing a package it doesn’t declare',
+  SERVER,
+  'ts',
+  "import 'zod';\n",
+  'import/no-extraneous-dependencies',
+  true,
+);
+addCase(
+  'the app importing the mock server',
+  'core/storage',
+  'ts',
+  "import '@markets/mock-server';\n",
+  'import/no-unresolved',
+  true,
+);
+
 let fixtureRoot;
 const ruleIdsByFile = new Map();
 
@@ -234,6 +363,8 @@ beforeAll(() => {
         '--format',
         'json',
         'apps/mobile/src',
+        CONTRACTS,
+        SERVER,
       ],
       {
         cwd: fixtureRoot,
