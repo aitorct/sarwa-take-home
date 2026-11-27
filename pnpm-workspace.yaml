@@ -3,6 +3,8 @@ packages:
   - packages/*
 allowBuilds:
   '@fails-components/webtransport-transport-http3-quiche': true
+  # Jest's file watcher ships prebuilt binaries; its script only compiles from source on request.
+  '@parcel/watcher': false
   node-pty: false
   tree-sitter: false
   tree-sitter-javascript: false
@@ -33,6 +35,8 @@ minimumReleaseAgeExclude:
   - 'expo-modules-core@58.2.0'
   - 'expo-modules-jsi@58.0.24'
   - 'expo-router@58.0.33'
+  - 'expo-doctor@1.21.9'
+  - 'jest-expo@58.0.16'
 permissions:
   '@swmansion/argent':
     skills: false
