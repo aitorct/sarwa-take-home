@@ -5,7 +5,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
 import { createApiClient } from '@/core/api/client';
-import type { MarketApi } from '@/core/api/queries';
+import { assetKeys } from '@/core/api/keys';
+import type { ListedAsset, MarketApi } from '@/core/api/queries';
 import { createQueryClient, followMarket } from '@/core/api/queryClient';
 import type { ApiConfig } from '@/core/config/resolve';
 import { createLogger } from '@/core/logging/logger';
@@ -105,10 +106,20 @@ export function createMarket(options: MarketOptions): Market {
         connected = next;
       });
       const stopFollowing = followMarket({ queryClient, health, stream, appState, now });
+      // An id the server no longer knows, such as a watched stock that left the market, refetches
+      // the list when it still shows that stock, so its row hides while the id stays saved. The
+      // stream refuses an id once per connection, so this refetches at most once per connection.
+      const stopRefused = stream.onRefused((ids) => {
+        const listed = queryClient.getQueryData<ListedAsset[]>(assetKeys.list());
+        if (!listed?.some((asset) => ids.includes(asset.id))) return;
+        log.info(`Refetching the list without ${ids.join(', ')}`);
+        void queryClient.invalidateQueries({ queryKey: assetKeys.list() });
+      });
       stream.start();
 
       stops = [
         () => stream.stop(),
+        stopRefused,
         stopFollowing,
         stopNetworkWatch,
         () => capsule.stop(),

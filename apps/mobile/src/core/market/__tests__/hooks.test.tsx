@@ -227,6 +227,53 @@ describe('the market’s hooks', () => {
     expect(market.store.getHeadline('AAPL')?.price).toBe('189.23');
   });
 
+  it('refetches the list when the server refuses an id the list still shows', async () => {
+    const setup = createTestMarket();
+    setup.responses.set('/assets', fixtures.assetListResponse);
+    const { sockets, requests } = await mount(<List />, setup);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    const listRequests = () => requests.filter((path) => path === '/assets').length;
+    const before = listRequests();
+
+    await act(async () => {
+      sockets.latest().open();
+      sockets.latest().receive({
+        v: 1,
+        type: 'error',
+        code: 'unknown_asset',
+        message: 'Unknown asset',
+        ids: ['AAPL'],
+      });
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(listRequests()).toBe(before + 1);
+  });
+
+  it('refetches nothing for a refused id the list no longer shows', async () => {
+    const setup = createTestMarket();
+    setup.responses.set('/assets', fixtures.assetListResponse);
+    const { sockets, requests } = await mount(<List />, setup);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    const before = requests.length;
+
+    await act(async () => {
+      sockets.latest().open();
+      sockets.latest().receive({
+        v: 1,
+        type: 'error',
+        code: 'unknown_asset',
+        message: 'Unknown asset',
+        ids: ['ZZZZ'],
+      });
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(requests.length).toBe(before);
+  });
+
   it('writes the capsule’s height for lists to read', async () => {
     const { rerender } = await mount(<Inset height={48} />);
     expect(text('inset')).toBe('48');
