@@ -36,6 +36,11 @@ export type ChartA11yProps = {
   onAccessibilityAction: (event: AccessibilityActionEvent) => void;
 };
 
+/** The range's summary with the stale suffix before its closing period, if it has one. */
+function summary(text: string, suffix: string): string {
+  return suffix ? `${text.replace(/\.$/, '')}${suffix}.` : text;
+}
+
 /** The step indices into the chart's points: evenly spaced, with the high, the low and the end. */
 export function adjustableSteps(length: number, highIndex: number, lowIndex: number): number[] {
   return pickIndices(length, ADJUSTABLE_STEPS, [highIndex, lowIndex]);
@@ -81,13 +86,16 @@ export function useChartA11y({
         price: adjusted.price,
         direction: direction(adjusted),
       }) + (at === highIndex ? t('chart.stepHigh') : at === lowIndex ? t('chart.stepLow') : '')
-    : t('chart.value', {
-        start: first.price,
-        now: last.price,
-        direction: direction(last),
-        low: points[lowIndex]?.price ?? '',
-        high: points[highIndex]?.price ?? '',
-      }) + suffix;
+    : summary(
+        t('chart.value', {
+          start: first.price,
+          now: last.price,
+          direction: direction(last),
+          low: points[lowIndex]?.price ?? '',
+          high: points[highIndex]?.price ?? '',
+        }),
+        suffix,
+      );
 
   const moveTo = (next: number) => {
     const index = steps[next];

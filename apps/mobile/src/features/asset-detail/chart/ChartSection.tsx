@@ -38,6 +38,18 @@ export type ChartSectionProps = {
   fail?: boolean;
 };
 
+/** Whether `?fail=chart` has already failed the chart in this app run. */
+let chartFailed = false;
+
+/** Throws the first time it's called in an app run, and once more for React's retry. */
+function failChartOnce() {
+  if (chartFailed) return;
+  queueMicrotask(() => {
+    chartFailed = true;
+  });
+  throw new Error('The chart failed on purpose, through ?fail=chart.');
+}
+
 /** Whether a scrub runs, re-rendering only as one starts or ends. */
 function useScrubbing(scrub: ScrubStore): boolean {
   return useSyncExternalStore(scrub.subscribe, () => scrub.get() !== null);
@@ -175,8 +187,10 @@ export function ChartSection({
     scrub.set({ index, points: scrub.get()?.points ?? preparedAll, fromAdjustment: false });
   };
 
-  // The route error's development-only trigger (plan 007, Decision 18).
-  if (fail && __DEV__) throw new Error('The chart failed on purpose, through ?fail=chart.');
+  // The route error's development-only trigger (plan 007, Decision 18). It fails once per app
+  // run, so Try again restores the chart; the flag is set after React's synchronous retry of the
+  // failed render, which throws too.
+  if (fail && __DEV__) failChartOnce();
 
   const drawable =
     points && labels && (phase === 'ready' || phase === 'waiting' || phase === 'dimmed');
