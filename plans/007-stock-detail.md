@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-28 |
 | Scope | The stock detail screen: the chart checks that plans 002 and 003 moved here, the Victory Native chart with the range morph, scrubbing and the live 1D line, the rolling header price with its change and context label, the range selector, the stat tiles and About, the header star, every detail state, the chart for screen readers, gallery sections, the `charts` skill and the detail screen's profile |
 | Depends on | [000 Approach](000-approach.md), [002 Design spec](002-design-spec.md), [003 Foundation](003-foundation.md), [004 Contracts and mock server](004-contracts-mock-server.md), [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md) |
@@ -615,8 +615,102 @@ Component tests render the chart through a Victory mock that lays the points out
 
 ## Outcome
 
-To be written when the plan closes.
+The stock detail screen is built: a still chart on every range with its high and low, a native range selector whose switches morph the line, press-and-hold scrubbing that reads the past in the header with haptics at the high and low, the rolling live price with its change and context label, the 24-hour stats, About and the header star, with every state in `ux-foundations.md` section 3. Each piece is in the gallery, and every acceptance criterion was checked on an iPhone 18 Pro simulator on iOS 27.2 and a Pixel_10_Pro emulator on API 37.
+
+- **`features/asset-detail`:**
+  - the chart: `PriceChart` on Victory Native 43.1.0 and `react-native-skia` 2.15.7, drawing the line, its fill and the dotted reference line in `renderOutside` on values normalized to 0–1, with the high and low labels and the time chip as text over the canvas; `ChartSection`, `useRangeView` and `useChartMotion` for the switch, its morph and cross-fades; `series`, `resample` (240 points that keep the extremes), `kept` (each range's body and text kept per history) and `prepare` (each point's text, in 8 ms slices); `scrub` and `boundary` for the app's own long-press scrub with frozen values and worklet haptics; `a11y` for the chart as one adjustable element; `ChartPlaceholder`;
+  - the header: `PriceHeader`, with the rolling price, one change line from `rangeChange` and the context label, and `DetailChrome` for the title and the star;
+  - `StatTiles` from the list cache with `dayRange`, `About`, `DetailSkeleton`, and `AssetDetailScreen` with every state, pull to refresh and the unknown id.
+- **`features/watchlist`:** the header star: the system's toolbar button with SF Symbols on iOS and the animated `HeaderStar` in Android's top app bar, both through `useHeaderStar`, which picks each press's haptic from the store.
+- **`ui`:** `RollingNumber` jumps its digits in place when its slots stay; the bordered `Button`; the star and range-error icons; the `identity` type style; every haptic logged in development builds.
+- **`core` and `lib`:** `useRefreshDetail`; each range fresh for its step and, while shown, refetched once per step; the device's time zone; the time and date labels for each range.
+- **The gallery:** sections for the header, the chart and its states, the scrub, the tiles, the star and the skeleton.
+- **Skills and records:** the `charts` skill, `perf-check`'s detail checks, and plan 007's results in records 0004, 0005 and 0009.
+- **Tests:** 659 in the app, from 571. The server's 114 and `contracts`' 66 are unchanged.
+
+The differences from the plan, and why:
+
+- **Every range's chart is still.** Decisions 5 and 13 ended every range at the live price, with a pulsing live dot on 1D. Aitor noticed that finance apps keep the chart still outside a LIVE view; the agent explained how they do it, with the chart as history at the range's step and the header as the live price, and recommended the same. Aitor agreed. Live ticks now move the header and the tiles, never the line: 1D gains a point as the stream's tail adds each 5-minute point, and other ranges refetch once per step while shown. The live dot and `duration.pulseLive` are gone, and `motion.md` 4.7 describes the still chart instead. Over 12 seconds on iOS and 15 on Android, the chart's pixels didn't change while the header did, and a tick renders neither `PriceChart` nor its layers. Record 0010 still lists every chart ending at the live price among the app's needs; the design README notes the difference. The chart's spoken summary reads the header's live price and change, since its last point can trail them. The list's sparklines stay live, as Aitor chose.
+- **The iOS header star is the system's toolbar button.** Decision 10 hosted the React Native star through `Stack.Toolbar.View`. Aitor saw an oval glass item with a light background beside the back button's circle, unlike the mockups. On iOS the star is now Expo Router's `Stack.Toolbar.Button` with SF Symbols `star` and `star.fill`, so iOS draws it in the same glass circle as the back button, at its default symbol size, with its own press response. Aitor asked for something better than an instant swap. The agent tried a symbol morph and the system's bounce through a patch of `react-native-screens`, and Aitor chose what iOS does by default; `motion.md` 4.3 records why. Android keeps the animated star.
+- **The chart ends at the screen margin.** The line, its fill and the reference line ran to the right edge; at Aitor's request they end 16 points from it, where the header, the range selector and the tiles end.
+- **A chart that arrives after the screen opened fades in.** On a stock with nothing cached, the history landed while the screen slid in, and the chart appeared in one frame. Aitor raised it; it now fades in over `duration.standard` as its placeholder fades out. A chart cached when the screen opens still draws on the first frame.
+- **The scrub dissolves in and out linearly over `duration.fast`.** Its ease-out did most of the change in the first frame and read as a snap to Aitor. The agent tried `duration.standard`, and Aitor asked for it a little faster. The current-price dot was hidden while scrubbing at Aitor's request before the still chart removed it.
+- **The high and low labels fade linearly in a range switch,** after Aitor asked whether they animated both ways: the ease-out took them from 0 to 67% in one frame.
+- **Each point's text is prepared in 8 ms slices.** Check 9 failed on the Android release build, at 41–70 ms per range, so the agent took the plan's first fallback, slicing by time. The scrub waits for the last slice: up to 127 ms on iOS, 286 ms on Android in English and 1.2 seconds in Spanish on the emulator.
+- **Cross-fades use plain opacity.** Decision 4's `plus` blending kept crossings at the line's color, but its offscreen layers drew on every frame and cost 14 late frames in the Android frame check (17 against 3). Overlapping lines lighten to about 75% halfway through the 200 ms fade.
+- **The context label's line is decided once per language, text size and price width,** from every label it can show, rather than per range, so it doesn't jump between ranges.
+- **`ChartSection` renders as a scrub starts and ends,** to hold the line still under the finger if new data lands; `motion.md` 4.6's profile criterion says so.
+- **Times follow the device's time zone when the app returns to the foreground.** `expo-localization`'s calendar listener isn't public in SDK 58.
+- **The unknown id dismisses to the Stocks tab's root,** since a redirect opened from a detail stacked a second Stocks screen.
+- **`?fail=chart` fails once per app run,** so the route error's Try again restores the screen.
+- **The time zone and data modules landed just before the first cut,** which uses them, rather than in the task list's order.
+
+Found by the device checks and the profile, and fixed: two clipped tile columns at the largest Spanish text size; a switch back to a range preparing its text again; the scrub remounting the header's digit strips, 8,134 mounts in a 2-second scrub on the Android development build, now 12; a dynamic price style re-rendering every digit; the stacked Stocks screen; and the company name invisible after a switch to dark, since Unistyles doesn't update a nested `Text`, which `CLAUDE.md` now covers.
+
+Findings for later plans:
+
+- **The iOS header mockups draw the toolbar's glyphs about 30% small:** a 13-point chevron against the system's 18.7, and a 17-point star against the system's 23.7. Plan 009's header work can correct them.
+- **On the iOS simulator, the first tap on a newly shown Expo UI Try again button was ignored three times** under Argent's touches; the second always worked. It needs a check by hand or on a device.
+- **React Native Skia logs "SurfaceTexture is not attached" 20 to 50 times a second on Android,** on a fresh Stocks screen too, so it predates this screen; for plan 010.
+- **Argent's accessibility tree lists the rolling digit columns after a price rolls.** The header is one accessible element, so VoiceOver should still read one label; it needs a check with VoiceOver on a device.
+- **TalkBack's adjust reached the chart's handler, but its speech after an adjust wasn't captured,** since injected vertical swipes registered only some of the time.
+- **The cold-link skeleton gives way to content at once,** with matching heights, rather than with `motion.md` 4.8's fade; for plan 009's motion tuning.
+- **The context label's swap keeps its ease-out at `duration.fast`.**
+- **Tests not written:** a frame test for `useChartMotion`, the Android star's scale peak, "Last updated" with a date in Spanish, `?fail=chart` outside development builds and the header in the same-commit test. The device checks cover their behavior.
+- **Plan 008 may duplicate two things at merge:** the period labels, now in `common`, and an outline star icon, where `starOff` can serve.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Commands | `pnpm typecheck` and `pnpm lint` pass; `pnpm test` passes 659 app tests, 114 server tests and 66 `contracts` tests |
+| Decision 1's checks | Victory renders in development and release builds on both, after turning off its axes, normalizing y and drawing outside its clip; the morph interpolates over about 350 ms with one `selection` haptic per switch; the scrub, its haptics and its readout; scrub against scroll, the back gesture and the iOS swipe back; the star; theme switches redraw the chart; check 9 as above. Records 0004, 0005 and 0009 hold the results |
+| States | Cached and cold opens, the cold-link skeleton, a slow range dimming, a failed range with Try again, the route error with Try again, the detail failing with the list cached, the server stopped, offline on Android, the unknown id, pull to refresh |
+| Still chart | 0 changed chart pixels over 12 seconds on iOS and 15 on Android while the header changed; 11.6 seconds of ticks on iOS rendered `PriceHeader` 23 times and `PriceChart` and its layers never |
+| Motion | Frame-by-frame recordings of the scrub's fade, the labels' fades, the chart's arrival on a stock with nothing cached on both platforms, the star on iOS, and reduced motion's cross-fades on Android |
+| Accessibility | TalkBack's order and readings, the chart as one adjustable element, ticks not announced, hidden measuring text unreachable |
+| Text and languages | Spanish throughout, the largest Dynamic Type size in Spanish on iOS, and Spanish at a 200% font scale on Android |
+| Themes | The detail in dark on both, after the company name fix |
+| Profile | Development builds with nine stocks watched: each tick renders the header and the tiles and only watched hidden rows; a scrub renders the chip and the header once per change of the matched point; a switch to a cached range commits once |
+| Release builds | iOS: no hangs in six quick switches and a 5-second scrub. Android: 131 late frames at first, 3 after the dot's own canvas and plain-opacity cross-fades, against Stocks' 3; on the still chart, 2 late frames in three switches, with the main thread waiting on the emulator's graphics pipe. The chart starts its morph in the frame the selection moves, where the development build lags 67 to 200 ms |
+| Reviews | During the run, the `code-reviewer` subagent's 30 findings and `/code-review`'s 6. Fixed, among them: identical data cross-fading on a refetch, the spoken high and low disagreeing with the labels, haptics firing where a scrub landed, the cursor drifting from its point on a tick during a held scrub, the latest body kept per stock, skeleton heights and the tone's fade. Answered in the hand-off: the cold-link skeleton's fade, five tests, strings joined in code, a hex alpha, Expo UI's Android border, a raw type size, the haptic listener's reset, a render-time cache and the 1D refetch on a new high. After Aitor's review, a brief round of both, fixed in `321bfe5` to `cd08dab`: the chart's spoken "now" reading its last point rather than the live price, the iOS star's haptic picked from the last render, the Android star's leftover iOS code, tests for `useHeaderStar`, and stale comments, spec lines, a rule and a record row. Answered: the Android star's test runs under Jest's default platform, since the component no longer has platform code |
 
 ### AI notes
 
-To be written when the plan closes.
+- **Agents and tools:**
+  - **Reviews of the draft:** the `staff-engineer`, `product-manager`, `product-designer` and `motion-designer` subagents, in parallel; every finding was applied or answered before the plan was accepted.
+  - **Skills:** `write-plan`, `verify-on-device`, `perf-check`, and the `charts` skill this plan added. Argent's screen recordings, React and native profilers, accessibility trees and log registry, with frame-by-frame measurements of the recordings, `simctl` and `adb` for appearance, text size, language, TalkBack and the animation scales, and a Swift script that renders SF Symbols to compare glyph sizes with the system's.
+  - **Reviews of the branch:** the `code-reviewer` subagent and `/code-review` during the run, and a brief round of both after Aitor's review, at his request.
+- **Working pattern:** Aitor wrote the kickoff for an autonomous run, while another agent built plan 008 in its own worktree. He pre-approved the plan within its scope and four decisions, and asked the agent to stop before the Outcome, the AI notes and the pull request, keeping a hand-off and raw notes for these AI notes. The agent drafted, reviewed, implemented, checked and reviewed the plan alone, recording every choice it would otherwise have asked about. Aitor then reviewed the screen on both devices with the agent, raising what he saw, often mid-task.
+- **Decisions Aitor made:**
+  - **In the kickoff:** the detail chart's line keeps the `chart-line` color in one token until plan 009 settles it; the LIVE range is a non-goal; nothing from plan 009; plan 008's preview draws its own sparkline; and plan 009's row retitled "Brand and platform polish".
+  - **During the review:**
+    - the native toolbar button for the iOS star;
+    - every range still, on the agent's recommendation, with the list's sparklines staying live;
+    - the scrub's fade at 150 ms;
+    - the 16-point right margin for the line and the reference line;
+    - for the star's animation, a patch of `react-native-screens` over a local native module, then the system's default after trying a morph and the bounce;
+    - a brief review round.
+- **What Aitor raised and requested, and where each landed:**
+  - **The iOS star** didn't look like the mockups: an oval with a light background instead of a circle, and Aitor asked for it to follow Apple's guidelines. The agent measured the oval glass item and replaced the hosted view with the system's toolbar button; the gallery explains where the iOS star lives.
+  - **The star's size,** and whether it follows Apple's guidelines for toolbar buttons. The agent measured the back chevron against Calendar's, the toolbar symbols against a Mac render of SF Symbols, and the mockups' glyphs: the star is the system's default, and the mockups draw small.
+  - **The moving chart.** Aitor noticed that finance apps keep the chart still unless it's a LIVE view, and asked how they do it while the price changes. The agent explained the split between the live header and the chart's history, measured how far the simulated ticks moved the line's end, and recommended a still chart with a refetch per step, which Aitor approved. Asked about the list, Aitor kept the sparklines live.
+  - **The current-price dot while scrubbing,** which Aitor asked to hide, since the header then shows the scrubbed price. It faded out with the scrub until the still chart removed it.
+  - **The scrub's start and end,** which looked instant to Aitor. The agent measured 66% of the change in the first frame and made the fade linear over 200 ms; Aitor asked for it a little faster and approved 150 ms.
+  - **The right edge:** Aitor asked for space before it for both the line and the dotted line. They now end at the screen margin.
+  - **The chart appearing without a transition when a stock opens,** to be checked on a stock with nothing cached. The agent reproduced it after a restart and added the fade-in, checked on both platforms.
+  - **Whether the high and low labels fade both ways.** Both fades ran, but the curve made the way in read as instant; both are linear now.
+  - **Whether the iOS star could animate.** The agent offered a patch of `react-native-screens`, a local native module or the plain swap, and Aitor chose the patch. The morph drew the incoming symbol in the old color, and Aitor saw the star jump toward the upper left on some taps; the agent traced the jump to updating the button while it was still pressed, and offered three options. Aitor tried the system's bounce, found it too strong for the action, and chose what iOS does by default. The agent removed the patch.
+  - **Range switches on Android,** which felt slow to Aitor on the emulator. The agent measured a development build against a release build on the same emulator: the delay belongs to the development build, and the release build morphs in the frame the selection moves. Aitor tried the release build and was satisfied.
+  - **A light review round,** since Aitor had reviewed the changes himself, run while the agent drafted these notes.
+- **Suggestions accepted, changed or declined, and why:**
+  - **The staff engineer's draft review:** Victory resets its press state on every data change, so the scrub is the app's own pan; Victory rounds its y scale to "nice" values, so values are normalized; it clips its children, so the app draws outside the clip; the three 1D refetch triggers cancel each other after a long absence, so they join with `cancelRefetch: false`; the "H" label can sit beside a lower peak, so 1D refetches when the day's high or low passes the drawn ones; `Stack.Screen` lives in a component that renders only when the title or star changes; a time zone check; `explicitSize` for Victory's first frame.
+  - **The product manager's draft review:** a reachable definition of the full-screen error; a log of each played haptic in development builds, since the iOS simulator can't play them; the scrubbed header's spoken label; ten missing criteria for section 3's states; the files shared with plan 008, and the period labels in `common`.
+  - **The product designer's draft review:** the context label's line decided once rather than per render, so the chart can't jump under the finger; no star before the stock is known; the `identity` type style; the chart's height; the time chip against the labels; screen readers outside the line states; the tiles' one-column switch from fixed samples; the swipe back against the scrub; the Spanish strings, with "Sobre la empresa" for About.
+  - **The motion designer's draft review:** values frozen at a scrub's activation, so a tick can't fire a haptic; the labels' fades around the morph; the live dot's halo during a scrub; the tone switching at once during a scrub; `RollingNumber`'s mode for jumps still animating, fixed with a test; the star's fallbacks inside the glass item; a shared haptic gate. Its `plus`-blended cross-fade was built, then replaced by plain opacity after the release frame check.
+  - **Declined by Aitor:** the symbol morph and the system bounce for the iOS star; a still sparkline in the list.
+- **AI mistakes caught:**
+  - **By Aitor:** the oval glass item the agent kept for the iOS star; a scrub fade and label fades whose curve read as instant; the chart running to the edge; the chart appearing in one frame on a stock with nothing cached; the star jumping in the agent's patch.
+  - **By the agent on device and in the profile:** the route error's Try again failing again; the clipped tile columns; the text prepared again on a switch back; the digit strips' remounts; the stacked Stocks screen; parts of Decisions 4 and 13 not yet built, found while writing their spec; check 9's failure and the 131 late frames; the company name in dark; in the patch, a first build that compiled the unpatched copy, a reuse check blocked by the `icon` key, and a tint change that cancelled the transition.
+  - **By the branch reviews:** the `code-reviewer` subagent's 30 findings, among them identical data cross-fading on a refetch, the spoken high and low disagreeing with the labels, haptics firing on landing, skeleton heights and the tone's fade; `/code-review`'s, among them the cursor drifting from its point on a tick during a held scrub and the latest body kept per stock; and in the brief round, the chart's spoken "now" still reading its last point after the still chart, and the iOS star's haptic picked from the last render.
+  - **By lint and the tests:** a module-level flag the lint rules rejected, and a spy on `performance.now` that never took, rewritten to count frames.
