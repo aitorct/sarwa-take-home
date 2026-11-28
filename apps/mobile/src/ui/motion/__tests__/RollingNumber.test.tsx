@@ -56,6 +56,23 @@ describe('RollingNumber', () => {
     expect(firstStripGlyph()).not.toBe(glyph);
   });
 
+  it('follows a Spanish price across a new digit and a group separator', async () => {
+    const ES = { locale: 'es-ES', precision: 2 } as const;
+    const Spanish = ({ value }: { value: string }) => (
+      <RollingNumber
+        parts={formatPriceParts(value, ES)}
+        mode="up"
+        accessibilityLabel={formatPrice(value, ES)}
+      />
+    );
+    const { rerender } = await render(<Spanish value="9999.99" />);
+    await layOut();
+    expect(screen.getByLabelText(formatPrice('9999.99', ES))).toBeOnTheScreen();
+    await rerender(<Spanish value="10000.00" />);
+    expect(screen.getByLabelText(formatPrice('10000.00', ES))).toBeOnTheScreen();
+    expect(formatPrice('10000.00', ES)).toBe('10.000,00\u00a0US$');
+  });
+
   it('hides its glyphs from screen readers', async () => {
     await render(<Price value="189.23" />);
     expect(screen.queryByText('$189.23')).toBeNull();
