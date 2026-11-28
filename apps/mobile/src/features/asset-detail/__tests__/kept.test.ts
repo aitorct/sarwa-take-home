@@ -54,6 +54,18 @@ describe('kept series, bodies and text', () => {
     ).not.toBe(first);
   });
 
+  it('reuses the body when a refetch brings the same points with a new fetched price', () => {
+    const first = history();
+    const refetched = history();
+    refetched[refetched.length - 1] = { ts: T0 + 40 * HOUR, price: '131.00' };
+    const before = keptBody(keptSeries({ range: '3M', history: first })!);
+    expect(keptBody(keptSeries({ range: '3M', history: refetched })!)).toBe(before);
+
+    const moved = history();
+    moved[3] = { ...moved[3]!, price: '99.00' };
+    expect(keptBody(keptSeries({ range: '3M', history: moved })!)).not.toBe(before);
+  });
+
   it('keeps each body’s text per formatting options', () => {
     const body = keptBody(keptSeries({ range: '1W', history: history() })!);
     const options = { range: '1W', precision: 2, locale: 'en-US', hour12: true } as const;
