@@ -28,13 +28,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { useLayoutDirection } from '@/ui/direction';
 import { ICON_BOX_SCALE, Icon, iconScale as iconTextScale, type IconName } from '@/ui/icons';
 import { duration, feedback, spring, timing, useMotionPreference } from '@/ui/motion';
 import { ROW_TEXT_SCALE_CAP } from '@/ui/theme';
 
+import { useSwipeExit } from './SwipeExit';
 import { useSwipeSlot } from './SwipeGroup';
 import {
   iconOpacity,
@@ -53,6 +54,7 @@ import {
 const RETURN = spring('swipeReturn');
 const RETURN_REDUCED = timing(duration.fast, 'out');
 const EXIT = timing(duration.standard, 'out');
+const CONTENT_FADE = timing(duration.fast, 'fade');
 const playThreshold = feedback.swipeThreshold.play;
 const playToggleOn = feedback.toggleOn.play;
 const playToggleOff = feedback.toggleOff.play;
@@ -81,6 +83,8 @@ export type SwipeRowProps = {
   variant?: 'return' | 'remove';
   /** The `remove` variant's end: the row has left, or at once under reduced motion. */
   onExited?: () => void;
+  /** Starts the `remove` variant's exit with no swipe, as a removal from a menu does. */
+  exit?: boolean;
   /** For tests: names the gesture, the moving row as `<testID>-row` and the icon `<testID>-icon`. */
   testID?: string;
   children: ReactNode;
@@ -92,6 +96,7 @@ export function SwipeRow({
   onCommit,
   variant = 'return',
   onExited,
+  exit = false,
   testID,
   children,
 }: SwipeRowProps) {
@@ -101,6 +106,11 @@ export function SwipeRow({
   const sign = rtl ? -1 : 1;
   const token = useId();
   const slot = useSwipeSlot();
+  const after = useSwipeExit();
+  const afterStart = after?.start;
+  // A removed row's action content: where it holds once the row starts sliding out, and its fade.
+  const heldAt = useSharedValue(0);
+  const contentFade = useSharedValue(1);
 
   const offset = useSharedValue(0);
   const armed = useSharedValue(false);
@@ -139,13 +149,15 @@ export function SwipeRow({
     armed.set(false);
     moving.set(false);
     exiting.set(false);
+    cancelAnimation(contentFade);
+    contentFade.set(1);
     if (slot.get() === token) slot.set(null);
     // A cell recycled back to the same stock mid-return mustn't show the old action again.
     if (holding.get()) {
       holding.set(false);
       scheduleOnRN(setHeld, null);
     }
-  }, [resetKey, offset, armed, moving, exiting, slot, token, holding]);
+  }, [resetKey, offset, armed, moving, exiting, contentFade, slot, token, holding]);
 
   // A row that unmounts while away from home, such as a removed row, frees the list's slot, or no
   // other row could swipe again.
@@ -172,6 +184,39 @@ export function SwipeRow({
     onCommit();
   };
   const exited = () => onExited?.();
+
+  // The `remove` variant's exit: from where the row is to the trailing edge, then gone. A commit
+  // starts it at release, and `exit` starts it from rest, as the menu and the screen reader do.
+  // From its first frame the action's content holds where it is and fades, and what follows, the
+  // Watchlist's closing slot, starts in the same frame.
+  const slideOut = () => {
+    'worklet';
+    if (exiting.get()) return;
+    exiting.set(true);
+    // The row takes no more swipes, so another row may swipe at once.
+    if (slot.get() === token) slot.set(null);
+    if (reduced) {
+      scheduleOnRN(exited);
+      return;
+    }
+    cancelAnimation(offset);
+    heldAt.set(Math.max(offset.get(), SWIPE.width));
+    contentFade.set(withTiming(0, CONTENT_FADE));
+    afterStart?.();
+    offset.set(
+      withTiming(width.get(), EXIT, (finished) => {
+        if (finished) scheduleOnRN(exited);
+      }),
+    );
+  };
+
+  // A removal from the menu or a screen reader slides the row out from rest.
+  useEffect(() => {
+    if (!exit || variant !== 'remove') return;
+    scheduleOnUI(slideOut);
+    // slideOut reads only shared values and constants for this row.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exit, variant]);
 
   const pan = usePanGesture({
     activeOffsetX: sign * SWIPE.activation,
@@ -224,22 +269,7 @@ export function SwipeRow({
         armed.set(false);
       }
       if (commits && variant === 'remove') {
-        exiting.set(true);
-        // Gone: other rows may swipe again.
-        const leave = () => {
-          'worklet';
-          if (slot.get() === token) slot.set(null);
-          scheduleOnRN(exited);
-        };
-        if (reduced) {
-          leave();
-          return;
-        }
-        offset.set(
-          withTiming(width.get(), EXIT, (finished) => {
-            if (finished) leave();
-          }),
-        );
+        slideOut();
         return;
       }
       const home = (finished?: boolean) => {
@@ -266,21 +296,24 @@ export function SwipeRow({
     opacity: offset.get() > 0 ? 1 : 0,
   }));
   // The icon and label, centered in the revealed width.
+  // Once the row starts sliding out, the content holds where it was rather than crossing the card.
   const contentStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: sign * (offset.get() / 2 - SWIPE.width / 2) }],
+    transform: [
+      { translateX: sign * ((exiting.get() ? heldAt.get() : offset.get()) / 2 - SWIPE.width / 2) },
+    ],
   }));
   // The icon fades in once it fits and grows toward the threshold, reaching its full size where
   // the swipe arms. Reduced motion drops only the growth.
   const iconStyle = useAnimatedStyle(() => {
     const shownOffset = offset.get();
     return {
-      opacity: iconOpacity(shownOffset, iconWidth),
+      opacity: iconOpacity(shownOffset, iconWidth) * contentFade.get(),
       transform: [{ scale: reduced ? 1 : iconScale(shownOffset) }],
     };
   });
   // The label shows once the revealed width can hold it, after the icon.
   const labelStyle = useAnimatedStyle(() => ({
-    opacity: labelOpacity(offset.get(), labelWidth.get()),
+    opacity: labelOpacity(offset.get(), labelWidth.get()) * contentFade.get(),
   }));
 
   const onLayout = (event: LayoutChangeEvent) => width.set(event.nativeEvent.layout.width);

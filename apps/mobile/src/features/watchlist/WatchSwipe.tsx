@@ -14,14 +14,20 @@ import { markSwiped } from './swipeMarks';
 export function WatchSwipe({
   id,
   variant = 'return',
+  onLeave,
   onExited,
+  exit,
   testID,
   children,
 }: {
   id: string;
   variant?: 'return' | 'remove';
+  /** Called at a committed release, just before the store drops a removed stock. */
+  onLeave?: () => void;
   /** The `remove` variant's end, once the row has slid out. */
   onExited?: () => void;
+  /** Slides the row out with no swipe, as a removal from the menu or a screen reader does. */
+  exit?: boolean;
   /** For tests: names the swipe's gesture. */
   testID?: string;
   children: ReactNode;
@@ -43,6 +49,7 @@ export function WatchSwipe({
   const onCommit = () => {
     markSwiped(id);
     const { add, remove } = watchlistStore.getState();
+    if (removes) onLeave?.();
     if (removes) remove(id);
     else add(id);
   };
@@ -54,6 +61,7 @@ export function WatchSwipe({
       onCommit={onCommit}
       variant={variant}
       onExited={onExited}
+      exit={exit}
       testID={testID}
     >
       {children}

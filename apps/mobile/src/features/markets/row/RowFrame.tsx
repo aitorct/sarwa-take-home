@@ -7,7 +7,12 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { COLUMN_GAP, MONOGRAM_SIZE } from './layout';
 
-export type RowPosition = { first: boolean; last: boolean };
+/**
+ * Where a row sits in its card: `first` drops its separator, and in a list whose cells draw the
+ * card's slices, `first` and `last` round the card's ends. `inCard` marks a row inside a card that
+ * draws its own corners, as the Watchlist's does, so the cell draws none.
+ */
+export type RowPosition = { first: boolean; last: boolean; inCard?: boolean };
 
 /** The cell's slice of the card: rounded only at the card's ends, clipping what it holds. */
 export function RowCell({
@@ -19,8 +24,12 @@ export function RowCell({
   onLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 }) {
+  const sliced = !position.inCard;
   return (
-    <View style={styles.cell(position.first, position.last)} onLayout={onLayout}>
+    <View
+      style={sliced ? styles.cell(position.first, position.last) : styles.cellInCard}
+      onLayout={onLayout}
+    >
       {children}
     </View>
   );
@@ -61,6 +70,11 @@ const styles = StyleSheet.create((theme) => ({
     overflow: 'hidden',
     backgroundColor: theme.colors.surface,
   }),
+  // Inside a card that rounds and clips its own ends; the cell still clips the swipe sideways.
+  cellInCard: {
+    overflow: 'hidden',
+    backgroundColor: theme.colors.surface,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
