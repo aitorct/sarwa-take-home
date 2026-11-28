@@ -19,4 +19,13 @@ describe('useDeviceTimeZone', () => {
     expect(result.current).toBe('America/New_York');
     expect(getDeviceTimeZone()).toBe('America/New_York');
   });
+
+  it('reads a change made while nothing listened when a screen starts listening again', async () => {
+    const first = await renderHook(() => useDeviceTimeZone());
+    first.unmount();
+    // The zone changes while no screen reads it, so no AppState listener is attached.
+    mockZone = 'Asia/Tokyo';
+    const { result } = await renderHook(() => useDeviceTimeZone());
+    expect(result.current).toBe('Asia/Tokyo');
+  });
 });

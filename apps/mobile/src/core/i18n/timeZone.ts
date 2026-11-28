@@ -31,9 +31,13 @@ export function getDeviceTimeZone(): string | undefined {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  appState ??= AppState.addEventListener('change', (state) => {
-    if (state === 'active') refreshDeviceTimeZone();
-  });
+  if (!appState) {
+    // Nothing listened while the app had no reader, so a change made meanwhile is read now.
+    appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshDeviceTimeZone();
+    });
+    refreshDeviceTimeZone();
+  }
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
