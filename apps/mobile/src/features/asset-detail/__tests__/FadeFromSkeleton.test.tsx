@@ -1,23 +1,31 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 
+import { initI18n } from '@/core/i18n';
 import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
 
 import { FadeFromSkeleton } from '../skeleton/FadeFromSkeleton';
 
-/** The skeleton reads the connection, so it renders under a market. */
-function mount(active: boolean, content: ReactNode = <Text>Content</Text>) {
-  const { market } = createTestMarket();
-  return render(
-    <MarketProvider market={market}>
-      <FadeFromSkeleton active={active}>{content}</FadeFromSkeleton>
-    </MarketProvider>,
-  );
-}
+initI18n({});
 
 const LAYOUT = { nativeEvent: { layout: { x: 0, y: 0, width: 402, height: 900 } } };
+
+/** The skeleton reads the connection, so it renders under a market. */
+async function mount(ready: boolean) {
+  const { market } = createTestMarket();
+  const tree = (isReady: boolean) => (
+    <MarketProvider market={market}>
+      <FadeFromSkeleton ready={isReady} fetching>
+        {isReady ? <Text>Content</Text> : null}
+      </FadeFromSkeleton>
+    </MarketProvider>
+  );
+  const view = await render(tree(ready));
+  return { arrive: () => act(async () => view.rerender(tree(true))) };
+}
+
+const skeleton = () => screen.queryByTestId('detail-skeleton', { includeHiddenElements: true });
 
 describe('FadeFromSkeleton', () => {
   beforeEach(() => jest.useFakeTimers());
@@ -26,27 +34,38 @@ describe('FadeFromSkeleton', () => {
     jest.useRealTimers();
   });
 
-  it('shows the content at once, under a skeleton hidden from screen readers', async () => {
-    await mount(true);
+  it('shows the skeleton, read as loading, while the stock is unknown', async () => {
+    await mount(false);
+    expect(screen.getByLabelText('Loading')).toBeOnTheScreen();
+    expect(screen.queryByText('Content')).toBeNull();
+  });
+
+  it('shows the content at once when it arrives, under the same skeleton, hidden from screen readers', async () => {
+    const { arrive } = await mount(false);
+    const before = skeleton();
+    await arrive();
     expect(screen.getByText('Content')).toBeOnTheScreen();
-    expect(screen.getByTestId('skeleton-fade', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByTestId('skeleton-fade')).toBeNull();
+    // The same skeleton covers the content, so its chart line stays drawn.
+    expect(skeleton()).toBe(before);
+    expect(screen.queryByTestId('detail-skeleton')).toBeNull();
+    expect(screen.queryByLabelText('Loading')).toBeNull();
   });
 
   it('fades the skeleton out once the layout has held for a frame, then drops it', async () => {
-    await mount(true);
-    const content = screen.getByText('Content').parent!;
-    await fireEvent(content, 'layout', LAYOUT);
+    const { arrive } = await mount(false);
+    await arrive();
+    await fireEvent(screen.getByText('Content').parent!, 'layout', LAYOUT);
     // Two frames with no new layout start the fade.
     await act(async () => jest.advanceTimersByTime(50));
-    expect(screen.getByTestId('skeleton-fade', { includeHiddenElements: true })).toBeTruthy();
+    expect(skeleton()).not.toBeNull();
     // Reanimated's test mock never reports the fade's end, so the fallback drops the skeleton.
     await act(async () => jest.advanceTimersByTime(1000));
-    expect(screen.queryByTestId('skeleton-fade', { includeHiddenElements: true })).toBeNull();
+    expect(skeleton()).toBeNull();
   });
 
   it('shows no skeleton when the screen opened with its stock cached', async () => {
-    await mount(false);
-    expect(screen.queryByTestId('skeleton-fade', { includeHiddenElements: true })).toBeNull();
+    await mount(true);
+    expect(screen.getByText('Content')).toBeOnTheScreen();
+    expect(skeleton()).toBeNull();
   });
 });

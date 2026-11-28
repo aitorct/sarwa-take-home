@@ -2,7 +2,8 @@
 // the identity line, the price and the change, the chart's still line, the selector, the four
 // tiles and About's title and card. Each header line takes the content's line height at its capped text size, with its bar
 // centered in it, so the content lands without a jump. The band sweeps once loading has lasted 300 ms while the request
-// runs, and holds still while the capsule shows a problem (plan 007, Decision 15).
+// runs, holds still while the capsule shows a problem (plan 007, Decision 15), and freezes where it
+// is while the skeleton fades into the content.
 import { useTranslation } from 'react-i18next';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
@@ -20,12 +21,18 @@ function scaled(size: number, fontScale: number, cap: number) {
   return size * Math.min(Math.max(fontScale, 1), cap);
 }
 
-export function DetailSkeleton({ fetching }: { fetching: boolean }) {
+export function DetailSkeleton({
+  fetching,
+  frozen = false,
+}: {
+  fetching: boolean;
+  frozen?: boolean;
+}) {
   const { t } = useTranslation('common');
   const stale = useStale();
   const { fontScale } = useWindowDimensions();
   return (
-    <SkeletonProvider state={fetching && !stale ? 'running' : 'stopped'}>
+    <SkeletonProvider state={frozen ? 'frozen' : fetching && !stale ? 'running' : 'stopped'}>
       <View style={styles.screen} accessible accessibilityLabel={t('loading')}>
         <View style={styles.header}>
           <View style={styles.line(scaled(18, fontScale, 2))}>

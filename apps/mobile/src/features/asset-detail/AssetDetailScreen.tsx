@@ -27,7 +27,6 @@ import { useScrubStore } from './chart/scrub';
 import { useRangeView } from './chart/useRangeView';
 import { DetailChrome } from './DetailChrome';
 import { PriceHeader } from './header/PriceHeader';
-import { DetailSkeleton } from './skeleton/DetailSkeleton';
 import { FadeFromSkeleton } from './skeleton/FadeFromSkeleton';
 import { About } from './stats/About';
 import { StatTiles } from './stats/StatTiles';
@@ -51,8 +50,6 @@ export function AssetDetailScreen() {
   const view = useRangeView(id);
   const scrub = useScrubStore();
   const scrollGesture = useMemo(() => Gesture.Native(), []);
-  // A cold link opens with nothing cached, so its skeleton fades into the content once it arrives.
-  const [coldLink] = useState(() => !detail.data && !listed);
 
   // An unknown id opens Stocks: at once when the cached list lacks it, or when the detail answers
   // not found.
@@ -143,32 +140,38 @@ export function AssetDetailScreen() {
               body={t('error.body')}
               action={{ label: t('common:tryAgain'), onPress: () => void detail.refetch() }}
             />
-          ) : !asset ? (
-            <DetailSkeleton fetching={detail.fetchStatus === 'fetching'} />
           ) : (
-            <FadeFromSkeleton active={coldLink}>
-              <PriceHeader
-                asset={{ id, name: asset.name, sector, precision: asset.precision }}
-                range={headerRange}
-                base={base}
-                unavailable={!settled}
-                scrub={scrub}
-              />
-              <ChartSection
-                id={id}
-                precision={asset.precision}
-                view={view}
-                scrub={scrub}
-                scrollGesture={scrollGesture}
-                fail={fail === 'chart'}
-              />
-              <StatTiles id={id} precision={asset.precision} marketCap={asset.marketCap} />
-              <About
-                description={detail.data?.description}
-                failed={detail.isError && !detail.data}
-                fetching={detail.fetchStatus === 'fetching'}
-                onRetry={() => void detail.refetch()}
-              />
+            // A cold link shows the skeleton until the stock is known, then fades it into the content.
+            <FadeFromSkeleton
+              ready={asset !== undefined}
+              fetching={detail.fetchStatus === 'fetching'}
+            >
+              {asset ? (
+                <>
+                  <PriceHeader
+                    asset={{ id, name: asset.name, sector, precision: asset.precision }}
+                    range={headerRange}
+                    base={base}
+                    unavailable={!settled}
+                    scrub={scrub}
+                  />
+                  <ChartSection
+                    id={id}
+                    precision={asset.precision}
+                    view={view}
+                    scrub={scrub}
+                    scrollGesture={scrollGesture}
+                    fail={fail === 'chart'}
+                  />
+                  <StatTiles id={id} precision={asset.precision} marketCap={asset.marketCap} />
+                  <About
+                    description={detail.data?.description}
+                    failed={detail.isError && !detail.data}
+                    fetching={detail.fetchStatus === 'fetching'}
+                    onRetry={() => void detail.refetch()}
+                  />
+                </>
+              ) : null}
             </FadeFromSkeleton>
           )}
           <View style={styles.bottom} />

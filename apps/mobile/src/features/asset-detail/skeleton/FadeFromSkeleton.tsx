@@ -1,14 +1,16 @@
-// A cold link's skeleton fading into the detail screen, as docs/design/motion.md, section 4.8,
-// describes and plan 007 left for plan 009. When the detail arrives on a screen that opened with
-// nothing cached, the content mounts at full opacity under an opaque copy of the skeleton, which
-// fades from 1 to 0 over `duration.standard` with `easing.fade` and then unmounts: a true
-// cross-fade, so the content never carries opacity.
+// A cold link's skeleton and its fade into the detail screen, as docs/design/motion.md, section
+// 4.8, describes. While nothing is cached, the skeleton fills the screen. When the stock arrives,
+// the content mounts at full opacity, and the same skeleton moves over it, opaque, then fades from 1
+// to 0 over `duration.standard` with `easing.fade` and unmounts: a true cross-fade, so the content
+// never carries opacity. Keeping the one skeleton keeps its chart line drawn, since a new Skia
+// canvas stays blank until the JavaScript thread, busy with the content's first renders, draws it;
+// its shimmer holds still as it starts to cover.
 //
 // The fade starts once the content's layout has held for a frame, after the header's label line and
-// the tiles' columns, which measure hidden text, have settled, so nothing moves under it. The copy
-// takes no touches and stays out of the accessibility tree, so the content is reachable at once.
-// Its shimmer holds still, and the fade stays under reduced motion. A fade whose end never reports,
-// as when the app goes to the background mid-fade, drops the copy after twice its length.
+// the tiles' columns, which measure hidden text, have settled, so nothing moves under it. The
+// covering skeleton takes no touches and leaves the accessibility tree, so the content is reachable
+// at once, and the fade stays under reduced motion. A fade whose end never reports, as when the app
+// goes to the background mid-fade, drops the skeleton after twice its length.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -25,8 +27,19 @@ const FADE_TIMEOUT_MS = duration.standard * 2;
 
 type Phase = 'waiting' | 'fading' | 'done';
 
-export function FadeFromSkeleton({ active, children }: { active: boolean; children: ReactNode }) {
-  const [phase, setPhase] = useState<Phase>(active ? 'waiting' : 'done');
+export function FadeFromSkeleton({
+  ready,
+  fetching,
+  children,
+}: {
+  /** Whether the stock is known, so the content can show. */
+  ready: boolean;
+  /** Whether the detail's request runs, so the skeleton's shimmer sweeps. */
+  fetching: boolean;
+  children: ReactNode;
+}) {
+  // A screen that opens with its stock cached never shows the skeleton.
+  const [phase, setPhase] = useState<Phase>(ready ? 'done' : 'waiting');
   const progress = useSharedValue(1);
   const frame = useRef<number | undefined>(undefined);
 
@@ -51,21 +64,26 @@ export function FadeFromSkeleton({ active, children }: { active: boolean; childr
   };
 
   const style = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  const covering = ready && phase !== 'done';
   const android = Platform.OS === 'android';
   return (
-    <View style={styles.content} onLayout={phase === 'waiting' ? onLayout : undefined}>
-      {children}
-      {phase === 'done' ? null : (
+    <View>
+      {ready ? (
+        <View style={styles.content} onLayout={phase === 'waiting' ? onLayout : undefined}>
+          {children}
+        </View>
+      ) : null}
+      {ready && phase === 'done' ? null : (
         <Animated.View
-          style={[styles.overlay, style]}
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          needsOffscreenAlphaCompositing={android}
-          renderToHardwareTextureAndroid={android}
-          testID="skeleton-fade"
+          style={[covering && styles.overlay, style]}
+          pointerEvents={covering ? 'none' : 'auto'}
+          accessibilityElementsHidden={covering}
+          importantForAccessibility={covering ? 'no-hide-descendants' : 'auto'}
+          needsOffscreenAlphaCompositing={android && covering}
+          renderToHardwareTextureAndroid={android && covering}
+          testID="detail-skeleton"
         >
-          <DetailSkeleton fetching={false} />
+          <DetailSkeleton fetching={fetching} frozen={covering} />
         </Animated.View>
       )}
     </View>
