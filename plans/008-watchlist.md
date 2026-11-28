@@ -154,7 +154,7 @@ The check ran while this plan was drafted, on the real Watchlist on both devices
 - **The data:** `useAssetHistory(id, '1W')`. A pure `weekLine(history, headline)` appends the live price after the last point, at the later of its time and the last point's, so the line ends where the price is and its end follows ticks, as a sparkline's does; a new weekly high or low rescales it at once. The change compares the live price with the week's first point through `changeRatio`, so the number and the line always agree, and its tone comes from the displayed value, as record 0009 decides.
 - **Loading:** press-in on iOS prefetches the 1W history with the detail and the 1D history. Until the week arrives, the change shows a block sized to "▲ +00.00%" and the line a still skeleton line, as one opaque layer over the content; "Past week" shows at once. Once the week has laid out, the layer fades over `duration.standard` with `easing.fade`, as `motion.md` 4.8 describes. The block shimmers after `delay.dimLoading`. A cached week shows with no skeleton. In dark mode the skeleton uses a new `skeleton-elevated` token, `#2B303A`, since `skeleton` nearly vanishes on `surface-elevated` (about 1.09:1); light keeps `skeleton`'s value.
 - **Its size is decided at press-in and kept,** since iOS reads the preview's preferred size once, when it opens: the full layout when a week is cached or can still load, and the header only, sized to it, when nothing is cached and the capsule already shows a problem or the last request for the week failed. A request that fails while the preview is open keeps the full size, with the skeleton still and "—" for the change.
-- **Stale:** the price, change and line in `stale`, with the clock glyph at the start of the context label, "▲ +3.10% ◷ Past week", as the detail header places it, so nothing moves.
+- **Stale:** the price, change and line in `stale`, with the clock after the price, as the row marks its price, in both layouts: 32 points, 0.8 of `price-display`'s size, the row's ratio, 8 points after it, scaling with the price to the row's cap. The row's clock sits before its end-aligned price and the preview's after its start-aligned one, each on the price's free side. The price always leaves the clock's slot free, so a change of state while the preview is open neither moves nor resizes it. "Past week" stays, since the week's change needs its period; the detail screen replaces the period with "Last updated" because its range selector names the range.
 - **Screen readers:** the preview is one element, labeled "Apple Inc., AAPL", with the value "$187.42, up 3.10% over the past week", plus ", may be out of date" while stale, each tone a whole template; the arrow and the line are hidden.
 - **Tapping it** opens `asset/[id]` with no range parameter, so the detail screen shows 1D, as every opening does.
 
@@ -164,6 +164,7 @@ The check ran while this plan was drafted, on the real Watchlist on both devices
 - **The 24-hour change beside a 1W line,** where the number and the line would disagree.
 - **A line with no live end,** which would stop short of the price shown above it.
 - **Skeleton blocks for the whole line area,** a heavy slab standing in for a 2-point stroke.
+- **The clock before "Past week",** as the detail header places it, where it leads "Last updated". Next to "Past week" it read as part of the period, it left the header-only layout's price marked by color alone, and it moved "Past week" when the state changed. Aitor asked why it differed from the row and found it too small; the product designer proposed the clock after the price.
 - **A 56-point line in a 210-point preview,** about 6:1, which flattened the week next to the app's other charts at about 2:1. Aitor asked for more height after testing, and the product designer proposed 96.
 - **The name over the symbol,** as plan 002's `long-press` card drew it, which swapped the row's bold word as the preview lifted. Aitor asked why it differed from the row, and the product designer found no reason for it.
 
@@ -265,7 +266,7 @@ RowA11y ─▶ press-in prefetch: detail, 1D, and 1W on iOS
 └──────────────────────────────────────────┘
 ```
 
-Header only: the monogram, symbol, name and price, 124 points.
+Header only: the monogram, symbol, name and price, 124 points. Stale: "$187.42 ◷", in the stale tone, in both layouts.
 
 ### Microinteractions
 
@@ -331,7 +332,7 @@ Each in the commit of the task that needs it, and listed in the plan's Outcome f
 | `SwipeRow` and `Collapse` | The exit request from rest; the content held and fading; the collapse starting `duration.fast` after the slide; the end reported once; all immediate under reduced motion |
 | The end spacer | Its formula as a pure worklet: growing during a collapse at the end, zero elsewhere, only shrinking afterward, set at once under reduced motion |
 | `weekLine` | The live price appended after the last point; a price older than the last point placed at the last point's time; a flat week; the change against the first point; four-decimal prices |
-| `RowPreview` | The header, the change with "Past week" and the line once the week loads; the skeleton while loading; stale marks with the clock in the context label; the header only when decided at press-in; the size kept when a request fails while open; one accessible element |
+| `RowPreview` | The header, the change with "Past week" and the line once the week loads; the skeleton while loading; stale marks with the clock after the price, in both layouts, the price's position and size unchanged when the state flips; the header only when decided at press-in; the size kept when a request fails while open; one accessible element |
 | Menus | iOS: one action whose label follows the state, frozen on a leaving row, toggling the store; Android: a long-press opening one menu at the row with `menuOpen`, its items fixed when it opens, "Open" navigating; in the Watchlist, the removal starting after each platform's constant |
 | Screen readers | The action announcing once and moving focus, after the unmount and on iOS after `announcementFinished`, to the next row, the row above or the empty state's title |
 | The same commit, `ux-foundations.md` 5.1 | Plan 006's test renders `RowPreview` directly and the Watchlist's real row: one tick shows the new price in the row, the Watchlist's row and the preview, and the preview's 1W change, in the same commit |
@@ -408,7 +409,7 @@ Also on removing:
 - The change equals the live price against the week's first point, and the line ends at the live price; both update with ticks.
 - With `DELAY=history:1W:3000`, the skeleton shows, then fades into the line, and the preview's size doesn't change.
 - With `FAIL=history:1W` set before the press, the preview shows the header only; set while it's open, the size holds and the change shows "—".
-- With the server stopped within 5 minutes of a preview, that stock's week shows with stale marks; a stock never previewed shows the header only.
+- With the server stopped within 5 minutes of a preview, that stock's week shows with stale marks and the clock after the price; a stock never previewed shows the header only, its price marked with the clock.
 - In the accessibility tree, the preview is one element with its label and spoken value.
 
 **Accessibility and text:**
