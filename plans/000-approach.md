@@ -93,7 +93,8 @@ The design spec defines each screen's hierarchy, states and interactions precise
 
 ### 4.2 From spec to code
 
-- **Tokens move into code once**, as Unistyles themes. From then on the code is the source of truth for tokens. The spec keeps its first version, and a structural change adds a new version of the affected artboard.
+- **Tokens move into code once**, as Unistyles themes. From then on the code is the source of truth for tokens.
+- **The first version is the design delivered with the project.** Until then the product keeps evolving, so a plan that changes the design updates the design system, the mockups and their exports in place, as [plan 009](009-brand-platform-polish.md) does, and git history keeps the earlier exports. From that delivery on, the spec keeps its version, and a structural change adds a new version of the affected artboard.
 - **Screens are built to the spec.** Argent Lens settles details the spec leaves open, such as an accent shade or a gradient's opacity, by comparing variants on the simulator.
 - **Refinements are deliberate and documented.** Small adjustments are recorded in the feature plan's Outcome section. Structural changes also update the affected artboard, so the spec stays a reliable picture of intent. Each refinement records its reason, such as how it feels on device, a platform convention, performance, or longer Spanish text.
 - **The polish plan reviews every screen against the spec** on both platforms before submission.
@@ -318,7 +319,7 @@ Every plan that changes the app is verified on an iOS simulator and an Android e
 - **Server tests (Vitest):** engine determinism, history continuity with the live price, prices matching each asset's precision, protocol behavior.
 - **End to end:** Argent QA flows for the core journeys on both platforms, committed to the repo.
 - **Performance evidence:** the performance goals below are checked on both platforms, and the README summarizes what was checked and how.
-- **Motion review:** each signature moment is checked on both platforms and tuned by feel on a physical device.
+- **Motion review:** each signature moment is checked on both platforms and tuned on release builds on the simulator and the emulator. [`motion.md`, section 6](../docs/design/motion.md#6-tuned-by-feel-on-a-physical-device) lists what a pass on physical phones would add, such as haptics felt.
 - **Pre-commit hook:** formats and lints staged files only, so it stays fast.
 - **Tooling:** ESLint flat config, Prettier, TypeScript strict, conventional commits.
 - **Reproducible setup:** a pinned Node version, pnpm pinned through the `packageManager` field, the expected Xcode and Android Studio versions listed in the README, an `expo-doctor` check, and a `.gitignore` from the first commit.
@@ -335,7 +336,7 @@ Core journeys covered by QA flows:
 | Area | Goal | How it's checked |
 |---|---|---|
 | Live list | Scrolling stays smooth while prices tick. A tick updates only the rows that changed, not the whole list. | Argent's React profiler, on the iOS simulator and Android emulator |
-| Interactions | Starring, switching ranges and scrubbing the chart feel instant, with no visible delay or stutter. | Hands-on on a device, and screen recordings |
+| Interactions | Starring, switching ranges and scrubbing the chart feel instant, with no visible delay or stutter. | Hands-on on the simulator and the emulator, and screen recordings |
 | Animations | The signature motion runs smoothly on both platforms, with no visible hangs or dropped frames. | Argent's native profiler: hangs on iOS, late frames on Android |
 | Startup | The app opens straight into the Markets screen, and skeletons cover loading instead of the splash screen waiting for the network. | Hands-on, plus one run with the server delayed |
 | Memory | Memory stays stable during a long live session, because quote and chart data are bounded. | Unit tests for the bounds, plus a profiler check on Android |
@@ -343,7 +344,7 @@ Core journeys covered by QA flows:
 Smooth means a target of 60 fps on both the UI and JavaScript threads during scrolling and animations, with no visible hangs or dropped frames.
 
 - **Builds:** render checks use development builds, where the React profiler runs. Smoothness and startup are judged on release builds, since development builds are slower.
-- **Devices:** the simulator and emulator are the baseline, and a physical phone is used to judge feel.
+- **Devices:** the app is built and reviewed on the simulator and the emulator, as reviewers run it. Feel on a physical phone, such as haptics, a ProMotion display and a mid-range Android phone, is listed in [`motion.md`, section 6](../docs/design/motion.md#6-tuned-by-feel-on-a-physical-device) for a pass on phones.
 - **Headroom:** one run at a higher tick rate shows the design has room to spare.
 
 **Outside these goals:**
@@ -412,7 +413,7 @@ Record template: Context · Decision · Why · Validation, where a spike applies
 | 006 | Markets list | Live rows with price tint, long-press menus, connection banner, states, first profile | M |
 | 007 | Stock detail | Chart with range morph and scrubbing haptics, rolling header price, native period selector, live 1D, stats | L |
 | 008 | Watchlist | Zustand store saved to MMKV, star toggle motion, Watchlist tab | S |
-| 009 | Motion and platform polish | App icon and splash screen, motion tuning on a real device, and a review of every screen against the design spec on both platforms and themes, covering accessibility and the reconnect experience | M |
+| 009 | Brand and platform polish | Cobalt day and night palettes, the Biggest moves card on Stocks, company logos from the API, the corrected iOS header mockups and Android's large flexible app bar, the true minus sign, the app icon and splash screen, motion tuning, and a review of every screen against the design spec on both platforms and themes, covering accessibility and the reconnect experience | L |
 | 010 | QA and performance | Argent flows on both platforms, and a check against the performance goals | S |
 | 011 | Submission | README with the map of the AI setup, `docs/ai-workflow.md` summarized from the plans' AI notes, one demo recording per platform, final review | S |
 
@@ -440,6 +441,7 @@ Record template: Context · Decision · Why · Validation, where a spike applies
 - Platform-specific touches from the UX quality bar, such as long-press context menus with previews on iOS and long-press menus on Android.
 - Accessibility refinements beyond the core basics.
 - Performance evidence against the goals in 8.1.
+- The brand refresh in [plan 009](009-brand-platform-polish.md): cobalt day and night palettes, the Biggest moves card, which answers the Stocks screen's own question, company logos served by the API, and Android's large flexible app bar.
 
 ### 12.3 Nice-to-haves
 
@@ -479,7 +481,7 @@ In the order they would be picked up:
 | The app can't reach the mock server | Derive the host from the Expo dev server; default to `localhost` on the iOS simulator and `10.0.2.2` on the Android emulator when no dev server is present; `EXPO_PUBLIC_API_URL` override; allow cleartext `ws://` to local hosts only. |
 | Android's dynamic color overrides brand colors in native tabs | Set tab and indicator colors explicitly from the theme. |
 | Reviewers hit native build problems on a clean clone | Pinned versions and a quick start tested from a fresh clone on both platforms. |
-| Haptic feel can't be judged on simulators | Pulsar plays an audio stand-in there; check the feel on a physical device before submission. |
+| Haptic feel can't be judged on simulators | Pulsar plays an audio stand-in there, development builds log each haptic, and Android's vibrator record counts them; [`motion.md`, section 6](../docs/design/motion.md#6-tuned-by-feel-on-a-physical-device) lists the feel checks for a pass on physical phones. |
 | Legend List fails a spike check | Move that list to FlashList, a change to one internal component, since rows are recycling-safe. |
 | A Legend List update introduces a regression | The version is pinned exactly and upgraded deliberately, with a list profile attached to the upgrade PR. |
 | Motion work grows beyond its value | Signature moments come first, each with a clear definition of done; secondary microinteractions stay nice-to-haves. |
