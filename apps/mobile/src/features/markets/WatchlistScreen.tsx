@@ -32,6 +32,7 @@ import { useAssetList, type ListedAsset } from '@/core/api';
 import { showsProblem, useCapsule, useFullScreenState } from '@/core/status';
 import { useWatchedIds, watchlistStore } from '@/features/watchlist';
 import { duration, useMotionPreference } from '@/ui/motion';
+import { RootAppBar } from '@/ui/navigation';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
@@ -240,32 +241,35 @@ export function WatchlistScreen() {
     />
   ) : undefined;
 
+  // On Android the list starts below the app bar from its first frame.
   return (
-    <RemovalContext value={removal}>
-      <RowFocusContext value={rowFocus}>
-        <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>
-          <WatchlistList
-            assets={empty ? rows : loading ? undefined : failed ? [] : rows}
-            placeholders={placeholders}
-            market={list.data ?? []}
-            leaving={leaving}
-            // The rows start 8 points below iOS's large-title row, and at Android's app bar.
-            header={
-              rows.length > 0 || (loading && !empty) ? (
-                <View style={styles.top} testID="watchlist-top" />
-              ) : undefined
-            }
-            emptyView={emptyView}
-            shimmer={shimmer}
-            refreshing={pull.refreshing}
-            focused={isFocused}
-            onRefresh={offersRefresh ? pull.onRefresh : undefined}
-            onLeave={onLeave}
-            onClosed={onClosed}
-          />
-        </RowMenuProvider>
-      </RowFocusContext>
-    </RemovalContext>
+    <RootAppBar>
+      <RemovalContext value={removal}>
+        <RowFocusContext value={rowFocus}>
+          <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>
+            <WatchlistList
+              assets={empty ? rows : loading ? undefined : failed ? [] : rows}
+              placeholders={placeholders}
+              market={list.data ?? []}
+              leaving={leaving}
+              // The rows start 8 points below iOS's large-title row, and at Android's app bar.
+              header={
+                rows.length > 0 || (loading && !empty) ? (
+                  <View style={styles.top} testID="watchlist-top" />
+                ) : undefined
+              }
+              emptyView={emptyView}
+              shimmer={shimmer}
+              refreshing={pull.refreshing}
+              focused={isFocused}
+              onRefresh={offersRefresh ? pull.onRefresh : undefined}
+              onLeave={onLeave}
+              onClosed={onClosed}
+            />
+          </RowMenuProvider>
+        </RowFocusContext>
+      </RemovalContext>
+    </RootAppBar>
   );
 }
 

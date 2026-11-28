@@ -5,7 +5,7 @@ import { Platform, Text } from 'react-native';
 
 import type { LargeAppBarProps } from '@/ui/native';
 
-import { AppBarHeader, useAppBarHeights, useListAppBar } from '../appBar';
+import { AppBarHeader, RootAppBar, useAppBarHeights, useListAppBar } from '../appBar';
 import { rootScreenOptions } from '../chrome';
 
 // The bar is a native view; the stand-in keeps the props it was last given.
@@ -82,6 +82,35 @@ describe('the app bar on a root screen', () => {
     await renderStack(false);
     expect(screen.getByText('no bar')).toBeTruthy();
     expect(mockBar).toBeUndefined();
+  });
+});
+
+/** A root screen that declares the bar itself, under a stack whose header hasn't mounted. */
+function DeclaringScreen() {
+  return (
+    <RootAppBar>
+      <List />
+    </RootAppBar>
+  );
+}
+
+describe('RootAppBar', () => {
+  afterEach(async () => {
+    await cleanup();
+    jest.restoreAllMocks();
+  });
+
+  it('gives the list the bar on Android before the header mounts', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderRouter({ _layout: () => <Stack />, index: DeclaringScreen }, { initialUrl: '/' });
+    // The heights an earlier test measured may stay under the same route key; the bar is what counts.
+    expect(screen.getByText(/^list \d+\/\d+ screen \d+$/)).toBeTruthy();
+  });
+
+  it('declares nothing on iOS, which shows the system title', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    await renderRouter({ _layout: () => <Stack />, index: DeclaringScreen }, { initialUrl: '/' });
+    expect(screen.getByText('no bar')).toBeTruthy();
   });
 });
 

@@ -21,6 +21,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
 import { showsProblem, useCapsule, useFullScreenState } from '@/core/status';
+import { RootAppBar } from '@/ui/navigation';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
@@ -98,26 +99,29 @@ export function StocksScreen() {
     />
   ) : undefined;
 
+  // On Android the list starts below the app bar from its first frame.
   return (
-    <RowMenuProvider>
-      <StockList
-        assets={failed ? [] : assets}
-        header={
-          failed || empty
-            ? undefined
-            : (layout) => (
-                <>
-                  <View style={styles.top} />
-                  <BiggestMoves assets={assets} layout={layout} />
-                </>
-              )
-        }
-        emptyView={emptyView}
-        shimmer={shimmer}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-      />
-    </RowMenuProvider>
+    <RootAppBar>
+      <RowMenuProvider>
+        <StockList
+          assets={failed ? [] : assets}
+          header={
+            failed || empty
+              ? undefined
+              : (layout) => (
+                  <>
+                    <View style={styles.top} />
+                    <BiggestMoves assets={assets} layout={layout} />
+                  </>
+                )
+          }
+          emptyView={emptyView}
+          shimmer={shimmer}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      </RowMenuProvider>
+    </RootAppBar>
   );
 }
 

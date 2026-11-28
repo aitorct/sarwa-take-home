@@ -4,8 +4,15 @@
 // list registers its native scroll view, which the bar follows on the UI thread, and reads back the
 // bar's heights for its top inset.
 import { useRoute } from 'expo-router/react-navigation';
-import { useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
-import { findNodeHandle } from 'react-native';
+import {
+  createContext,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import { findNodeHandle, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LargeAppBar, type AppBarHeights } from '../native';
@@ -58,6 +65,20 @@ function useLink(key: string): Link | undefined {
   return useSyncExternalStore(subscribe, () => links.get(key));
 }
 
+const RootAppBarContext = createContext(false);
+
+/**
+ * Wraps a root screen whose header draws the bar, Stocks or the Watchlist, so on Android its list
+ * starts below the bar from its first render. The stack mounts a custom header in a later commit
+ * than the screen, and the header's own registration reaches the list only after the list's first
+ * frames are drawn, since `useSyncExternalStore` subscribes after paint; without this, the list
+ * laid out under the bar and jumped down once the header mounted. The gallery's lists sit outside
+ * it, so they get no bar.
+ */
+export function RootAppBar({ children }: { children: ReactNode }) {
+  return <RootAppBarContext value={Platform.OS === 'android'}>{children}</RootAppBarContext>;
+}
+
 function useHeights(link: Link | undefined): AppBarHeights {
   const statusBarInset = useSafeAreaInsets().top;
   return link?.heights ?? defaultHeights(statusBarInset);
@@ -80,6 +101,7 @@ export type ListAppBar = {
 export function useListAppBar(): ListAppBar | undefined {
   const { key } = useRoute();
   const link = useLink(key);
+  const root = use(RootAppBarContext);
   const heights = useHeights(link);
   const scrollRef = useCallback(
     (scrollable: Scrollable | null) => {
@@ -89,15 +111,16 @@ export function useListAppBar(): ListAppBar | undefined {
     },
     [key],
   );
-  return link?.bar ? { heights, scrollRef } : undefined;
+  return link?.bar || root ? { heights, scrollRef } : undefined;
 }
 
 /** The bar's heights over this screen, for a view that replaces its list; undefined with no bar. */
 export function useAppBarHeights(): AppBarHeights | undefined {
   const { key } = useRoute();
   const link = useLink(key);
+  const root = use(RootAppBarContext);
   const heights = useHeights(link);
-  return link?.bar ? heights : undefined;
+  return link?.bar || root ? heights : undefined;
 }
 
 /** The stack's header on a root screen: the bar, following the list the screen registered. */

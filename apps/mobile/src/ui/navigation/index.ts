@@ -4,4 +4,4 @@ export {
   useStackScreenOptions,
   useTabBarColors,
 } from './chrome';
-export { useAppBarHeights, useListAppBar, type ListAppBar } from './appBar';
+export { RootAppBar, useAppBarHeights, useListAppBar, type ListAppBar } from './appBar';
