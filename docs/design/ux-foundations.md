@@ -171,8 +171,10 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 - **The price block** is one element: "Apple Inc., Technology, $187.42, up $2.31, 1.25%, past 24 hours", so the name and sector are heard before the price.
 - **The chart** is one adjustable element.
   - **Label:** "Price chart, past 24 hours".
-  - **Value:** "Started at $185.11, now $187.42, up 1.25%. Low $184.90, high $188.02."
-  - **Adjusting:** swiping up or down steps through about 12 evenly spaced points, such as "2:00 PM, $186.20", and the header updates as if scrubbed.
+  - **Value:** "Started at $185.11, now $187.42, up 1.25%. Low $184.90, high $188.02.", adding ", may be out of date" before the closing period while stale.
+  - **Adjusting:** swiping up or down steps through 12 points, evenly spaced and including the high, the low and the live point. Each step reads its time, price and change, such as "2:00 PM, $186.20, up 0.59%", adding ", high" or ", low" where it applies, and the header updates as if scrubbed, reading "2:00 PM: Apple Inc., Technology, $186.20, up 0.59%".
+  - **Returning to live:** 3 seconds after the last adjustment, or at once when an adjustment reaches the live point, the header shows the live price and the period again. React Native reports no event when accessibility focus leaves an element, so the time stands in for it.
+  - **Other states:** while the chart dims or shows its skeleton, it's one element that reads "Loading". After an error it isn't adjustable: its message is text, and Try again is its own button.
 - **Range segments** read as full words, such as "1 week" and "1 semana", never "1W".
 - **The star** reads "Add Apple Inc. to Watchlist" or "Remove Apple Inc. from Watchlist".
 - **Stat tiles** each read as one element, such as "24-hour low, $184.90".

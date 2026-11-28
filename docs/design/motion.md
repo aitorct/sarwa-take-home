@@ -235,7 +235,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 7. **Acceptance criteria:**
    - A pure `boundaryCrossed(prevIndex, nextIndex, highIndex, lowIndex, armed)` function has tests for jumps, ties, flat series and the 2-point re-arm.
    - The React profiler shows the header re-rendering at most once per change of the matched point during a scrub, and nothing else re-rendering.
-   - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. When focus leaves the chart, the header returns to live.
+   - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. The header returns to live 3 seconds after the last adjustment, or at once when an adjustment reaches the live point, since React Native reports no event when focus leaves the chart.
 
 ### 4.7 Live dot on 1D
 
