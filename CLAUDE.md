@@ -147,9 +147,8 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 - `write-plan` for plans and decision records;
 - `verify-on-device` to build, launch and check the app on the iOS simulator and the Android emulator with Argent;
 - `new-feature` to scaffold a feature folder that follows the conventions;
-- `perf-check` to count React commits on development builds and measure frames, hangs and the cold start on release builds.
-
-Plan 007 adds `charts`.
+- `perf-check` to count React commits on development builds and measure frames, hangs and the cold start on release builds;
+- `charts` for the current Victory Native API, its pitfalls and this app's chart patterns, before changing or adding a chart.
 
 **Hooks** in `.claude/settings.json`: Prettier formats each code and config file Claude Code edits, and `pnpm typecheck` runs when a turn ends with code changes, handing any errors back. Markdown, `docs/`, `plans/` and `.claude/` are written by hand, so `.prettierignore` skips them. `pnpm typecheck`, `lint`, `test`, `format`, `server` and `market` run without asking.
 
@@ -166,6 +165,7 @@ To move a skill to a newer version, read the new version first, because a skill 
 ## Library docs
 
 - Legend List v3 is newer than most agents' training data, so read its [`llms-full.txt`](https://www.legendapp.com/open-source/list/v3/llms-full.txt) before changing a list.
+- Victory Native 43 draws on Skia with `CartesianChart`, not the old SVG `VictoryLine` API most agents know; the `charts` skill keeps its current API and the pitfalls plan 007 found.
 
 ## Commands
 
