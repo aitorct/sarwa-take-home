@@ -141,7 +141,9 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
         importantForAccessibility="no-hide-descendants"
       >
         <Text style={styles.identity} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
-          <Text style={styles.name}>{asset.name}</Text>
+          {/* A nested text's style isn't updated by Unistyles on a theme change, so its color
+              comes from the theme in render. */}
+          <Text style={[styles.name, { color: theme.colors.textPrimary }]}>{asset.name}</Text>
           {asset.sector ? ` ·${NBSP}${asset.sector}` : null}
         </Text>
         {priceText !== undefined ? (
