@@ -48,6 +48,9 @@ const REMOVAL_MS =
 /** An entry that hasn't reported gone by then is dropped, so no row stays on screen for good. */
 export const LEAVING_TIMEOUT_MS = 2 * REMOVAL_MS;
 
+/** How long TalkBack takes to move its own focus after the focused row has gone. */
+const TALKBACK_SETTLE_MS = 500;
+
 /** The ids to show, kept across renders so a leaving row stays where it was. */
 function useShownIds(ids: readonly string[], leaving: Leaving) {
   const [shown, setShown] = useState<readonly string[]>(ids);
@@ -146,8 +149,13 @@ export function WatchlistScreen() {
     const target = focusTarget(renderedIds, pending.id, pending.index);
     const node = target ? rowNodes.current.get(target) : undefined;
     if (node) {
-      AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
-      return;
+      // TalkBack moves its focus on its own once the focused row has gone, after a short wait, so
+      // on Android the move comes after that, or TalkBack's would replace it.
+      const timer = setTimeout(
+        () => AccessibilityInfo.sendAccessibilityEvent(node, 'focus'),
+        Platform.OS === 'android' ? TALKBACK_SETTLE_MS : 0,
+      );
+      return () => clearTimeout(timer);
     }
     // The empty state's title, once its fade has ended; under reduced motion it shows at once.
     const timer = setTimeout(

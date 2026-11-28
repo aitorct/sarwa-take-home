@@ -134,6 +134,8 @@ describe('WatchlistScreen', () => {
   afterEach(async () => {
     await cleanup();
     jest.useRealTimers();
+    // Clears each spy's calls as well, so a later test's spy on the same method starts empty.
+    jest.clearAllMocks();
     jest.restoreAllMocks();
     mockReduced = false;
     mockMenu = undefined;
@@ -244,6 +246,7 @@ describe('WatchlistScreen', () => {
     await act(async () =>
       listeners.announcementFinished?.({ announcement: 'Removed from Watchlist', success: true }),
     );
+    await wait(0);
     expect(focus).toHaveBeenCalledTimes(1);
     expect(focus.mock.calls[0]?.[1]).toBe('focus');
     jest.restoreAllMocks();
@@ -297,6 +300,26 @@ describe('WatchlistScreen', () => {
       expect(rows()).toEqual([]);
       expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
     });
+  });
+
+  it('on Android, moves TalkBack’s focus once TalkBack has settled after the row has gone', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const focus = jest
+      .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+      .mockImplementation(() => {});
+    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    await mountScreen(setup);
+    await act(async () =>
+      fireEvent(row('Microsoft Corp.'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'toggleWatch' },
+      }),
+    );
+    // Jest ends the slide at once; the row has gone, and TalkBack is given time to settle.
+    await wait(100);
+    expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Apple Inc., AAPL']);
+    expect(focus).not.toHaveBeenCalled();
+    await wait(500);
+    expect(focus).toHaveBeenCalledTimes(1);
   });
 
   describe('under reduced motion', () => {
