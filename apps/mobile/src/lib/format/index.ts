@@ -1,4 +1,10 @@
-export { formatDateTime, formatTime } from './dates';
+export {
+  formatChartTime,
+  formatDateTime,
+  formatTime,
+  isSameDay,
+  type ChartTimeGranularity,
+} from './dates';
 export {
   DEFAULT_FORMATTING_LOCALES,
   FORMATTING_LOCALES,
