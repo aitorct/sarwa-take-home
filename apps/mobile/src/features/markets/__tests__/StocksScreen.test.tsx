@@ -1,8 +1,9 @@
 import type { AssetListItem, Quote } from '@markets/contracts';
 import * as fixtures from '@markets/contracts/fixtures';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
+import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { initI18n } from '@/core/i18n';
@@ -89,9 +90,10 @@ async function mountScreen(setup: Setup) {
       <MarketProvider market={setup.market}>{children}</MarketProvider>
     </GestureHandlerRootView>
   );
-  // In a stack, as the app's Stocks tab is, so the screen has its header.
+  // In a stack, as the app's Stocks tab is, so the screen has its header, with another screen to
+  // push over it.
   await renderRouter(
-    { _layout: () => <Stack />, index: StocksScreen },
+    { _layout: () => <Stack />, index: StocksScreen, other: () => <Text>Other</Text> },
     { initialUrl: '/', wrapper },
   );
 }
@@ -138,6 +140,12 @@ async function pull() {
     control.props.onRefresh();
     await jest.advanceTimersByTimeAsync(10);
   });
+}
+
+/** Whether the list's pull-to-refresh spinner shows. */
+function refreshing() {
+  const list = screen.getByTestId('stock-list', { includeHiddenElements: true });
+  return (list.props.refreshControl as { props: { refreshing: boolean } }).props.refreshing;
 }
 
 /** Counts the capsule's full-screen holds that are active now. */
@@ -188,9 +196,13 @@ describe('StocksScreen', () => {
     expect(screen.getByText('Pull down to check again.')).toBeOnTheScreen();
 
     const view = screen.getByLabelText('No stocks to show. Pull down to check again.');
+    // Listed by name, in VoiceOver's Actions rotor and TalkBack's actions menu.
+    expect(view.props.accessibilityActions).toEqual([
+      { name: 'screenAction', label: 'Check again' },
+    ]);
     const requests = setup.requests.length;
     await act(async () => {
-      fireEvent(view, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+      fireEvent(view, 'accessibilityAction', { nativeEvent: { actionName: 'screenAction' } });
       await jest.advanceTimersByTimeAsync(10);
     });
     expect(setup.requests.length).toBe(requests + 1);
@@ -204,6 +216,22 @@ describe('StocksScreen', () => {
     await waitLive(setup, 15000);
     expect(screen.getByText("Couldn't load the market")).toBeOnTheScreen();
     expect(screen.getByText('Something went wrong on our side.')).toBeOnTheScreen();
+    expect(holds()).toBe(1);
+  });
+
+  it('releases the full-screen hold while another screen covers the error view', async () => {
+    const setup = createTestMarket({ responses: new Map([['/assets', FAILURE]]) });
+    const holds = trackFullScreen(setup);
+    await mountScreen(setup);
+    await goLive(setup);
+    await waitLive(setup, 15000);
+    expect(holds()).toBe(1);
+
+    // The test's own route, which the app's typed routes don't list.
+    await act(async () => router.push('/other' as never));
+    expect(holds()).toBe(0);
+
+    await act(async () => router.back());
     expect(holds()).toBe(1);
   });
 
@@ -243,6 +271,27 @@ describe('StocksScreen', () => {
 
     await pull();
     expect(rows()).toEqual(['Microsoft Corp., MSFT', 'Apple Inc., AAPL']);
+  });
+
+  it('ends a pull even when another write replaces the list before the pull’s lands', async () => {
+    const setup = createTestMarket({ responses: new Map([['/assets', { assets: [AAPL, MSFT] }]]) });
+    await mountScreen(setup);
+    await wait(10);
+
+    // A refetch, such as the one after a long absence, writes its list right after the pull's,
+    // before React renders the pull's.
+    const client = setup.market.queryClient;
+    const write = client.setQueryData.bind(client);
+    const renamed = { ...MSFT, name: 'Microsoft Corporation' };
+    jest.spyOn(client, 'setQueryData').mockImplementationOnce((key, data) => {
+      const written = write(key, data);
+      write(key, [renamed, AAPL]);
+      return written;
+    });
+    setup.responses.set('/assets', { assets: [MSFT, AAPL] });
+    await pull();
+    expect(refreshing()).toBe(false);
+    expect(rows()).toEqual(['Microsoft Corporation, MSFT', 'Apple Inc., AAPL']);
   });
 
   it('says "Couldn’t refresh" when a pull fails while the stream is live', async () => {

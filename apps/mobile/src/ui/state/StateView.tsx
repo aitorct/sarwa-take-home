@@ -1,8 +1,8 @@
 // A full-screen state, such as an error or an empty market, as docs/design/ux-foundations.md,
 // section 6, describes: a 48-point symbol in the tertiary tone, a title, a short body when there is
-// one, and at most one action, 16, 8 and 24 points apart, at most about 300 points wide, in balanced lines. It
-// fades in over `duration.standard`, under reduced motion too, since it's an opacity change. Its
-// text arrives translated, as every `ui` component's does.
+// one, and at most one action, 16, 8 and 24 points apart, at most about 300 points wide, in
+// balanced lines. It fades in over `duration.standard`, under reduced motion too, since it's an
+// opacity change. Its text arrives translated, as every `ui` component's does.
 import { Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, type EasingFunction } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -36,10 +36,16 @@ export function StateView({ icon, title, body, action, accessibilityAction }: St
         accessibilityLabel={
           accessibilityAction ? [title, body].filter(Boolean).join('. ') : undefined
         }
+        // A custom action rather than `activate`, which iOS maps to the double tap without its
+        // label, so VoiceOver's Actions rotor and TalkBack's actions menu list it by name.
         accessibilityActions={
-          accessibilityAction ? [{ name: 'activate', label: accessibilityAction.label }] : undefined
+          accessibilityAction
+            ? [{ name: 'screenAction', label: accessibilityAction.label }]
+            : undefined
         }
-        onAccessibilityAction={accessibilityAction?.onActivate}
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'screenAction') accessibilityAction?.onActivate();
+        }}
       >
         <View style={styles.symbol}>
           <Icon name={icon} size={48} color={theme.colors.textTertiary} />

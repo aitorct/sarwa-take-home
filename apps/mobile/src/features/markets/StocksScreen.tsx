@@ -30,9 +30,9 @@ import { StockList } from './StockList';
 type Pull =
   | { phase: 'idle' }
   /** Refreshing the list once, with rows on screen. */
-  | { phase: 'pulling' }
+  | { phase: 'pulling'; since: number }
   /** The refresh succeeded; its data is on its way from the cache. */
-  | { phase: 'landed'; data: ListedAsset[] }
+  | { phase: 'landed'; since: number }
   /** Refetching the query, with placeholders or a state view on screen. */
   | { phase: 'refetching' };
 
@@ -72,7 +72,9 @@ export function StocksScreen() {
 
   const [pull, setPull] = useState<Pull>({ phase: 'idle' });
   const [retrying, setRetrying] = useState(false);
-  const landed = pull.phase === 'landed' && list.data === pull.data;
+  // The pull lands with any list written since it started: its own refresh, or a refetch that
+  // wrote after it, so the spinner always ends and the order adopted is the server's latest.
+  const landed = pull.phase === 'landed' && list.dataUpdatedAt >= pull.since;
   const assets = useOrderedAssets(list.data, landed, () => setPull({ phase: 'idle' }));
 
   const hasRows = assets !== undefined && assets.length > 0;
@@ -90,9 +92,10 @@ export function StocksScreen() {
   const onRefresh = () => {
     reconnectNow();
     if (hasRows) {
-      setPull({ phase: 'pulling' });
+      const since = Date.now();
+      setPull({ phase: 'pulling', since });
       refreshList().then(
-        (data) => setPull({ phase: 'landed', data }),
+        () => setPull({ phase: 'landed', since }),
         (error: unknown) => {
           setPull({ phase: 'idle' });
           // While the stream isn't live, the capsule already explains the outage.
