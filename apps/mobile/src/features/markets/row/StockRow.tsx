@@ -7,12 +7,12 @@ import { View } from 'react-native';
 
 import type { ListedAsset } from '@/core/api';
 import { WatchSwipe } from '@/features/watchlist';
+import { Monogram } from '@/ui/logo';
 
 import { SkeletonFadeContext, SkeletonOverlay } from '../skeleton/SkeletonRow';
 import { Sparkline } from '../sparkline/Sparkline';
 import { Identity } from './Identity';
 import { COLUMN_GAP, type RowLayout } from './layout';
-import { Monogram } from './Monogram';
 import { PriceColumn } from './PriceColumn';
 import { RowA11y } from './RowA11y';
 import { RowCell, RowContent, sparklineGapStyle, type RowPosition } from './RowFrame';

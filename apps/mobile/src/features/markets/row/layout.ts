@@ -5,13 +5,12 @@
 // takes the spare room; the column grows only by what the spare room can't hold, in every row at
 // once, so prices stay aligned.
 import { ICON_BOX_SCALE } from '@/ui/icons';
-import { ROW_TEXT_SCALE_CAP, STAR_SIZE } from '@/ui/theme';
+import { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP, STAR_SIZE } from '@/ui/theme';
 
 import { SPARKLINE_WIDTH } from '../sparkline/Sparkline';
 
-export { ROW_TEXT_SCALE_CAP, STAR_SIZE };
+export { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP, STAR_SIZE };
 
-export const MONOGRAM_SIZE = 36;
 export const CLOCK_SIZE = 12;
 
 /** The card's margin on each side of the screen. */

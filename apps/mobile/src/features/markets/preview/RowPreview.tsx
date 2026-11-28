@@ -32,13 +32,13 @@ import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { Icon, ICON_BOX_SCALE } from '@/ui/icons';
+import { Monogram } from '@/ui/logo';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonBlock, SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { ARROWS } from '../row/ChangeLabel';
 import { ROW_TEXT_SCALE_CAP, rowTextScale } from '../row/layout';
 import { Identity } from '../row/Identity';
-import { Monogram } from '../row/Monogram';
 import { drawSparkline } from '../sparkline/path';
 import type { SparkPoint } from '../sparkline/series';
 import { weekLine } from './weekLine';
