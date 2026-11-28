@@ -91,6 +91,7 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
   - ticks, snapshots and entrance animations never fire one;
   - if a native SwiftUI or Compose control already plays a haptic, the app doesn't add its own;
   - every haptic comes with a visual change that works on its own.
+- **Android's app bar plays none:** it collapses and settles as part of scrolling, which has no haptic (4.14).
 - **Latency:** the app preloads every preset in the feedback map once at startup with `Settings.preloadPresets`, by its native name, such as `'SystemSelection'` or `'SystemClockTick'` ([source](https://unpkg.com/react-native-pulsar@1.7.0/src/Presets.ts)). Preloading also turns on Pulsar's cache; without it, each play builds a new preset, and on iOS a new feedback generator.
 
 ## 4. Moments
@@ -332,7 +333,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - The store updates at the commit, so every other instance switches at once (4.3). The Watchlist keeps the leaving row, as it was and watched, until its slot has closed, and the row takes no touches meanwhile.
    - One UI-thread call starts the slide, the fade and the delayed collapse. The slot's start height is measured on the UI thread, and only the end goes back to JavaScript, to unmount the row. No `setState` and no `onLayout` run during the motion. Live ticks keep updating every other row.
    - One view draws the card's surface and corners and clips its rows, so its corners never change while a row remains.
-   - **At the end of a scrolled list,** a spacer after the card grows by what the content loses below the offset, in the same frame, so the rows above and the offset stay put and space opens below the card. It only shrinks afterward, as the user scrolls away from the end, and resets when the screen blurs or refreshes.
+   - **At the end of a scrolled list,** a spacer after the card grows by what the content loses below the offset, in the same frame, so the rows above and the offset stay put and space opens below the card, even when the rows left no longer fill the screen; Android's app bar keeps its collapse with the offset (4.14). It only shrinks afterward, as the user scrolls away from the end, and resets when the screen blurs or refreshes.
    - **Rapid removals** run independently, and the rows below move by the sum of the collapses above them.
    - **From the menu,** the row stays at rest until the menu, its preview and its dimming have gone, then slides from rest. Neither platform reports when its menu has closed, so each waits a constant measured on device, from the action to the last frame showing any of them, plus a frame: on iOS 250 ms, or 330 ms under Reduce Motion, where the menu cross-fades; on Android 130 ms, or none with Remove animations on, where the menu closes in the next frame.
    - **From a screen reader,** the slide starts at once. Once the row has unmounted, and on iOS once the queued "Removed from Watchlist" has been spoken, focus moves to the row that took its place, to the row above when the last row went, or to the empty state's title once its fade has ended.
@@ -368,6 +369,27 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - After press-in, a leader change doesn't change the tile, and the tap opens the stock that was pressed.
    - On the first load, the card's overlays and the first row's stay within 2% of each other's opacity on every frame.
 
+### 4.14 Android's app bar collapsing and settling
+
+1. **Trigger:** Stocks' or the Watchlist's list scrolls on Android: a drag, a fling, a re-tap of the selected tab, which scrolls to the top, or a Watchlist removal that changes the offset.
+2. **Purpose:** keeps the title large while the list is at its top, and gives the rows the room once the user scrolls, shrinking the header into a bar that reads as the same title.
+3. **Motion:**
+   - **Following:** the bar's collapse equals the distance scrolled, up to its full collapse, 56 dp at the default text size, in the frame the list draws at that position. The large title fades and clips and the small title fades in on Compose's own curves, and the color blends from `bg` to `app-bar-scrolled` with Compose's `FastOutLinearInEasing` over the collapse, reaching `app-bar-scrolled` at full collapse.
+   - **Settling:** when the list comes to rest with the bar part-way, the list scrolls to the nearer end, collapsed from halfway on, on Compose's snap spring: the motion scheme's default effects spring, critically damped at stiffness 1600, about 165 ms. A release with no fling settles on the next frame; a fling settles once the list has held still for two frames.
+   - **At the top,** a flick into the edge stretches the content while the bar stays expanded.
+4. **Choreography:**
+   - The local `large-app-bar` module reads the list's native scroll position in Kotlin and sets the bar's offset on the UI thread, so no JavaScript runs per frame, and the bar can't be dragged on its own.
+   - A touch on the list stops the settle, and a touch that ends without a drag lets it settle again; anything else that scrolls the list, such as a tab re-tap, takes over.
+   - The list's top inset, the refresh indicator and the empty and error views follow the bar's measured heights, so they stay right at every text size. A list that scrolls less than the collapse gets bottom room to scroll all of it, and one that can't scroll keeps the bar expanded.
+   - The bar keeps its state through pull to refresh, a tab switch, a push and pop and a theme switch.
+5. **Haptic:** none.
+6. **Reduced motion:** following is unchanged, since the bar moves with the finger. The settle reads the system's animator duration scale, so with Remove animations on it reaches the nearer end in one frame, as Compose's own snap would.
+7. **Acceptance criteria,** from 60 fps recordings measured on their own frame times:
+   - On a slow drag, the bar's bottom edge equals the expanded height minus the distance scrolled within 1 px on every frame; on a fling it's never more than a frame behind, with no visible gap.
+   - Released part-way, it reaches the nearer end within 250 ms of the last movement, stepping on every frame.
+   - A flick into the top edge leaves it expanded, and the refresh indicator shows below it.
+   - A Watchlist removal at the end of a scrolled list leaves the bar where it was.
+
 ## 5. Reduced motion and haptics settings
 
 - **Where users set it:**
@@ -378,7 +400,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
   - It stays current through `AccessibilityInfo.addEventListener('reduceMotionChanged')`, and mirrors the value into a shared value so worklets can read it.
   - Every token helper passes `reduceMotion` explicitly: `ReduceMotion.Never` for the fallback fades, and the fallback configuration otherwise. That includes `withDelay`, `withRepeat`, `withSequence`, layout transitions through `.reduceMotion()`, and the chart's timing configuration. Nothing relies on the default `ReduceMotion.System`, which jumps straight to the end value and skips steps inside `withSequence` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/)).
   - The app-wide `ReducedMotionConfig` isn't used ([docs](https://docs.swmansion.com/react-native-reanimated/docs/device/ReducedMotionConfig/)).
-- **Fallbacks:** listed in point 6 of each moment. Native controls and screen transitions follow the system on their own.
+- **Fallbacks:** listed in point 6 of each moment. Native controls and screen transitions follow the system on their own. Android's app bar keeps following the list, and its settle reads the animator duration scale, so Remove animations makes it jump (4.14).
 - **Haptics under reduced motion:** unchanged. Reduce Motion is about visual motion, and each platform has its own switch for haptics.
 - **Haptics switched off:**
   - iOS plays feedback only while the system Haptics setting is on, and Apple advises letting the system decide rather than checking the setting ([HIG: Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
