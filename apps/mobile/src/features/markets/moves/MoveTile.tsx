@@ -45,6 +45,7 @@ import {
   TILE_PADDING,
   TILE_SPARKLINE_GAP,
   type TileLayout,
+  tileSparklineScale,
 } from './tileLayout';
 
 // Built once on the JavaScript thread; the worklets capture the configs themselves.
@@ -110,7 +111,11 @@ function TileStock({
       </View>
       {tiles === 'compact' ? null : (
         <View style={styles.sparkline}>
-          <Sparkline id={asset.id} series={asset.sparkline} />
+          <Sparkline
+            id={asset.id}
+            series={asset.sparkline}
+            scale={tileSparklineScale(tiles, textScale)}
+          />
         </View>
       )}
     </View>
@@ -121,6 +126,7 @@ function TileStock({
 export function TileStockPlaceholder({ layout }: { layout: RowLayout | undefined }) {
   const textScale = layout?.textScale ?? 1;
   const logo = TILE_LOGO_SIZE * textScale;
+  const spark = tileSparklineScale(layout?.tiles ?? 'sparkline', textScale);
   return (
     <View style={styles.content(textScale)}>
       <SkeletonBlock width={logo} height={logo} radius={logo / 2} />
@@ -130,7 +136,11 @@ export function TileStockPlaceholder({ layout }: { layout: RowLayout | undefined
       </View>
       {layout?.tiles === 'compact' ? null : (
         <View style={styles.sparkline}>
-          <SkeletonBlock width={SPARKLINE_WIDTH} height={SPARKLINE_HEIGHT} radius={6} />
+          <SkeletonBlock
+            width={SPARKLINE_WIDTH * spark}
+            height={SPARKLINE_HEIGHT * spark}
+            radius={6}
+          />
         </View>
       )}
     </View>

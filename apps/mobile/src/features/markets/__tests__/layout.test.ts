@@ -1,4 +1,4 @@
-import { tileLayout } from '../moves/tileLayout';
+import { tileLayout, tileSparklineScale } from '../moves/tileLayout';
 import { rowLayout, rowTextScale, ROW_TEXT_SCALE_CAP, type RowMeasures } from '../row/layout';
 
 // Widths close to the row's styles at the default text size, in English.
@@ -122,6 +122,12 @@ describe('tileLayout', () => {
     expect(tileLayout({ windowWidth: 360, textScale: 1.3, symbol: 70, change: 100 })).toBe(
       'stacked',
     );
+  });
+
+  it('grows a stacked tile’s sparkline with the text, and keeps the row’s size side by side', () => {
+    expect(tileSparklineScale('stacked', 1.3)).toBe(1.3);
+    expect(tileSparklineScale('sparkline', 1.3)).toBe(1);
+    expect(tileSparklineScale('compact', 1.2)).toBe(1);
   });
 
   it('is part of the shared row layout', () => {

@@ -13,6 +13,9 @@
 // thread, synchronously; on every tick of every mounted row, that doubled each draw and queued the
 // extra ones until the next animated frame, which they then made late (plan 008's release profile).
 // At rest one slot shows at full opacity, so a plain 1 draws the same.
+//
+// `scale` draws the same line larger, for a Biggest moves tile that spans the card at the largest
+// text sizes: the canvas grows and the line is scaled, stroke included, so no path is rebuilt.
 import type { SampledSeries } from '@markets/contracts';
 import { useLayoutEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -22,7 +25,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Canvas, Path, Skia } from 'react-native-skia';
+import { Canvas, Group, Path, Skia } from 'react-native-skia';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -123,7 +126,16 @@ function skiaPath(series: SampledSeries, tail: readonly TailPoint[], headline: H
   return builder.build();
 }
 
-export function Sparkline({ id, series }: { id: string; series: SampledSeries }) {
+export function Sparkline({
+  id,
+  series,
+  scale = 1,
+}: {
+  id: string;
+  series: SampledSeries;
+  /** How much larger than a row's to draw it, as in a stacked Biggest moves tile. */
+  scale?: number;
+}) {
   const headline = useLiveQuote(id);
   const tail = useQuoteTail(id);
   const percent = useDayPercent(id);
@@ -132,7 +144,7 @@ export function Sparkline({ id, series }: { id: string; series: SampledSeries })
   const { lines, progress } = useLines(id, series);
   const firstOpacity = useDerivedValue(() => 1 - progress.get());
 
-  if (!headline) return <View style={styles.frame} />;
+  if (!headline) return <View style={styles.frame(scale)} />;
   const [first, second] = lines.slots;
   const fading = lines.change === 'fade';
   const color = stale ? theme.colors.stale : theme.colors[percent?.tone ?? 'neutral'];
@@ -144,13 +156,8 @@ export function Sparkline({ id, series }: { id: string; series: SampledSeries })
     color,
   } as const;
 
-  return (
-    <Canvas
-      style={styles.frame}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
+  const paths = (
+    <>
       {first ? (
         <Path
           path={skiaPath(first, tail.points, headline)}
@@ -165,10 +172,21 @@ export function Sparkline({ id, series }: { id: string; series: SampledSeries })
           {...stroke}
         />
       ) : null}
+    </>
+  );
+
+  return (
+    <Canvas
+      style={styles.frame(scale)}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {scale === 1 ? paths : <Group transform={[{ scale }]}>{paths}</Group>}
     </Canvas>
   );
 }
 
 const styles = StyleSheet.create({
-  frame: { width: SPARKLINE_WIDTH, height: SPARKLINE_HEIGHT },
+  frame: (scale: number) => ({ width: SPARKLINE_WIDTH * scale, height: SPARKLINE_HEIGHT * scale }),
 });

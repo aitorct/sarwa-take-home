@@ -25,6 +25,15 @@ export const TILE_SPARKLINE_GAP = 4;
 
 export type TileLayout = 'sparkline' | 'compact' | 'stacked';
 
+/**
+ * How much larger than a row's a tile draws its sparkline. Side by side, a tile keeps the row's
+ * size. Stacked, it spans the card as a row does, so its sparkline grows with the text, as its logo
+ * and type do: 60 by 31 points at the rows' cap of 1.3 times (Aitor's call in plan 009's review).
+ */
+export function tileSparklineScale(tiles: TileLayout, textScale: number): number {
+  return tiles === 'stacked' ? textScale : 1;
+}
+
 export function tileLayout({
   windowWidth,
   textScale,
