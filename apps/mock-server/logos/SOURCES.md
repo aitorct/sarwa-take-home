@@ -9,7 +9,7 @@ Where each company icon in this folder came from, as [record 0013](../../../docs
 | Asset | File | Source | Found on | Original | Treatment |
 |---|---|---|---|---|---|
 | NVDA | `NVDA-7c0de131.png` | <https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/nvidia.png> | dashboard-icons (github.com/homarr-labs/dashboard-icons) | 774 × 512 px PNG | Mark centered on white inside the safe circle |
-| AAPL | `AAPL-59a36a82.png` | <https://www.apple.com/apple-touch-icon.png> | Company website, touch icon | 152 px PNG | As served, scaled to 256 px |
+| AAPL | `AAPL-127d4e68.png` | <https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg> | Wikimedia Commons, the logo on its Wikipedia article | 960 px wide PNG rendering | Mark centered on white inside the safe circle |
 | MSFT | `MSFT-f511aaca.png` | <https://news.microsoft.com/source/wp-content/uploads/2022/10/cropped-Microsoft_logo.svg_-300x300-1.png> | Company newsroom, icon | 300 px PNG | Mark centered on white inside the safe circle |
 | GOOGL | `GOOGL-5644cf70.png` | <https://static.wikia.nocookie.net/logopedia/images/e/e7/Alphabet_Inc_icon.svg> | Logopedia; matches the red favicon abc.xyz serves | 576 px WebP rendering | Mark centered on white inside the safe circle |
 | AMZN | `AMZN-a419c524.png` | <https://www.aboutamazon.com/_next/static/media/apple-touch-icon.706b1b87.png> | Company website, touch icon | 180 px PNG | As served, scaled to 256 px |

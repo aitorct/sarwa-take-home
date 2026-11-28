@@ -80,7 +80,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'AAPL',
-    logo: 'AAPL-59a36a82.png',
+    logo: 'AAPL-127d4e68.png',
     name: 'Apple Inc.',
     sector: 'technology',
     sharesOutstanding: 14_800_000_000,
