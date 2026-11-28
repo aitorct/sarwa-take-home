@@ -1,11 +1,12 @@
-// The detail header's star: an outline when the stock isn't watched and a filled star in the accent
-// when it is, at the same outer edge, so the shape carries the state, not only the color. It's the
-// one place the user acts on in the header, so it animates as docs/design/motion.md, section 4.3,
-// specifies: a press-in, then a pop when watching or a quieter shrink when unwatching. A change
-// from anywhere else switches it at once. The detail screen hosts it in its native header.
+// The detail header's star on Android: an outline when the stock isn't watched and a filled star in
+// the accent when it is, at the same outer edge, so the shape carries the state, not only the
+// color. It's the one place the user acts on in the header, so it animates as
+// docs/design/motion.md, section 4.3, specifies: a press-in, then a pop when watching or a quieter
+// shrink when unwatching. A change from anywhere else switches it at once. The detail screen hosts
+// it in the top app bar; on iOS the header uses the system's toolbar button instead, through
+// `useHeaderStar`, which this star shares.
 import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Platform, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -17,14 +18,14 @@ import Animated, {
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Icon } from '@/ui/icons';
-import { duration, feedback, spring, timing, useMotionPreference } from '@/ui/motion';
+import { duration, spring, timing, useMotionPreference } from '@/ui/motion';
 
-import { toggleWatched, useIsWatched } from './store';
+import { useHeaderStar } from './useHeaderStar';
 
-/** The star's size: SF Symbols' 17 points in iOS's glass item, Material's 24 dp icon on Android. */
-const STAR = Platform.select({ ios: 17, default: 24 });
-/** The touch target: 44 points on iOS, 48 dp on Android. */
-const TARGET = Platform.select({ ios: 44, default: 48 });
+/** The star's size: Material's 24 dp icon. */
+const STAR = 24;
+/** The touch target: 48 dp. */
+const TARGET = 48;
 
 /** The scales motion.md, section 4.3, gives the star's glyphs. */
 export const HEADER_STAR = {
@@ -48,9 +49,9 @@ function rest(glyph: Glyph, visible: boolean) {
 }
 
 export function HeaderStar({ id, name }: { id: string; name: string }) {
-  const { t } = useTranslation('watchlist');
   const { theme } = useUnistyles();
-  const watched = useIsWatched(id);
+  const star = useHeaderStar(id, name);
+  const { watched } = star;
   const reduced = useMotionPreference();
 
   const filled = useGlyph(watched);
@@ -103,11 +104,8 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
     transform: [{ scale: outline.scale.get() }],
   }));
 
-  // Press-in acts on the glyph showing: it shrinks, or dims under reduced motion. On iOS the glass
-  // header item already responds to the touch, so the app adds no press response of its own there
-  // (plan 007, check 7's first fallback), and keeps the pop.
+  // Press-in acts on the glyph showing: it shrinks, or dims under reduced motion.
   const onPressIn = () => {
-    if (Platform.OS === 'ios') return;
     const glyph = watched ? filled : outline;
     if (reduced) {
       glyph.opacity.set(withTiming(HEADER_STAR.pressedReduced, timing(duration.press, 'out')));
@@ -118,7 +116,6 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
   // Press-out comes before the press itself, so it returns the glyph to rest, and a press that
   // commits stops that return at once, keeping the outgoing glyph at its press-in scale.
   const onPressOut = () => {
-    if (Platform.OS === 'ios') return;
     const glyph = watched ? filled : outline;
     if (reduced) glyph.opacity.set(withTiming(1, timing(duration.fast, 'out')));
     else glyph.scale.set(withSpring(1, spring('settle')));
@@ -127,8 +124,7 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
     const next = !watched;
     cancelAnimation((watched ? filled : outline).scale);
     play(next);
-    toggleWatched(id);
-    (next ? feedback.toggleOn : feedback.toggleOff).play();
+    star.toggle();
   };
 
   return (
@@ -137,7 +133,7 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       accessibilityRole="button"
-      accessibilityLabel={t(watched ? 'actions.removeNamed' : 'actions.addNamed', { name })}
+      accessibilityLabel={star.label}
       // Material 3's state layer for an icon button: text-primary at 10%, borderless.
       android_ripple={{ color: `${theme.colors.textPrimary}1A`, borderless: true, radius: 20 }}
       style={styles.target}
