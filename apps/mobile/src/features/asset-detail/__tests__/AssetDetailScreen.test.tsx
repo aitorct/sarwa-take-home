@@ -233,8 +233,9 @@ describe('the detail screen', () => {
     await wait(1000);
     const chart = screen.getByRole('adjustable');
     expect(chart).toHaveAccessibleName('Price chart, past 24 hours');
+    // The low and high are the labels' and the tiles' 24-hour values, not the drawn points'.
     expect(chart).toHaveAccessibilityValue({
-      text: 'Started at $187.50, now $189.23, up 0.92%. Low $187.50, high $190.10.',
+      text: 'Started at $187.50, now $189.23, up 0.92%. Low $186.95, high $190.10.',
     });
 
     // From the live point, one step back lands on the point before it, and the header follows.

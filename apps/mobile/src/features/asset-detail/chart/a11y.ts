@@ -21,6 +21,9 @@ export type ChartA11yInput = {
   points: readonly PreparedPoint[] | undefined;
   highIndex: number;
   lowIndex: number;
+  /** The high and low the labels show, so the summary agrees with them and with the tiles. */
+  highPrice: string;
+  lowPrice: string;
   /** The spoken period, such as "past 24 hours". */
   period: string;
   stale: boolean;
@@ -51,6 +54,8 @@ export function useChartA11y({
   points,
   highIndex,
   lowIndex,
+  highPrice,
+  lowPrice,
   period,
   stale,
   scrub,
@@ -91,8 +96,8 @@ export function useChartA11y({
           start: first.price,
           now: last.price,
           direction: direction(last),
-          low: points[lowIndex]?.price ?? '',
-          high: points[highIndex]?.price ?? '',
+          low: lowPrice,
+          high: highPrice,
         }),
         suffix,
       );

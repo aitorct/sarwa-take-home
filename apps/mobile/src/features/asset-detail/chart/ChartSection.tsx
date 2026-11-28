@@ -164,17 +164,24 @@ export function ChartSection({
     if (range === '1D' && (moved || heldLine || spiked)) invalidate(id, '1D');
   }, [range, referenceTs, heldLine, spiked, invalidate, id]);
 
-  const labels = useMemo<ChartLabels | undefined>(() => {
+  // The labels, and the prices the chart's spoken summary reads with them.
+  const labels = useMemo<
+    (ChartLabels & { highPrice: string; lowPrice: string }) | undefined
+  >(() => {
     if (!points || points.length === 0) return undefined;
     const { high, low } = extremes(points);
     // On 1D the labels read the tiles' values, so they're equal by construction.
     const highPrice = range === '1D' && dayRange ? dayRange.high : points[high]!.price;
     const lowPrice = range === '1D' && dayRange ? dayRange.low : points[low]!.price;
+    const highText = formatPrice(highPrice, { locale, precision });
+    const lowText = formatPrice(lowPrice, { locale, precision });
     return {
-      high: t('chart.high', { price: formatPrice(highPrice, { locale, precision }) }),
-      low: t('chart.low', { price: formatPrice(lowPrice, { locale, precision }) }),
+      high: t('chart.high', { price: highText }),
+      low: t('chart.low', { price: lowText }),
       highIndex: high,
       lowIndex: low,
+      highPrice: highText,
+      lowPrice: lowText,
     };
   }, [points, range, dayRange, t, locale, precision]);
 
@@ -200,6 +207,8 @@ export function ChartSection({
     points: phase === 'ready' ? preparedAll : undefined,
     highIndex: labels?.highIndex ?? 0,
     lowIndex: labels?.lowIndex ?? 0,
+    highPrice: labels?.highPrice ?? '',
+    lowPrice: labels?.lowPrice ?? '',
     period: t(`common:periodSpoken.${range ?? view.selected}`),
     stale,
     scrub,
