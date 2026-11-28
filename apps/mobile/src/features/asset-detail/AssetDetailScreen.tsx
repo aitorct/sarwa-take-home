@@ -28,6 +28,7 @@ import { useRangeView } from './chart/useRangeView';
 import { DetailChrome } from './DetailChrome';
 import { PriceHeader } from './header/PriceHeader';
 import { DetailSkeleton } from './skeleton/DetailSkeleton';
+import { FadeFromSkeleton } from './skeleton/FadeFromSkeleton';
 import { About } from './stats/About';
 import { StatTiles } from './stats/StatTiles';
 
@@ -50,6 +51,8 @@ export function AssetDetailScreen() {
   const view = useRangeView(id);
   const scrub = useScrubStore();
   const scrollGesture = useMemo(() => Gesture.Native(), []);
+  // A cold link opens with nothing cached, so its skeleton fades into the content once it arrives.
+  const [coldLink] = useState(() => !detail.data && !listed);
 
   // An unknown id opens Stocks: at once when the cached list lacks it, or when the detail answers
   // not found.
@@ -143,7 +146,7 @@ export function AssetDetailScreen() {
           ) : !asset ? (
             <DetailSkeleton fetching={detail.fetchStatus === 'fetching'} />
           ) : (
-            <>
+            <FadeFromSkeleton active={coldLink}>
               <PriceHeader
                 asset={{ id, name: asset.name, sector, precision: asset.precision }}
                 range={headerRange}
@@ -166,7 +169,7 @@ export function AssetDetailScreen() {
                 fetching={detail.fetchStatus === 'fetching'}
                 onRetry={() => void detail.refetch()}
               />
-            </>
+            </FadeFromSkeleton>
           )}
           <View style={styles.bottom} />
         </ScrollView>

@@ -1,6 +1,6 @@
 // The detail screen's skeleton, for a cold link with nothing cached, matching the skeleton card:
-// the identity line, the price and the change, the chart's still line, the selector and the four
-// tiles. Each header line takes the content's line height at its capped text size, with its bar
+// the identity line, the price and the change, the chart's still line, the selector, the four
+// tiles and About's title and card. Each header line takes the content's line height at its capped text size, with its bar
 // centered in it, so the content lands without a jump. The band sweeps once loading has lasted 300 ms while the request
 // runs, and holds still while the capsule shows a problem (plan 007, Decision 15).
 import { useTranslation } from 'react-i18next';
@@ -58,12 +58,22 @@ export function DetailSkeleton({ fetching }: { fetching: boolean }) {
             </View>
           ))}
         </View>
+        <View style={styles.about}>
+          <View style={styles.line(scaled(25, fontScale, 2))}>
+            <SkeletonBlock width={80} height={scaled(20, fontScale, 2)} radius={6} />
+          </View>
+          <View style={styles.card}>
+            <SkeletonBlock width="100%" height={14} radius={7} />
+            <SkeletonBlock width="92%" height={14} radius={7} />
+            <SkeletonBlock width="60%" height={14} radius={7} />
+          </View>
+        </View>
       </View>
     </SkeletonProvider>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create((theme) => ({
   screen: { gap: 24 },
   // The header's own gaps, so the skeleton is as tall as the header it stands in for.
   header: { paddingHorizontal: 16, gap: 2, alignItems: 'flex-start' },
@@ -71,4 +81,13 @@ const styles = StyleSheet.create({
   inset: { paddingHorizontal: 16, marginTop: -16 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
   tile: { flexBasis: '45%', flexGrow: 1 },
-});
+  // As About lays out its title over its card.
+  about: { paddingHorizontal: 16, gap: 8 },
+  card: {
+    padding: 16,
+    gap: 8,
+    borderRadius: theme.radius.card,
+    borderCurve: 'continuous',
+    backgroundColor: theme.colors.surface,
+  },
+}));
