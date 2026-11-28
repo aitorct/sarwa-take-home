@@ -7,6 +7,12 @@
 // thread. Until the fade starts the old slot stays fully shown, so the first frame never jumps. A
 // recycled row shows its new stock at once in the slot already showing and drops the other, so it
 // never fades from another stock's line. The outgoing slot is dropped once the fade ends.
+//
+// Only a fade passes shared values to the paths. Skia starts a Reanimated mapper for each render of
+// a canvas whose drawing holds a shared value, and that mapper redraws the view again on the UI
+// thread, synchronously; on every tick of every mounted row, that doubled each draw and queued the
+// extra ones until the next animated frame, which they then made late (plan 008's release profile).
+// At rest one slot shows at full opacity, so a plain 1 draws the same.
 import type { SampledSeries } from '@markets/contracts';
 import { useLayoutEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -128,6 +134,7 @@ export function Sparkline({ id, series }: { id: string; series: SampledSeries })
 
   if (!headline) return <View style={styles.frame} />;
   const [first, second] = lines.slots;
+  const fading = lines.change === 'fade';
   const color = stale ? theme.colors.stale : theme.colors[percent?.tone ?? 'neutral'];
   const stroke = {
     style: 'stroke',
@@ -145,10 +152,18 @@ export function Sparkline({ id, series }: { id: string; series: SampledSeries })
       importantForAccessibility="no-hide-descendants"
     >
       {first ? (
-        <Path path={skiaPath(first, tail.points, headline)} opacity={firstOpacity} {...stroke} />
+        <Path
+          path={skiaPath(first, tail.points, headline)}
+          opacity={fading ? firstOpacity : 1}
+          {...stroke}
+        />
       ) : null}
       {second ? (
-        <Path path={skiaPath(second, tail.points, headline)} opacity={progress} {...stroke} />
+        <Path
+          path={skiaPath(second, tail.points, headline)}
+          opacity={fading ? progress : 1}
+          {...stroke}
+        />
       ) : null}
     </Canvas>
   );

@@ -5,7 +5,12 @@ import es from './locales/es.json';
 export const marketsCatalogs = { en, es };
 
 export { StocksScreen } from './StocksScreen';
+export { WatchlistScreen } from './WatchlistScreen';
 // For the gallery, which shows the list's parts in their states.
 export { Sparkline } from './sparkline/Sparkline';
 export { StockList } from './StockList';
 export { StockRowsPreview } from './StockRowsPreview';
+export { previewSize, RowPreview } from './preview/RowPreview';
+export { WatchlistList } from './watchlist/WatchlistList';
+export type { LeavingPhase } from './watchlist/leaving';
+export { RemovalContext, type Removal } from './watchlist/removal';

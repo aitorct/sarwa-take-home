@@ -21,5 +21,15 @@
       "body": "Desliza hacia abajo para volver a comprobarlo.",
       "checkAgain": "Volver a comprobar"
     }
+  },
+  "menu": {
+    "open": "Abrir"
+  },
+  "preview": {
+    "value": {
+      "up": "{{price}}, sube un {{percent}} en la última semana",
+      "down": "{{price}}, baja un {{percent}} en la última semana",
+      "neutral": "{{price}}, sin cambios en la última semana"
+    }
   }
 }

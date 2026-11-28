@@ -9,3 +9,4 @@ export {
   swipeTravel,
   towardTrailing,
 } from './swipeMath';
+export { SwipeExitProvider, useSwipeExit, type SwipeExit } from './SwipeExit';

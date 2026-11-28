@@ -25,8 +25,8 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | Token | Value | Use |
 |---|---|---|
 | `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion |
-| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps |
-| `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out, the capsule leaving, reduced-motion cross-fades |
+| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes |
+| `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out and its slot closing, the empty Watchlist fading in, the capsule leaving, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
 | `duration.pulseReconnect` | 1200 ms | One loop of the connecting and reconnecting dot |
 | `duration.shimmer` | 1300 ms | One skeleton sweep |
@@ -45,7 +45,7 @@ Curves use Reanimated's `Easing` functions, passed to `withTiming` ([docs](https
 | Token | iOS | Android | Use |
 |---|---|---|---|
 | `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering and leaving; small swaps at `duration.fast` |
-| `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph and the capsule leaving. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
+| `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph, the capsule leaving, and a removed Watchlist row's slot closing. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
 | `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the chart's line turning gray, reduced-motion cross-fades. A scrub's start and end, and the chart labels' fades in a range switch, use it over `duration.fast`. Opacity has no mass, and a linear fade reads as an even dissolve. |
 | `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The connecting and reconnecting dot's pulse |
 | `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer |
@@ -94,7 +94,7 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
 
 ## 4. Moments
 
-Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-motion fallback and acceptance criteria. The optional moment in 4.11 gets its seven points only if it's built.
+Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-motion fallback and acceptance criteria.
 
 ### 4.1 Price updates in a row
 
@@ -147,15 +147,15 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Row swipe:** once the swipe activates, the row follows the finger 1:1 from that point, so it doesn't jump by the activation distance: its offset is the finger's travel minus about 12 points, and never below 0. It reveals the accent action from the leading edge until the action is fully shown at its width, about 88 points. That width is the threshold, and the swipe is capped there: for a finger d points past it, the row moves 20 × (1 − e^(−d/80)) points further. That starts at a quarter of the finger's travel and approaches 20 points without reaching them, so the row slows down instead of stopping dead, and it never travels further than the action needs. The action's icon and label stay centered in the revealed width and show only once they fit, so neither is ever cut off. The icon fades in from 24 points, or from its own width at larger text, over the next 16 points. The label fades in once the width reaches its own, or 40 points if that's more, over the next 12. This follows the offset, so it's the same while the row opens and while it returns.
    - **Arming:** the swipe arms when the row reaches 88 points and disarms only below 80, so a finger trembling at the threshold doesn't flicker. As the action opens, its icon grows with the offset, from 1 at 56 points to 1.15 at 88, and holds there. It reaches its full size where the swipe arms, together with the threshold haptic, so arming never jumps. Releasing while armed commits.
    - **Release in Stocks:** the row springs home with `spring.swipeReturn`, whichever side of the threshold it was on. It takes the release velocity only when the finger is moving toward home, since velocity away from home would carry it past the limit. It never passes its resting position, and the action only ever spans the revealed width from the leading edge, so no accent shows on the trailing side.
-   - **Release in the Watchlist:** a commit slides the row from where it is to the trailing edge over `duration.standard` with `easing.out`, while "Remove" fills the space it leaves. Then the row is removed and the rows below close the gap at once, or with 4.11 if that's built. A release before the threshold springs home, as in Stocks.
+   - **Release in the Watchlist:** a commit slides the row from where it is to the trailing edge over `duration.standard` with `easing.out`, while the accent fills the space it leaves and the action's icon and label hold their place and fade. Then its slot closes, as 4.11 describes. A release before the threshold springs home, as in Stocks.
    - **Watched star in the row:** when a swipe adds the stock, the small star after the symbol starts at scale 0.4 and opacity 0, and after `delay.starPop` it springs to 1 with `spring.pop`, peaking at about 1.08 on iOS and 1.06 on Android as the row settles. Its opacity follows over `duration.fast` with `easing.out`. Removing shrinks it to 0.4 and fades it out over `duration.fast` with `easing.out`, after the same delay.
-   - **From the long-press menu,** the row's star switches at once on both platforms, because on iOS the system menu is still animating away. In the Watchlist, "Remove from Watchlist" removes the row once the menu has closed, sliding out as a committed swipe does.
+   - **From the long-press menu,** the row's star switches at once on both platforms, because on iOS the system menu is still animating away. In the Watchlist, "Remove from Watchlist" removes the row once the menu has closed, sliding out from rest, as 4.11 describes.
 4. **Choreography:**
    - The store updates synchronously, so every mounted instance renders the new state at once. Only the place the user acted on animates; the others switch state immediately.
    - **Gestures:** the swipe activates only after about 12 points of horizontal movement with little vertical movement, so vertical scrolling always wins. A second finger or a scroll cancels it. Only one row is open at a time. In right-to-left layouts the swipe starts from the right, and the offset is mirrored.
    - **The action holds until it's hidden:** in Stocks, after a commit, the revealed action keeps its label and icon, such as "Watch" with its star at full size, while the row springs home. It switches to the next action, such as "Unwatch", only once the row covers it, so the user never sees the opposite action on the way back. By the time it switches, it has faded out. The row's own watched star changes as described above.
    - **Recycling:** a recycled row resets its offset to 0 with no animation, so a reused row never shows another stock's swipe.
-   - **In the Watchlist,** the store updates at release, and the list keeps the leaving row until it has slid out.
+   - **In the Watchlist,** the store updates at release, and the list keeps the leaving row until its slot has closed (4.11).
    - **The header star** is a `Stack.Toolbar.Button` on iOS: hosted through `Stack.Toolbar.View`, plan 007 found its glass item drawn as an oval beside the back button's circle. On Android it's hosted through `Stack.Toolbar.View`, where its animation runs in the top app bar.
 5. **Haptic:** `swipeThreshold` each time the swipe arms or disarms, then `toggleOn` or `toggleOff` at a committed release. The header star and the menu fire only the toggle haptic, the menu's at the menu action.
 6. **Reduced motion:** the row still follows the finger, because direct manipulation isn't decorative motion, but it returns over `duration.fast` with `easing.out`, and in the Watchlist a committed row is removed at release. The action's icon doesn't grow, and the threshold haptic alone marks arming; its fade with the revealed width stays. The stars cross-fade over `duration.fast`, with no scale, and on Android the header star's press-in dims it to 0.6 opacity over `duration.press` instead of shrinking it.
@@ -266,6 +266,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Into content:** the content mounts underneath at full opacity and is never faded, except the detail chart, below. The skeleton sits on top as an opaque layer, its own surface behind the blocks, covering exactly the content's frame, with `pointerEvents="none"` and hidden from screen readers once the fade starts. It fades from 1 to 0 over `duration.standard` with `easing.fade`, then unmounts. Because the top layer is opaque, this is a true cross-fade, and the list, its recycled cells and live ticks never carry opacity.
    - **During the fade** the shimmer holds its frame, so only opacity changes. On Android the overlay sets `needsOffscreenAlphaCompositing` and `renderToHardwareTextureAndroid` for those 200 ms, so the blocks and their surface fade as one layer.
    - **The chart** fades in itself. A chart that arrives after the screen opened, such as a stock's first history landing during the push, fades in over `duration.standard` with `easing.fade` while its placeholder fades out, so it never appears in one frame. A chart on hand when the screen opens draws on the first frame and slides in with the screen. Fading the chart is safe where fading the list isn't: it isn't recycled, and it's still as prices tick (4.7).
+   - **The iOS preview's week** uses the same opaque layer over its change and its line: a block over the change's place, which holds a hidden one-digit change so "Past week" sits where it stays, and a still skeleton line, both in `skeleton-elevated`, since `skeleton` nearly vanishes on `surface-elevated` in dark. Only the block shimmers, on the preview's own clock. The layer fades once the week has laid out. A request that fails while the preview is open leaves the line still and shows "—" for the change.
    - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. The recommended way is an opaque overlay inside each cell, over the rows that replace the placeholder rows, sharing one shimmer value, so it inherits the inset, scrolling and pull to refresh; a sibling laid over the list would have to track the content inset. Plan 006 confirms it.
 4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again. Placeholders returning after the error or empty view, as after Try again, fade in over `duration.standard` while that view goes at once: what appears fades in, and what it replaces goes.
 5. **Haptic:** none.
@@ -309,15 +310,40 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 1. **Trigger:** a long-press on a row.
 2. **Purpose:** offers the row's actions, and on iOS a preview of the stock, without leaving the list.
-3. **Motion:** the system's own. On iOS the context menu lifts the preview; on Android the dropdown opens with the native ripple.
-4. **Choreography:** the compact preview's price updates in place, as in 4.1, and its 1D chart is static.
+3. **Motion:** the system's own. On iOS the context menu lifts the preview; on Android the dropdown opens with Compose's menu motion, hanging from the row's end edge, after the native ripple, and the row stays pressed while its menu is open.
+4. **Choreography:** the preview's price and the week's change update in place, as in 4.1, and the week's line ends at the live price, so its end follows ticks as a sparkline's does; a new weekly high or low rescales the line at once. Its size is fixed when it opens. In the Watchlist, a removal from the menu waits for the menu to close (4.11).
 5. **Haptic:** none from the app on iOS, where the system context menu plays its own; `menuOpen` on Android when the menu opens.
 6. **Reduced motion:** the system handles it on both platforms.
 7. **Acceptance criterion:** each menu opening on Android fires one `menuOpen`, and iOS plays only the system's feedback.
 
-### 4.11 Optional: Watchlist rows animating in and out
+### 4.11 Watchlist rows leaving
 
-A nice-to-have from [plan 000, section 12.3](../../plans/000-approach.md#123-nice-to-haves): rows enter and leave through Legend List's Reanimated layout support, with an instant change under reduced motion.
+1. **Trigger:** a row leaves the focused Watchlist: a committed swipe, "Remove from Watchlist" in its menu, or the screen reader's action. A removal made elsewhere, from Stocks, the detail screen or a menu in Stocks, applies at once, so the Watchlist is already final when it shows, and so does a row the server stops listing.
+2. **Purpose:** shows where the row went and lets the eye follow the rows below into its place, so the list never jumps.
+3. **Motion,** with t = 0 the slide's first frame:
+   - **0 ms:** the row slides from where it is to the trailing edge over `duration.standard` with `easing.out`; from the menu or a screen reader it starts from rest. The action's icon and label stop following the offset, hold where they are, and fade out over `duration.fast` with `easing.fade`.
+   - **150 ms:** the content has faded. The slot's height closes from its laid-out height to 0 over `duration.standard` with `easing.move`, clipping the accent band from its bottom edge. The rows below and the card's bottom edge follow in the same frames.
+   - **200 ms:** the slide ends, out of sight.
+   - **350 ms:** the slot reaches 0, and the row unmounts, which changes no pixel.
+   - **The only row** has nothing below it, so it gets no collapse: at 150 ms the card and the caption fade out over `duration.standard` with `easing.fade` while the empty state fades in over the same 200 ms, in its own place.
+4. **Choreography:**
+   - The store updates at the commit, so every other instance switches at once (4.3). The Watchlist keeps the leaving row, as it was and watched, until its slot has closed, and the row takes no touches meanwhile.
+   - One UI-thread call starts the slide, the fade and the delayed collapse. The slot's start height is measured on the UI thread, and only the end goes back to JavaScript, to unmount the row. No `setState` and no `onLayout` run during the motion. Live ticks keep updating every other row.
+   - One view draws the card's surface and corners and clips its rows, so its corners never change while a row remains.
+   - **At the end of a scrolled list,** a spacer after the card grows by what the content loses below the offset, in the same frame, so the rows above and the offset stay put and space opens below the card. It only shrinks afterward, as the user scrolls away from the end, and resets when the screen blurs or refreshes.
+   - **Rapid removals** run independently, and the rows below move by the sum of the collapses above them.
+   - **From the menu,** the row stays at rest until the menu, its preview and its dimming have gone, then slides from rest. Neither platform reports when its menu has closed, so each waits a constant measured on device, from the action to the last frame showing any of them, plus a frame: on iOS 250 ms, or 330 ms under Reduce Motion, where the menu cross-fades; on Android 130 ms, or none with Remove animations on, where the menu closes in the next frame.
+   - **From a screen reader,** the slide starts at once. Once the row has unmounted, and on iOS once the queued "Removed from Watchlist" has been spoken, focus moves to the row that took its place, to the row above when the last row went, or to the empty state's title once its fade has ended.
+5. **Haptic:** `toggleOff` in the swipe's release frame, from its worklet, and at the menu's action. None for the screen-reader action, the slide, the collapse or the empty state.
+6. **Reduced motion:** the row, its slot and the accent go in one frame: within two frames of the release, of the menu's close, or with the screen reader's action. The rows below are in place in that frame; for the only row, the card and the caption go and the empty state shows in it; at the end of a scrolled list, the spacer is set in that frame. Nothing moves afterward.
+7. **Acceptance criteria,** from 60 fps recordings measured on their own frame times:
+   - Nothing above the slot moves, and no frame shows background inside the card's outline, an overlap, or a row moving back.
+   - The rows below and the card's bottom edge share one displacement within 1 px on every frame, which never decreases, stays within 3 points of `easing.move` and is final at 350 ms ± 1 frame.
+   - The action's icon and label are gone by 150 ms ± 1 frame and show no pixel once the rows below move.
+   - From the menu, the slide starts 1 to 3 frames after the last frame showing the menu, its preview or its dimming.
+   - The only row's card and caption are at 50% ± 10% opacity 100 ms into their fade, and the empty state lands at its first-frame position.
+   - Under reduced motion the slot goes between two consecutive frames.
+   - One `toggleOff` per swipe or menu removal, and none for the screen-reader path.
 
 ## 5. Reduced motion and haptics settings
 
@@ -355,6 +381,8 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] The shimmer's speed, its highlight in both themes, and flashes when loading is fast.
 - [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android. If it still reads as a cut, raise it to 250 ms and keep the curve.
 - [ ] Reduced motion switched on in the middle of a session, on both platforms.
+- [ ] The Watchlist's removal: whether the 150 ms overlap of the slide and the collapse reads as one motion, the collapse's `easing.move` on a 120 Hz iPhone, and the space opening below the card at the end of a scrolled list, against the native behavior where the rows above move down.
+- [ ] Each menu's wait before a Watchlist row slides out, with Reduce Motion off and on, on a physical device.
 - [ ] No double haptic from the native range selector.
 - [ ] Whether to unlock 120 Hz on iOS through `CADisableMinimumFrameDurationOnPhone`. It's a plan 009 decision, weighed against plan 000's 60 fps target and its battery cost.
 

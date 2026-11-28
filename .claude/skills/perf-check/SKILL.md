@@ -13,7 +13,7 @@ Plan 006, Decision 19, defines these checks. They answer one question each: does
 - **Builds:** the React checks (section 2) run on development builds; frames, hangs and the cold start (sections 3 and 4) run on release builds, which are profileable on Android through `plugins/with-profileable.js`. Build a release build from `apps/mobile`, writing the output to a log and checking the exit code:
   - iOS: `CI=1 pnpm exec expo run:ios --device <udid> --configuration Release --no-bundler > <log> 2>&1; echo "exit=$?"`
   - Android: `CI=1 pnpm exec expo run:android --device Pixel_10_Pro --variant release --no-bundler > <log> 2>&1; echo "exit=$?"`
-- **The market:** `pnpm market reset`, so every switch is off and prices tick. Note how many stocks each device watches: the hidden-screen checks depend on it.
+- **The market:** `pnpm market reset`, so every switch is off and prices tick. Note how many stocks each device watches: the hidden-screen checks depend on it. To watch every stock on a development build, `debugger-evaluate` can find the store's module by its path in `globalThis.__r.getModules()`, require it with `globalThis.__r(<id>)`, and set `watchlistStore` to the ids from the server's `/assets`; a release build installed over it keeps them.
 - **The screen:** Stocks at the top, in light, with the capsule hidden.
 
 ## 2. React commits, on development builds

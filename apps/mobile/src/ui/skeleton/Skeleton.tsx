@@ -107,10 +107,13 @@ export function SkeletonBlock({
   width,
   height,
   radius,
+  color,
 }: {
   width: DimensionValue;
   height: DimensionValue;
   radius: number;
+  /** The block's color, when it sits on a surface other than a card, such as `skeleton-elevated`. */
+  color?: string;
 }) {
   const clock = use(SkeletonClock);
   const { theme } = useUnistyles();
@@ -142,7 +145,7 @@ export function SkeletonBlock({
     <View
       ref={ref}
       onLayout={onLayout}
-      style={[styles.block(radius), { width, height }]}
+      style={[styles.block(radius), { width, height }, color ? { backgroundColor: color } : null]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >

@@ -100,6 +100,23 @@ describe('the sparkline', () => {
     expect(lines()).toHaveLength(1);
   });
 
+  it('passes shared values only while it fades, so Skia starts no mapper for a tick', async () => {
+    const market = await mount();
+    const plain = () => lines().map((line) => typeof line.props.opacity);
+    expect(plain()).toEqual(['number']);
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 1, price: '189.40' })], 'frame'),
+    );
+    expect(plain()).toEqual(['number']);
+
+    await act(async () =>
+      show({ id: 'AAPL', series: { ...SERIES, points: ['188.00', '189.00'] } }),
+    );
+    expect(plain()).toEqual(['object', 'object']);
+    await finishFade();
+    expect(plain()).toEqual(['number']);
+  });
+
   it('shows a recycled row’s new stock at once, never fading from the old stock’s line', async () => {
     await mount();
     // Mid-fade, as when a refetch lands during a fling.

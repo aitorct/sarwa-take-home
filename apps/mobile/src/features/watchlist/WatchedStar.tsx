@@ -24,7 +24,7 @@ import { Icon } from '@/ui/icons';
 import { delay, duration, spring, timing, useMotionPreference } from '@/ui/motion';
 import { STAR_SIZE } from '@/ui/theme';
 
-import { useIsWatched } from './store';
+import { useShowsWatched } from './frozen';
 import { useSwipeMark } from './swipeMarks';
 
 // A five-pointed star carries its weight below its box's center, so centering the boxes makes it
@@ -97,7 +97,7 @@ function LeavingStar({
 }
 
 export function WatchedStar({ id, maxScale }: { id: string; maxScale?: number }) {
-  const watched = useIsWatched(id);
+  const watched = useShowsWatched(id);
   const swiped = useSwipeMark(id);
   const reduced = useMotionPreference();
   const { theme } = useUnistyles();

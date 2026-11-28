@@ -10,6 +10,7 @@ import { GalleryMarketProvider } from './galleryMarket';
 import { CapsuleSection } from './sections/CapsuleSection';
 import { DetailSection } from './sections/DetailSection';
 import { LiveDataSection } from './sections/LiveDataSection';
+import { PreviewSection } from './sections/PreviewSection';
 import { PricesSection } from './sections/PricesSection';
 import { RangeSelectorSection } from './sections/RangeSelectorSection';
 import { RollingNumberSection } from './sections/RollingNumberSection';
@@ -18,6 +19,7 @@ import { SparklineSection } from './sections/SparklineSection';
 import { StatesSection } from './sections/StatesSection';
 import { StockRowSection } from './sections/StockRowSection';
 import { SwipeSection } from './sections/SwipeSection';
+import { WatchlistSection } from './sections/WatchlistSection';
 
 export function GalleryScreen() {
   const { t } = useTranslation('gallery');
@@ -38,6 +40,8 @@ export function GalleryScreen() {
         <SparklineSection />
         <SkeletonSection />
         <DetailSection />
+        <WatchlistSection />
+        <PreviewSection />
       </GalleryMarketProvider>
       <SwipeSection />
       <CapsuleSection />

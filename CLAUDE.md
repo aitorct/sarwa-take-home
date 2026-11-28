@@ -28,7 +28,7 @@ Where an installed skill says otherwise, follow this project:
 |---|---|---|
 | Builds | `expo-native-ui` suggests Expo Go first, and EAS builds through `@expo/agent-cli` | Local development builds with `expo run:ios` and `expo run:android`, because MMKV and Unistyles need native modules that Expo Go doesn't include |
 | Styles and colors | `expo-native-ui` suggests inline styles, and both it and `expo-router` suggest system colors | Unistyles `StyleSheet.create` with the theme tokens in `ui/theme`; brand colors are set explicitly, on Android too |
-| Long lists | `expo-ui`, `expo-native-ui` and `react-native-best-practices` suggest FlatList or FlashList | Legend List v3, as the [lists record](docs/decisions/0001-lists.md) explains |
+| Long lists | `expo-ui`, `expo-native-ui` and `react-native-best-practices` suggest FlatList or FlashList | Legend List v3 for Stocks, as the [lists record](docs/decisions/0001-lists.md) explains; the Watchlist's one card in a Reanimated scroll view, so a removed row's slot closes with the rows below, as [record 0012](docs/decisions/0012-watchlist-list.md) explains |
 | Haptics | `expo-native-ui` and `expo-animation` use expo-haptics | Pulsar, through the feedback map in `ui/motion`; it fires from worklets directly |
 | Storage | `expo-native-ui` covers AsyncStorage, SQLite and SecureStore | MMKV for client state, as the [client state record](docs/decisions/0003-client-state.md) explains |
 | Profiling and device checks | `react-native-best-practices` uses agent-device | Argent and its profiler skills |
@@ -41,7 +41,7 @@ Each area's record:
 
 | Area | Record |
 |---|---|
-| Lists | [0001](docs/decisions/0001-lists.md) |
+| Lists | [0001](docs/decisions/0001-lists.md), and [0012](docs/decisions/0012-watchlist-list.md) for the Watchlist |
 | Live data | [0002](docs/decisions/0002-live-data.md) |
 | Client state and storage | [0003](docs/decisions/0003-client-state.md) |
 | Charts | [0004](docs/decisions/0004-charts.md) |
@@ -103,7 +103,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
   - up, down and text colors meet WCAG AA contrast in both themes;
   - touch targets are at least 44 points on iOS and 48 dp on Android;
   - ticking prices are not live regions, so screen readers read the price on focus.
-- **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product). The values come from [`docs/design/tokens.md`](docs/design/tokens.md) and [`docs/design/motion.md`](docs/design/motion.md), whose reduced-motion and haptics rules apply app-wide. A component that stays mounted while it renders nothing, and mounts a themed view later, reads that view's theme colors from `useUnistyles()` in render: the React Compiler keeps a style list that reads no theme value across a theme change, and Unistyles corrects kept styles only on plain views (the Android snackbar in `ui/status`). A nested `Text`'s style isn't updated on a theme change either, so it takes its theme colors from `useUnistyles()` in render too (the identity line in `features/asset-detail/header`).
+- **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product). The values come from [`docs/design/tokens.md`](docs/design/tokens.md) and [`docs/design/motion.md`](docs/design/motion.md), whose reduced-motion and haptics rules apply app-wide. A component that stays mounted while it renders nothing, and mounts a themed view later, reads that view's theme colors from `useUnistyles()` in render: the React Compiler keeps a style list that reads no theme value across a theme change, and Unistyles corrects kept styles only on plain views (the Android snackbar in `ui/status`). A nested `Text`'s style isn't updated on a theme change either, so it takes its theme colors from `useUnistyles()` in render too (the identity line in `features/asset-detail/header`). Inside a worklet, write loops rather than inline callbacks such as an arrow passed to `map`: the React Compiler hoists a pure callback out as `_temp`, which isn't a worklet, and the UI thread throws. An animated style's inputs are the shared values its closure captures, directly or inside a captured object; one that only a called helper captures isn't tracked, so pass the values in or read them in the style.
 - **Component gallery:** in development builds, `markets://gallery` shows each shared component in all its states, with controls for the states that are hard to reach on the real screens. Each plan adds a section for its components in `features/gallery/sections/`. Sections that need prices run on the gallery's own market in `features/gallery/galleryMarket.tsx`, built from the test fakes, so their states are set by hand while the app's market runs on. Development builds report each haptic played through `onFeedbackPlayed` in `ui/motion`, which the gallery's swipe section shows and the root layout logs at `info`, such as `[haptics] scrubBoundary (selection)`, since a simulator can't play them. Its "Live data" section shows the connection, the capsule's state and live prices as text, for checking connection states on device.
 - **Logging:** through `createLogger(scope)` in `core/logging`, never `console`. Expected events, such as a stopped server, log at `info`; `warn` and `error` mean a bug, which the device checks look for. Release builds write nothing, and `EXPO_PUBLIC_LOG_LEVEL` sets the level in development builds.
 - **Dependencies:** a new library solves a generic problem, is a stable release, is maintained, and supports the New Architecture and React Compiler. Custom code covers only what's specific to this app.
@@ -145,7 +145,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 **Project skills** in `.claude/skills/`:
 
 - `write-plan` for plans and decision records;
-- `verify-on-device` to build, launch and check the app on the iOS simulator and the Android emulator with Argent;
+- `verify-on-device` to build, launch and check the app on the iOS simulator and the Android emulator with Argent, and to measure motion frame by frame with its scripts;
 - `new-feature` to scaffold a feature folder that follows the conventions;
 - `perf-check` to count React commits on development builds and measure frames, hangs and the cold start on release builds;
 - `charts` for the current Victory Native API, its pitfalls and this app's chart patterns, before changing or adding a chart.

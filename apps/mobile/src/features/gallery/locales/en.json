@@ -89,7 +89,9 @@
     "fail": "Fail this screen",
     "errorView": "Error view",
     "emptyView": "Empty view",
-    "routeError": "Route error view"
+    "routeError": "Route error view",
+    "emptyWatchlist": "The empty Watchlist: on the first frame with no fade, as at launch; Fade in shows it replacing the last row.",
+    "fadeIn": "Fade in"
   },
   "prices": {
     "title": "Gallery prices",
@@ -160,5 +162,24 @@
     "skeleton": "Detail skeleton",
     "fetching": "Fetching",
     "waiting": "Waiting"
+  },
+  "watchlist": {
+    "title": "Watchlist removal",
+    "note": "Swipe a row, or remove one as the menu and the screen reader do. The rows aren't on your Watchlist, so it stays as it is.",
+    "first": "Remove first",
+    "middle": "Remove middle",
+    "last": "Remove last",
+    "two": "Remove two",
+    "restore": "Restore",
+    "rtl": "Right to left"
+  },
+  "preview": {
+    "title": "Long-press preview",
+    "note": "A rising, a falling and a flat week, at the preview's size.",
+    "loading": "A week still loading; it fails after the retries unless it arrives.",
+    "arrive": "Week arrives",
+    "header": "The header alone, as when nothing is cached while offline.",
+    "rtl": "Right to left",
+    "reload": "Load again"
   }
 }

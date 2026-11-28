@@ -4,6 +4,8 @@ export {
   useCapsule,
   useCapsuleInset,
   useCapsuleLog,
+  useCapsuleProblem,
+  useCapsuleProblemReader,
   useFullScreenState,
   useHealth,
   useNetworkConnected,
@@ -19,4 +21,5 @@ export type {
   CapsuleView,
   ConnectionMessage,
 } from './capsule';
+export { showsProblem } from './capsule';
 export { GRACE_MS, UNREACHABLE_AFTER_MS, type Health, type Problem } from './health';

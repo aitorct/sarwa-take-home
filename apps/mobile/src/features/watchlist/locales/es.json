@@ -14,5 +14,10 @@
     "watch": "Añadir",
     "unwatch": "Quitar",
     "remove": "Quitar"
+  },
+  "empty": {
+    "title": "Aún no hay nada en Favoritos",
+    "body": "Desliza una acción, o ábrela y toca la estrella, para añadirla aquí.",
+    "action": "Explorar acciones"
   }
 }

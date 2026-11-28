@@ -44,6 +44,8 @@ export type ColorTokens = {
   skeleton: string;
   /** The shimmer's moving highlight, swept across skeleton blocks once loading has lasted 300 ms. Lighter than `skeleton` in both themes. */
   skeletonHighlight: string;
+  /** Skeleton blocks on `surface-elevated`, such as the long-press preview's, where `skeleton` would nearly vanish in dark. */
+  skeletonElevated: string;
   /** Android's status snackbar. */
   inverseSurface: string;
   /** Text on the Android snackbar. */
@@ -95,6 +97,7 @@ export const lightColors: ColorTokens = {
   chartReference: '#656B78',
   skeleton: '#ECEEF1',
   skeletonHighlight: '#FFFFFF',
+  skeletonElevated: '#ECEEF1',
   inverseSurface: '#262A31',
   onInverseSurface: '#F3F4F6',
   onInverseSecondary: '#B8BDC6',
@@ -132,6 +135,7 @@ export const darkColors: ColorTokens = {
   chartReference: '#8E95A1',
   skeleton: '#252A33',
   skeletonHighlight: '#313743',
+  skeletonElevated: '#2B303A',
   inverseSurface: '#E6E8EC',
   onInverseSurface: '#16191F',
   onInverseSecondary: '#4A515C',

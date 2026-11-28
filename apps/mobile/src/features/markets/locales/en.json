@@ -21,5 +21,15 @@
       "body": "Pull down to check again.",
       "checkAgain": "Check again"
     }
+  },
+  "menu": {
+    "open": "Open"
+  },
+  "preview": {
+    "value": {
+      "up": "{{price}}, up {{percent}} over the past week",
+      "down": "{{price}}, down {{percent}} over the past week",
+      "neutral": "{{price}}, unchanged over the past week"
+    }
   }
 }

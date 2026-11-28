@@ -8,6 +8,7 @@ import { SWIPE } from '@/ui/gestures';
 
 import { watchlistCatalogs } from '../index';
 import { watchlistStore } from '../store';
+import { resetSwipeMarks, useSwipeMark } from '../swipeMarks';
 import { WatchSwipe } from '../WatchSwipe';
 
 initI18n({ watchlist: watchlistCatalogs });
@@ -76,5 +77,34 @@ describe('WatchSwipe', () => {
     await swipe();
     expect(watchlistStore.getState().ids).toEqual([]);
     expect(onExited).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks a watch or unwatch for the star to pop, but not a removal from the Watchlist', async () => {
+    resetSwipeMarks();
+    watchlistStore.getState().add('AAPL');
+    const marks: boolean[] = [];
+    // The Stocks row for the stock, mounted in the other tab.
+    function Elsewhere() {
+      marks.push(useSwipeMark('AAPL'));
+      return null;
+    }
+    await render(
+      <GestureHandlerRootView>
+        <Elsewhere />
+        <WatchSwipe id="AAPL" variant="remove" testID="AAPL">
+          <Text>AAPL</Text>
+        </WatchSwipe>
+      </GestureHandlerRootView>,
+    );
+    const pan = createGestureController('AAPL');
+    await act(async () => {
+      pan.begin({ translationX: 0 });
+      pan.activate({ translationX: SWIPE.activation });
+      pan.update({ translationX: SWIPE.activation + 100 });
+      pan.end({ translationX: SWIPE.activation + 100, velocityX: 0 });
+      jest.advanceTimersByTime(16);
+    });
+    expect(watchlistStore.getState().ids).toEqual([]);
+    expect(marks).not.toContain(true);
   });
 });

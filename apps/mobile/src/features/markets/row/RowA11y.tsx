@@ -2,14 +2,15 @@
 // it. A tap opens the stock in the current tab's stack, and press-in prefetches its detail and 1D
 // history. Screen readers get the name and symbol as the label, the live price and change in words
 // as the value, and watching as an action, so the swipe is never the only way
-// (docs/design/ux-foundations.md, section 2). The row's parts arrive as children, so a tick
-// re-renders this element without re-rendering them.
+// (docs/design/ux-foundations.md, section 2). The row's parts arrive as children, and the value is
+// read by the Pressable's own component, so a tick re-renders that element alone: not its parts,
+// and not the Link, its menu and its preview around it.
 //
-// The long-press is the recycled-row check's stand-in until plan 008 builds the menus: one action
-// on iOS through Link.Menu, a press on Android, both toggling the watchlist in development builds
-// only, so the features that ship stay the same on both platforms.
+// Long-press opens the row's menu, as plan 008, Decision 6, describes: iOS's Link.Menu with one
+// action, and on Android the screen's menu at this row. In the Watchlist, removing goes through
+// the screen, so the row slides out once the menu has closed; elsewhere it toggles the store.
 import { Link } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -17,20 +18,26 @@ import {
   Pressable,
   View,
   type AccessibilityActionEvent,
+  type HostInstance,
+  type PressableProps,
+  useWindowDimensions,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { usePrefetch } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
-import { createLogger } from '@/core/logging';
 import { useLiveQuote } from '@/core/realtime';
-import { useStale } from '@/core/status';
-import { toggleWatched, useIsWatched } from '@/features/watchlist';
+import { useCapsuleProblemReader, useStale } from '@/core/status';
+import { toggleWatched, useIsLeavingRow, useShowsWatched } from '@/features/watchlist';
 import { formatPrice } from '@/lib/format';
+import { feedback, useMotionPreference } from '@/ui/motion';
 
+import { menuCloseMs } from '../menu/menuClose';
+import { useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
+import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
+import { useRowFocus } from '../watchlist/focus';
+import { useRemoval } from '../watchlist/removal';
 import { useDayPercent } from './dayChange';
-
-const log = createLogger('markets');
 
 // On iOS the highlight waits as long as a tap takes, so a scroll that starts on a row never flashes
 // it. Android's ripple handles the same case itself.
@@ -45,7 +52,7 @@ function useSpokenValue(id: string, precision: number): string | undefined {
   const { t } = useTranslation('markets');
   const headline = useLiveQuote(id);
   const percent = useDayPercent(id, { signed: false });
-  const watched = useIsWatched(id);
+  const watched = useShowsWatched(id);
   const stale = useStale();
   if (!headline || !percent) return undefined;
   const price = formatPrice(headline.price, {
@@ -57,6 +64,21 @@ function useSpokenValue(id: string, precision: number): string | undefined {
     watched ? t('row.watched') : '',
     stale ? t('row.stale') : '',
   ].join('');
+}
+
+/**
+ * The row's Pressable, reading its spoken value itself, so a tick re-renders this element and not
+ * the Link, its menu and its preview, which wrap it through `asChild`.
+ */
+function RowPressable({
+  id,
+  precision,
+  ...props
+}: PressableProps & { id: string; precision: number; ref?: Ref<HostInstance> }) {
+  const value = useSpokenValue(id, precision);
+  return (
+    <Pressable {...props} accessibilityValue={value === undefined ? undefined : { text: value }} />
+  );
 }
 
 export function RowA11y({
@@ -75,35 +97,70 @@ export function RowA11y({
   const { t } = useTranslation(['markets', 'watchlist']);
   const { theme } = useUnistyles();
   const prefetch = usePrefetch();
-  const watched = useIsWatched(id);
-  const value = useSpokenValue(id, precision);
+  // A leaving row keeps showing as watched and offers no actions until it has gone.
+  // In the Watchlist, every row that shows is watched, or leaving and frozen as watched, so its
+  // menu and its action always remove, through the screen.
+  const removal = useRemoval();
+  const watched = useShowsWatched(id) || removal !== null;
+  const leaving = useIsLeavingRow();
 
+  // iOS's preview reads its size once, as it opens, so its layout is decided at press-in: the full
+  // layout when the week is cached or can still load, the header alone when nothing is cached and
+  // the capsule already shows a problem, or the last request for the week failed.
+  const capsuleProblem = useCapsuleProblemReader();
+  const window = useWindowDimensions();
+  const [previewLayout, setPreviewLayout] = useState<PreviewLayout>('full');
   const onPressIn = () => {
     // Offline, a prefetch fails quietly; the detail screen loads on its own.
     prefetch.detail(id).catch(() => undefined);
     prefetch.history(id, '1D').catch(() => undefined);
+    if (Platform.OS !== 'ios') return;
+    const { cached, failed } = prefetch.historyState(id, '1W');
+    setPreviewLayout(cached || !(capsuleProblem() || failed) ? 'full' : 'header');
+    prefetch.history(id, '1W').catch(() => undefined);
   };
+  // iOS redraws a closing menu with the action's new props, so after its action the menu keeps the
+  // label and icon it opened with until it has closed.
+  const reduced = useMotionPreference();
+  const [heldWatched, setHeldWatched] = useState<boolean | null>(null);
+  const menuWatched = heldWatched ?? watched;
+  const holdMenu = (shown: boolean) => {
+    setHeldWatched(shown);
+    setTimeout(() => setHeldWatched(null), menuCloseMs(reduced));
+  };
+  // Android opens the screen's menu at this row; iOS's Link.Menu handles its own long-press.
+  const menu = useRowMenu();
+  const pressable = useRef<HostInstance>(null);
   const onLongPress =
-    __DEV__ && Platform.OS === 'android'
-      ? () => {
-          log.info(`Long-press on ${id}`);
-          toggleWatched(id);
-        }
-      : undefined;
+    Platform.OS === 'android' && menu ? () => menu.open(id, pressable) : undefined;
+  // The row stays pressed while its menu is open, so the menu shows which stock it acts on.
+  const menuOpen = useIsMenuOpen(id);
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
+  const focus = useRowFocus();
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
-    if (event.nativeEvent.actionName !== 'toggleWatch') return;
-    toggleWatched(id);
-    AccessibilityInfo.announceForAccessibility(
-      t(watched ? 'watchlist:announce.removed' : 'watchlist:announce.added'),
-    );
+    if (event.nativeEvent.actionName !== 'toggleWatch' || leaving) return;
+    if (removal && watched) removal.remove(id, 'screenReader');
+    else toggleWatched(id);
+    const text = t(watched ? 'watchlist:announce.removed' : 'watchlist:announce.added');
+    // Queued on iOS, so it's spoken in full before anything that follows, such as a focus move.
+    if (Platform.OS === 'ios')
+      AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+    else AccessibilityInfo.announceForAccessibility(text);
+  };
+  // The row's element, for the menu's anchor and, in the Watchlist, for moving focus to it.
+  const setPressable = (node: HostInstance | null) => {
+    pressable.current = node;
+    focus?.register(id, node);
   };
 
   return (
     <Link href={{ pathname: '/asset/[id]', params: { id } }} asChild>
       <Link.Trigger>
-        <Pressable
+        <RowPressable
+          id={id}
+          precision={precision}
+          ref={setPressable}
           onPressIn={onPressIn}
           onLongPress={onLongPress}
           unstable_pressDelay={Platform.OS === 'ios' ? IOS_PRESS_DELAY_MS : undefined}
@@ -113,26 +170,42 @@ export function RowA11y({
           // Native's role prop wins over accessibilityRole, so the row sets role itself.
           role="button"
           accessibilityLabel={t('markets:row.label', { name, symbol })}
-          accessibilityValue={value === undefined ? undefined : { text: value }}
-          accessibilityActions={[
-            {
-              name: 'toggleWatch',
-              label: t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add'),
-            },
-          ]}
+          accessibilityActions={
+            leaving
+              ? []
+              : [
+                  {
+                    name: 'toggleWatch',
+                    label: t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add'),
+                  },
+                ]
+          }
           onAccessibilityAction={onAccessibilityAction}
         >
           {/* Link's asChild merges the Pressable's style as an object, which drops a style
               function, so the pressed background sits on a view inside it. */}
-          {({ pressed }) => <View style={styles.press(pressed)}>{children}</View>}
-        </Pressable>
+          {({ pressed }) => <View style={styles.press(pressed, menuOpen)}>{children}</View>}
+        </RowPressable>
       </Link.Trigger>
-      {__DEV__ && Platform.OS === 'ios' ? (
+      {Platform.OS === 'ios' ? (
         <Link.Menu>
-          <Link.MenuAction icon={watched ? 'star.slash' : 'star'} onPress={() => toggleWatched(id)}>
-            {t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}
+          <Link.MenuAction
+            icon={menuWatched ? 'star.slash' : 'star'}
+            onPress={() => {
+              feedback[watched ? 'toggleOff' : 'toggleOn'].play();
+              holdMenu(watched);
+              if (removal && watched) removal.remove(id, 'menu');
+              else toggleWatched(id);
+            }}
+          >
+            {t(menuWatched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}
           </Link.MenuAction>
         </Link.Menu>
+      ) : null}
+      {Platform.OS === 'ios' ? (
+        <Link.Preview style={previewSize(window, previewLayout)}>
+          <RowPreview asset={{ id, name, symbol, precision }} layout={previewLayout} />
+        </Link.Preview>
       ) : null}
     </Link>
   );
@@ -141,8 +214,10 @@ export function RowA11y({
 const styles = StyleSheet.create((theme) => ({
   // Opaque, so the swipe's action shows only where the row has moved away. iOS highlights a
   // pressed row; Android draws its ripple over it instead.
-  press: (pressed: boolean) => ({
+  press: (pressed: boolean, menuOpen: boolean) => ({
     backgroundColor:
-      pressed && Platform.OS === 'ios' ? theme.colors.surfacePressed : theme.colors.surface,
+      (pressed && Platform.OS === 'ios') || menuOpen
+        ? theme.colors.surfacePressed
+        : theme.colors.surface,
   }),
 }));

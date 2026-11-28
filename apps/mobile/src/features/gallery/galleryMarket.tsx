@@ -8,7 +8,7 @@
 import type { Quote, SampledSeries } from '@markets/contracts';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
-import type { ListedAsset } from '@/core/api';
+import { assetKeys, type ListedAsset } from '@/core/api';
 import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
 
@@ -101,18 +101,63 @@ export const SPARKLINE_SAMPLES = {
   ),
 };
 
+/**
+ * The Watchlist section's rows, under ids the real watchlist never holds, so removing them there
+ * leaves the app's watchlist as it is.
+ */
+export const WATCHLIST_SAMPLES = [
+  sample('GALLERY-W1', 'Northwind Traders', 120, 122.4, walk(120, 122.2, 29)),
+  sample('GALLERY-W2', 'Contoso Ltd.', 88, 86.9, walk(88, 87.1, 31)),
+  sample('GALLERY-W3', 'Fabrikam Inc.', 240, 243.5, walk(240, 243.3, 37)),
+  sample('GALLERY-W4', 'Tailspin Toys', 54, 53.2, walk(54, 53.3, 41)),
+  sample('GALLERY-W5', 'Litware Corp.', 310, 311.8, walk(310, 311.6, 43)),
+];
+
+/** The preview section's stocks: a rising, a falling and a flat week, and one still loading. */
+export const PREVIEW_SAMPLES = {
+  up: sample('GALLERY-P-UP', 'Rising Week Inc.', 100, 106.2, walk(100, 106, 47)),
+  down: sample('GALLERY-P-DOWN', 'Falling Week Corp.', 100, 93.8, walk(100, 94, 53)),
+  neutral: sample('GALLERY-P-FLAT', 'Flat Week Co.', 100, 100, walk(100, 100, 59)),
+  loading: sample('GALLERY-P-LOAD', 'Loading Week Ltd.', 100, 101.4, walk(100, 101.2, 61)),
+};
+
+/** A week of prices, hourly, from `from` to the price now, for the preview's cached history. */
+export function weekHistory(id: string, from: number, to: number, seed: number) {
+  const now = Date.now();
+  const points = walk(from, to, seed, 0.01).map((price, index, all) => ({
+    ts: now - (all.length - index) * 2 * HOUR,
+    price,
+  }));
+  return { id, range: '1W' as const, points };
+}
+
 /** A new walk for the replaced sparkline, to show the cross-fade. */
 export function replacedSeries(seed: number): string[] {
   return walk(100, 103, seed, 0.006);
 }
 
-const ALL = [...Object.values(ROW_SAMPLES), ...Object.values(SPARKLINE_SAMPLES)];
+const ALL = [
+  ...Object.values(ROW_SAMPLES),
+  ...Object.values(SPARKLINE_SAMPLES),
+  ...WATCHLIST_SAMPLES,
+  ...Object.values(PREVIEW_SAMPLES),
+];
 
 function createGalleryMarket() {
   // It leaves TanStack Query's online and focus managers to the app's market.
   const { market, sockets } = createTestMarket({ followQueries: false });
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   const send = (message: unknown) => sockets.latest().receive(message);
+  // The preview's weeks, cached before the first render, as a press-in's prefetch would leave them;
+  // one stays loading.
+  for (const [key, from, to, seed] of [
+    ['up', 100, 106, 67],
+    ['down', 100, 94, 71],
+    ['neutral', 100, 100, 73],
+  ] as const) {
+    const { id } = PREVIEW_SAMPLES[key].asset;
+    market.queryClient.setQueryData(assetKeys.history(id, '1W'), weekHistory(id, from, to, seed));
+  }
   const stopBeating = () => {
     if (heartbeat !== undefined) clearInterval(heartbeat);
     heartbeat = undefined;
@@ -131,6 +176,16 @@ function createGalleryMarket() {
       send({ v: 1, type: 'heartbeat', ts: Date.now() });
       send({ v: 1, type: 'snapshot', quotes: ALL.map((item) => item.quote) });
       heartbeat = setInterval(() => send({ v: 1, type: 'heartbeat', ts: Date.now() }), 1000);
+    },
+    /** The loading preview's week loads again, failing after the retries unless it arrives. */
+    weekReloads() {
+      const { id } = PREVIEW_SAMPLES.loading.asset;
+      void market.queryClient.resetQueries({ queryKey: assetKeys.history(id, '1W') });
+    },
+    /** The loading preview's week arrives. */
+    weekArrives() {
+      const { id } = PREVIEW_SAMPLES.loading.asset;
+      market.queryClient.setQueryData(assetKeys.history(id, '1W'), weekHistory(id, 100, 101.4, 79));
     },
     /** Drops the socket and stops answering, so prices go stale after the grace period. */
     drop() {
