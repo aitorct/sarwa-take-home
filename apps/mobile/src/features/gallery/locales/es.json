@@ -199,7 +199,7 @@
   },
   "logo": {
     "title": "Logotipo de la empresa",
-    "note": "Logotipos reales del mercado, al tamaño de la barra y al de la fila. Vacía las cachés con DELAY=logos:3000 para verlos cargar y aparecer, o con FAIL=logos para que sigan sus monogramas.",
+    "note": "Logotipos reales del mercado, al tamaño de la barra y al de la fila. Vacía las cachés con DELAY=logos:3000 para verlos cargar y aparecer, o con FAIL=logos para ver sus monogramas en su lugar.",
     "icon": "Símbolo sobre blanco",
     "brand": "Color de marca",
     "wordmark": "Logotipo de texto",

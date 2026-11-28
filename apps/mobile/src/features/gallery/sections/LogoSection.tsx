@@ -4,8 +4,8 @@
 //
 // Two development controls load the logos again from the server (`useLogoReload`): one first
 // empties expo-image's caches and forgets the failures, for the whole app; the other only replays
-// the network load and its fade. With `DELAY=logos:3000` the monograms show while the logos load,
-// and with `FAIL=logos` they stay.
+// the network load and its fade. With `DELAY=logos:3000` the empty circles show while the logos
+// load, and with `FAIL=logos` the monograms take their place.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';

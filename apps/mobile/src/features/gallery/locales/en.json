@@ -199,7 +199,7 @@
   },
   "logo": {
     "title": "Company logo",
-    "note": "Real logos from the market, at the bar’s size and the row’s. Clear the caches with DELAY=logos:3000 to watch them load and fade in, or with FAIL=logos to keep their monograms.",
+    "note": "Real logos from the market, at the bar’s size and the row’s. Clear the caches with DELAY=logos:3000 to watch them load and fade in, or with FAIL=logos to see their monograms instead.",
     "icon": "Mark on white",
     "brand": "Brand color",
     "wordmark": "Wordmark",

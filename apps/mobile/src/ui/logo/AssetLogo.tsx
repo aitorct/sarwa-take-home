@@ -2,13 +2,16 @@
 // screen's bar title, as plan 009, Decision 5, describes, so the ring, the cache and the fallback
 // can't drift between places.
 //
-// - The monogram fills the circle; the image sits over it, clipped to the circle; a one-pixel ring
-//   in `logo-ring` sits on top and never fades, so the outline and the diameter never change.
+// - While a logo is expected, the circle is filled with `skeleton`, the placeholder's own color,
+//   and the image sits over it, clipped to the circle, so a logo still loading looks like the
+//   placeholder it replaces and never shows a letter first (plan 009). A one-pixel ring in
+//   `logo-ring` sits on top and never fades, so the outline and the diameter never change.
 // - A logo already in memory shows on the view's first frame with no fade. One from disk or the
-//   network arrives a frame or more later and dissolves in over the monogram, under reduced motion
-//   too, through expo-image's own transition.
+//   network arrives a frame or more later and dissolves in over the empty circle, under reduced
+//   motion too, through expo-image's own transition.
 // - A recycled row's image clears in the frame it's reused, through its recycling key.
-// - A failed logo shows the monogram until prices are live again or the user pulls to refresh.
+// - The monogram is the fallback: it shows for an asset with no logo, and for a failed logo until
+//   prices are live again or the user pulls to refresh.
 // - The image is laid out at the row's size and scaled down to smaller circles, so the detail bar
 //   and the tiles reuse the row's decoded bitmap: Glide, on Android, keys its memory cache by the
 //   view's laid-out size, which a transform doesn't change (plan 009, task 8).
@@ -46,15 +49,15 @@ export function AssetLogo({ id, symbol, logoUrl, size = MONOGRAM_SIZE, scale }: 
   const failed = useLogoFailed(logoUrl);
   const diameter = size * scale;
   const decoded = MONOGRAM_SIZE * scale;
+  const expected = logoUrl !== undefined && !failed;
   return (
     <View
-      style={styles.circle(diameter)}
+      style={[styles.circle(diameter), expected && styles.loading]}
       // The name or the symbol beside it already reads; Smart Invert leaves the mark as drawn.
       importantForAccessibility="no-hide-descendants"
       accessibilityIgnoresInvertColors
     >
-      <Monogram id={id} symbol={symbol} scale={scale} size={size} />
-      {logoUrl !== undefined && !failed ? (
+      {expected ? (
         <Image
           source={logoUrl}
           recyclingKey={id}
@@ -64,7 +67,9 @@ export function AssetLogo({ id, symbol, logoUrl, size = MONOGRAM_SIZE, scale }: 
           onError={(event: ImageErrorEventData) => recordLogoFailure(logoUrl, event.error)}
           testID={`logo-${id}-image`}
         />
-      ) : null}
+      ) : (
+        <Monogram id={id} symbol={symbol} scale={scale} size={size} />
+      )}
       <View pointerEvents="none" style={styles.ring(diameter)} />
     </View>
   );
@@ -77,6 +82,8 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: diameter / 2,
     overflow: 'hidden',
   }),
+  /** Under a logo still loading: the placeholder's own color. */
+  loading: { backgroundColor: theme.colors.skeleton },
   /** Laid out at the row's size and scaled to the circle's, centered in it. */
   image: (decoded: number, diameter: number) => ({
     position: 'absolute',

@@ -24,9 +24,10 @@ async function fail(message: string, id = 'AAPL') {
 }
 
 describe('AssetLogo', () => {
-  it('draws the image over the monogram, with the cache, recycling key and transition the plan sets', async () => {
+  it('draws the image over an empty circle, with no monogram, and the cache, recycling key and transition the plan sets', async () => {
     await render(<AssetLogo id="AAPL" symbol="AAPL" logoUrl={URL} scale={1} />);
-    expect(screen.getByText('A', { includeHiddenElements: true })).toBeTruthy();
+    // While the logo loads, the circle shows the placeholder's color, never the letter.
+    expect(screen.queryByText('A', { includeHiddenElements: true })).toBeNull();
     const props = image()!.props;
     expect(props.cachePolicy).toBe('memory-disk');
     expect(props.recyclingKey).toBe('AAPL');
