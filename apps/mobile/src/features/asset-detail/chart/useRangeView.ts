@@ -55,6 +55,8 @@ export function useRangeView(id: string): RangeView {
     const timer = setTimeout(() => setSlowRange(selected), delay.dimLoading);
     return () => clearTimeout(timer);
   }, [selected, missing]);
+  // A range that arrived is no longer slow, so selecting it again later waits its 300 ms afresh.
+  if (data && slowRange === selected) setSlowRange(null);
   const slow = missing && slowRange === selected;
 
   // Every other range prefetches once 1D has loaded, so switches feel instant.
@@ -68,9 +70,11 @@ export function useRangeView(id: string): RangeView {
     for (const range of OTHER_RANGES) void prefetch.history(id, range);
   }, [oneDayLoaded, prefetch, id]);
 
+  // While Try again refetches a failed range, the error gives way at once to the waiting state.
+  const retrying = query.isError && query.fetchStatus === 'fetching';
   const phase: RangePhase = data
     ? 'ready'
-    : query.isError
+    : query.isError && !retrying
       ? 'error'
       : query.fetchStatus === 'paused'
         ? 'offline'
