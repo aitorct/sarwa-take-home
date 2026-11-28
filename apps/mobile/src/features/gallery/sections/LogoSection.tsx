@@ -2,29 +2,28 @@
 // wordmark, a failed load and a stock with no logo, each at the bar's 24 points and the row's 36,
 // then at the largest text, right to left, and in the theme the device isn't using.
 //
-// Two development controls load the logos again: one empties expo-image's caches and forgets the
-// failures, so each logo comes from the server (with `DELAY=logos:3000` the monograms show while
-// they load, and with `FAIL=logos` they stay); the other empties the memory cache only, so each
-// logo comes from disk and plays the fade a network load plays.
-import { useState, type ReactNode } from 'react';
+// Two development controls load the logos again from the server (`useLogoReload`): one first
+// empties expo-image's caches and forgets the failures, for the whole app; the other only replays
+// the network load and its fade. With `DELAY=logos:3000` the monograms show while the logos load,
+// and with `FAIL=logos` they stay.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { ScopedTheme, StyleSheet } from 'react-native-unistyles';
 
 import { TITLE_LOGO_SIZE } from '@/features/asset-detail';
 import { LayoutDirectionProvider } from '@/ui/direction';
-import { AssetLogo, clearLogoCaches, clearLogoMemoryCache, resetFailedLogos } from '@/ui/logo';
+import { AssetLogo } from '@/ui/logo';
 import { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP } from '@/ui/theme';
 
 import { LOGO_SAMPLE_KEYS, useLogoSamples, type LogoSample } from '../logoSamples';
 import { Controls, Note, Section, StateButton } from '../parts';
+import { useLogoReload } from '../useLogoReload';
 
 export function LogoSection() {
   const { t } = useTranslation('gallery');
   const samples = useLogoSamples();
-  // A new generation mounts every logo again, after a control empties a cache.
-  const [generation, setGeneration] = useState(0);
-  const reload = () => setGeneration((value) => value + 1);
+  const { generation, address, clearAll, replay } = useLogoReload();
   const labels = {
     icon: t('logo.icon'),
     brand: t('logo.brand'),
@@ -32,22 +31,17 @@ export function LogoSection() {
     failed: t('logo.failed'),
     missing: t('logo.missing'),
   };
-  const tiles = LOGO_SAMPLE_KEYS.map((key) => ({ key, label: labels[key], sample: samples[key] }));
+  const tiles = LOGO_SAMPLE_KEYS.map((key) => ({
+    key,
+    label: labels[key],
+    sample: { ...samples[key], logoUrl: address(samples[key].logoUrl) },
+  }));
   return (
     <Section title={t('logo.title')}>
       <Note>{t('logo.note')}</Note>
       <Controls>
-        <StateButton
-          label={t('logo.clear')}
-          onPress={() => {
-            resetFailedLogos();
-            void clearLogoCaches().then(reload);
-          }}
-        />
-        <StateButton
-          label={t('logo.replay')}
-          onPress={() => void clearLogoMemoryCache().then(reload)}
-        />
+        <StateButton label={t('logo.clear')} onPress={clearAll} />
+        <StateButton label={t('logo.replay')} onPress={replay} />
       </Controls>
       <View key={generation} style={styles.groups}>
         <LogoGrid tiles={tiles} scale={1} />

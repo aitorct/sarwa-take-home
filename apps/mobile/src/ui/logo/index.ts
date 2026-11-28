@@ -7,4 +7,4 @@ export {
   type LogoFailure,
 } from './failed';
 export { Monogram, monogramIndex } from './Monogram';
-export { clearLogoCaches, clearLogoMemoryCache, prefetchLogos } from './prefetch';
+export { clearLogoCaches, prefetchLogos } from './prefetch';

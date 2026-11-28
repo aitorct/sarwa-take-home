@@ -18,11 +18,3 @@ export function prefetchLogos(urls: readonly (string | undefined)[]): void {
 export async function clearLogoCaches(): Promise<void> {
   await Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]);
 }
-
-/**
- * For the gallery: empties the memory cache only, so the next load comes from disk and plays the
- * fade a network load plays, which a memory hit skips.
- */
-export async function clearLogoMemoryCache(): Promise<void> {
-  await Image.clearMemoryCache();
-}

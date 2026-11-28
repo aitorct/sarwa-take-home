@@ -9,10 +9,10 @@ import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { titleOptions } from '@/features/asset-detail';
-import { clearLogoCaches, clearLogoMemoryCache, resetFailedLogos } from '@/ui/logo';
 
 import { LOGO_SAMPLE_KEYS, useLogoSamples, type LogoSampleKey } from './logoSamples';
 import { Controls, Note, Readout, Section, StateButton } from './parts';
+import { useLogoReload } from './useLogoReload';
 
 type BarState = LogoSampleKey | 'cold';
 
@@ -20,15 +20,13 @@ export function BarTitleScreen() {
   const { t } = useTranslation('gallery');
   const samples = useLogoSamples();
   const [state, setState] = useState<BarState>('icon');
-  // A new generation mounts the title again, after a control empties a cache.
-  const [generation, setGeneration] = useState(0);
-  const reload = () => setGeneration((value) => value + 1);
+  const { generation, address, clearAll, replay } = useLogoReload();
 
   const sample = state === 'cold' ? undefined : samples[state];
   const options = titleOptions({
     id: sample?.id ?? 'GALLERY-COLD',
     symbol: sample?.symbol,
-    logoUrl: sample?.logoUrl,
+    logoUrl: address(sample?.logoUrl),
   });
   const title = options.headerTitle;
   const labels: Record<BarState, string> = {
@@ -62,17 +60,8 @@ export function BarTitleScreen() {
           ))}
         </Controls>
         <Controls>
-          <StateButton
-            label={t('logo.clear')}
-            onPress={() => {
-              resetFailedLogos();
-              void clearLogoCaches().then(reload);
-            }}
-          />
-          <StateButton
-            label={t('logo.replay')}
-            onPress={() => void clearLogoMemoryCache().then(reload)}
-          />
+          <StateButton label={t('logo.clear')} onPress={clearAll} />
+          <StateButton label={t('logo.replay')} onPress={replay} />
         </Controls>
       </Section>
     </ScrollView>
