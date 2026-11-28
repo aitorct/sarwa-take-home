@@ -7,9 +7,11 @@ import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { GalleryMarketProvider } from './galleryMarket';
+import { BarTitleSection } from './sections/BarTitleSection';
 import { CapsuleSection } from './sections/CapsuleSection';
 import { DetailSection } from './sections/DetailSection';
 import { LiveDataSection } from './sections/LiveDataSection';
+import { LogoSection } from './sections/LogoSection';
 import { MovesSection } from './sections/MovesSection';
 import { PreviewSection } from './sections/PreviewSection';
 import { PricesSection } from './sections/PricesSection';
@@ -45,6 +47,9 @@ export function GalleryScreen() {
         <WatchlistSection />
         <PreviewSection />
       </GalleryMarketProvider>
+      {/* These read the app's market, for the real logos' addresses. */}
+      <LogoSection />
+      <BarTitleSection />
       <SwipeSection />
       <CapsuleSection />
       <StatesSection />

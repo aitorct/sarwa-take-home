@@ -196,5 +196,27 @@
     "header": "Solo la cabecera, como sin nada en caché y sin conexión.",
     "rtl": "De derecha a izquierda",
     "reload": "Cargar de nuevo"
+  },
+  "logo": {
+    "title": "Logotipo de la empresa",
+    "note": "Logotipos reales del mercado, al tamaño de la barra y al de la fila. Vacía las cachés con DELAY=logos:3000 para verlos cargar y aparecer, o con FAIL=logos para que sigan sus monogramas.",
+    "icon": "Símbolo sobre blanco",
+    "brand": "Color de marca",
+    "wordmark": "Logotipo de texto",
+    "failed": "Fallido",
+    "missing": "Sin logotipo",
+    "clear": "Vaciar las cachés",
+    "replay": "Repetir el fundido",
+    "largest": "Con el texto más grande",
+    "rtl": "De derecha a izquierda",
+    "otherTheme": "En el otro tema"
+  },
+  "barTitle": {
+    "title": "Título de la barra",
+    "note": "El título de la pantalla de detalle en una barra de navegación real, en cada estado del logotipo y vacío, como al abrir un enlace antes de conocer la acción.",
+    "open": "Abrir el título de la barra",
+    "screenNote": "La barra muestra el título de la pantalla de detalle. Cambia el tamaño del texto o el tema en el dispositivo con el título a la vista.",
+    "showing": "Se muestra: {{value}}",
+    "cold": "Enlace directo"
   }
 }

@@ -20,6 +20,8 @@ export default function StocksLayout() {
             this stack's anchor, Stocks, without adding a screen. */}
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="gallery" />
+          {/* The gallery's bar title screen starts with an empty title, as the detail screen does. */}
+          <Stack.Screen name="gallery-title" options={{ title: '' }} />
         </Stack.Protected>
       </Stack>
     </TabContent>
