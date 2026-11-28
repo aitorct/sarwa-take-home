@@ -3,7 +3,7 @@
 // puts the live price at its end on every tick, prepares each point's text after the commit that
 // draws it, and hands the scrub its frozen values (plan 007, Decisions 3 to 8).
 import type { Range } from '@markets/contracts';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Gesture } from 'react-native-gesture-handler';
@@ -185,14 +185,24 @@ export function ChartSection({
     };
   }, [points, range, dayRange, t, locale, precision]);
 
-  const onScrub = (index: number | null) => {
-    if (index === null || !preparedAll) {
-      scrub.set(null);
-      return;
-    }
-    // The values freeze as the scrub begins, so a tick or a refetch can't change them.
-    scrub.set({ index, points: scrub.get()?.points ?? preparedAll, fromAdjustment: false });
-  };
+  // The scrub's callback stays the same across ticks, so the chart's UI-thread reaction that calls
+  // it isn't registered again on every tick; it reads the latest prepared values from a ref.
+  const latestPrepared = useRef(preparedAll);
+  useEffect(() => {
+    latestPrepared.current = preparedAll;
+  }, [preparedAll]);
+  const onScrub = useCallback(
+    (index: number | null) => {
+      const prepared = latestPrepared.current;
+      if (index === null || !prepared) {
+        scrub.set(null);
+        return;
+      }
+      // The values freeze as the scrub begins, so a tick or a refetch can't change them.
+      scrub.set({ index, points: scrub.get()?.points ?? prepared, fromAdjustment: false });
+    },
+    [scrub],
+  );
 
   // The route error's development-only trigger (plan 007, Decision 18). It fails once per app
   // run, so Try again restores the chart; the flag is set after React's synchronous retry of the
