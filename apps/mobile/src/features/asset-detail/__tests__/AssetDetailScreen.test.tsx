@@ -150,6 +150,23 @@ describe('the detail screen', () => {
     expect(screen.getByText(fixtures.assetDetail.description)).toBeOnTheScreen();
   });
 
+  it('names the stock alone when the app doesn’t know its sector', async () => {
+    const setup = createTestMarket({ responses: responses() as Map<string, never> });
+    await act(async () => {
+      await setup.market.queryClient.prefetchQuery({
+        queryKey: ['assets', 'list'],
+        queryFn: () =>
+          [{ ...fixtures.assetListItem, sector: 'quantum' }].map(
+            ({ quote: _q, ...asset }) => asset,
+          ),
+      });
+      setup.market.store.apply([AAPL.quote], 'rest');
+    });
+    await mount(setup);
+    expect(screen.getByLabelText(/^Apple Inc\., \$189\.23, up/)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Apple Inc\. ·/, { includeHiddenElements: true })).toBeNull();
+  });
+
   it('extends the high when a live price passes it', async () => {
     const setup = createTestMarket({ responses: responses() as Map<string, never> });
     await mount(setup);
