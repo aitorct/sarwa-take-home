@@ -2,7 +2,9 @@
   "title": "Watchlist",
   "actions": {
     "add": "Add to Watchlist",
-    "remove": "Remove from Watchlist"
+    "remove": "Remove from Watchlist",
+    "addNamed": "Add {{name}} to Watchlist",
+    "removeNamed": "Remove {{name}} from Watchlist"
   },
   "announce": {
     "added": "Added to Watchlist",

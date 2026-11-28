@@ -2,7 +2,9 @@
   "title": "Favoritos",
   "actions": {
     "add": "Añadir a Favoritos",
-    "remove": "Quitar de Favoritos"
+    "remove": "Quitar de Favoritos",
+    "addNamed": "Añadir {{name}} a Favoritos",
+    "removeNamed": "Quitar {{name}} de Favoritos"
   },
   "announce": {
     "added": "Se añadió a Favoritos",
