@@ -213,7 +213,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ### 4.6 Scrubbing
 
-1. **Trigger:** holding on the chart for `delay.scrubHold`, through Victory Native's `chartPressConfig.pan.activateAfterLongPress` ([chart gestures](https://nearform.com/open-source/victory-native/docs/cartesian/chart-gestures)).
+1. **Trigger:** holding on the chart for `delay.scrubHold`, through the app's own `Gesture.Pan().activateAfterLongPress`, passed to Victory Native as a custom gesture. Victory's own press state isn't used: it resets whenever the chart's data changes, which every tick does.
 2. **Purpose:** lets the user read the past directly.
 3. **Motion:**
    - **Entry:** the cursor line and dot fade in over `duration.fast`. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing. On 1D, the live dot's pulse pauses.
@@ -222,22 +222,23 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
    - **Exit:** on lift or cancel, the cursor fades out over `duration.fast`, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
 4. **Choreography:**
-   - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan is left exclusive with it. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)), and Victory Native still builds its pan with `Gesture.Pan()`. Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis ([43.1.0 source](https://unpkg.com/victory-native@43.1.0/src/cartesian/utils/applyChartPressPanConfig.ts)), and 43.1.0 is the current release ([npm](https://registry.npmjs.org/victory-native/latest)).
+   - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan blocks it with `blocksExternalGesture`. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)). Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis ([43.1.0 source](https://unpkg.com/victory-native@43.1.0/src/cartesian/utils/applyChartPressPanConfig.ts)), and 43.1.0 is the current release ([npm](https://registry.npmjs.org/victory-native/latest)).
    - **The header** jumps to the scrubbed point's price and change, with no roll, and the context label shows the point's time. The label on the chart shows only the time.
    - **Header updates:** when a range's data arrives, the JavaScript thread prepares each point's formatted price, change, percent, tone and time label with big.js and the formatter, as arrays indexed like the chart's points, as the [numbers record](../decisions/0007-numbers.md) requires. During a scrub the UI thread only picks the matched index, and the header re-renders at most once per change of the matched point, never once per frame.
    - **Live ticks** during a scrub update the store, not the header.
+   - **Frozen at activation:** the prepared values and the range's high and low are frozen when the scrub starts, so a tick that sets a new high can neither change the values the header shows nor fire a haptic.
    - **Crossing the high or low** means the matched point reaches or passes the index of the range's high or low:
      - with tied values, the first occurrence counts;
      - the point where the finger lands doesn't fire;
-     - firing again needs the cursor to move at least 2 points away first;
+     - firing again needs the cursor to move at least 2 series points away first;
      - a flat series never fires;
      - crossing both in one frame fires once.
-   - **Haptic rate:** at most one scrub haptic per `interval.hapticMin`.
+   - **Haptic rate:** at most one scrub haptic per `interval.hapticMin`, through one gate that `scrubStart` and `scrubBoundary` share.
 5. **Haptic:** `scrubStart`, if kept, and `scrubBoundary`, both from worklets. Release is silent.
 6. **Reduced motion:** the cursor appears and disappears at once, and the header returns at once. Tracking the finger doesn't change, because direct manipulation isn't decorative motion.
 7. **Acceptance criteria:**
    - A pure `boundaryCrossed(prevIndex, nextIndex, highIndex, lowIndex, armed)` function has tests for jumps, ties, flat series and the 2-point re-arm.
-   - The React profiler shows the header re-rendering at most once per change of the matched point during a scrub, and nothing else re-rendering.
+   - The React profiler shows the header and the time chip re-rendering at most once per change of the matched point during a scrub, and the rest of the screen only as the scrub starts and ends.
    - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. The header returns to live 3 seconds after the last adjustment, or at once when an adjustment reaches the live point, since React Native reports no event when focus leaves the chart.
 
 ### 4.7 Live dot on 1D
