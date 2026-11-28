@@ -5,7 +5,7 @@
 // the Prices section's drop makes them stale.
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { getDeviceSettings } from '@/core/i18n';
@@ -154,7 +154,12 @@ export function DetailSection() {
         <Note>{t('detail.tilesNote')}</Note>
       </Section>
       <Section title={t('detail.star')}>
-        <HeaderStar id={APPLE.asset.id} name={APPLE.asset.name} />
+        {/* On iOS the star is the system's bar button, which lives only in the navigation bar. */}
+        {Platform.OS === 'ios' ? (
+          <Note>{t('detail.starNote')}</Note>
+        ) : (
+          <HeaderStar id={APPLE.asset.id} name={APPLE.asset.name} />
+        )}
       </Section>
       <Section title={t('detail.skeleton')}>
         <View style={styles.bleed}>

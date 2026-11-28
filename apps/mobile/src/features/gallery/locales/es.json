@@ -156,6 +156,7 @@
     "tiles": "Datos del día",
     "tilesNote": "Una columna con los tamaños de texto más grandes",
     "star": "Estrella de la cabecera",
+    "starNote": "En iOS, la estrella de la cabecera es el botón del sistema con SF Symbols, así que solo aparece en la barra de navegación de una acción.",
     "skeleton": "Esqueleto del detalle",
     "fetching": "Cargando",
     "waiting": "Esperando"
