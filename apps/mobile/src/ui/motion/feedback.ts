@@ -31,18 +31,26 @@ const silent = () => {
 /** A haptic that played: the interaction and the system preset it played. */
 export type PlayedFeedback = { name: FeedbackName; preset: SystemPreset };
 
-let playedListener: ((played: PlayedFeedback) => void) | undefined;
+const playedListeners = new Set<(played: PlayedFeedback) => void>();
 
 /**
- * Hears every haptic played, in development builds only, for the gallery's log, which is how the
- * iOS simulator's haptics are checked. Pass nothing to stop.
+ * Hears every haptic played, in development builds only, for the gallery's log and the app's
+ * development log, which is how the iOS simulator's haptics are checked. Returns the function that
+ * stops this listener; passing nothing stops them all.
  */
-export function onFeedbackPlayed(listener?: (played: PlayedFeedback) => void): void {
-  playedListener = listener;
+export function onFeedbackPlayed(listener?: (played: PlayedFeedback) => void): () => void {
+  if (!listener) {
+    playedListeners.clear();
+    return () => undefined;
+  }
+  playedListeners.add(listener);
+  return () => {
+    playedListeners.delete(listener);
+  };
 }
 
 function reportPlayed(name: FeedbackName, preset: SystemPreset) {
-  playedListener?.({ name, preset });
+  for (const listener of playedListeners) listener({ name, preset });
 }
 
 /** A preset's player, which in development also reports what it played, from either thread. */

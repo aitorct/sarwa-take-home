@@ -7,6 +7,7 @@ import {
   AssetListItem,
   AssetListResponse,
   HistoryResponse,
+  RANGES,
   type Range,
 } from '@markets/contracts';
 import { queryOptions } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ import type { QuoteStore } from '@/core/realtime/QuoteStore';
 
 import { RequestError, type ApiClient } from './client';
 import { assetKeys } from './keys';
+import { LONG_ABSENCE_MS } from './queryClient';
 
 /** A row of the list, without its quote, which lives in QuoteStore. */
 export type ListedAsset = Omit<AssetListItem, 'quote'>;
@@ -98,30 +100,66 @@ export function assetListOptions(api: MarketApi) {
   });
 }
 
+/** Fetches a stock's detail once: validates it, seeds QuoteStore and returns the profile. */
+export function fetchAssetDetail(
+  api: MarketApi,
+  id: string,
+  signal: AbortSignal,
+): Promise<AssetProfile> {
+  return tracked(api, signal, async () => {
+    const path = `/assets/${encodeURIComponent(id)}`;
+    const parsed = AssetDetail.safeParse(await api.client.getJson(path, signal));
+    if (!parsed.success) throw invalid(api, path, parsed.error.issues);
+    const { quote, ...profile } = parsed.data;
+    api.store.apply([quote], 'rest');
+    return profile;
+  });
+}
+
+/** Fetches a range of a stock's history once, validated. */
+export function fetchAssetHistory(
+  api: MarketApi,
+  id: string,
+  range: Range,
+  signal: AbortSignal,
+): Promise<HistoryResponse> {
+  return tracked(api, signal, async () => {
+    const path = `/assets/${encodeURIComponent(id)}/history?range=${range}`;
+    const parsed = HistoryResponse.safeParse(await api.client.getJson(path, signal));
+    if (!parsed.success) throw invalid(api, path, parsed.error.issues);
+    return parsed.data;
+  });
+}
+
 export function assetDetailOptions(api: MarketApi, id: string) {
   return queryOptions({
     queryKey: assetKeys.detail(id),
-    queryFn: ({ signal }): Promise<AssetProfile> =>
-      tracked(api, signal, async () => {
-        const path = `/assets/${encodeURIComponent(id)}`;
-        const parsed = AssetDetail.safeParse(await api.client.getJson(path, signal));
-        if (!parsed.success) throw invalid(api, path, parsed.error.issues);
-        const { quote, ...profile } = parsed.data;
-        api.store.apply([quote], 'rest');
-        return profile;
-      }),
+    queryFn: ({ signal }) => fetchAssetDetail(api, id, signal),
   });
+}
+
+/**
+ * How long a range's history stays fresh: its grid step, and at least the long absence after
+ * which the market refetches everything (plan 007, Decision 6). The detail chart is still between
+ * refetches, so its last point is the price when the range was fetched.
+ */
+export function historyStaleTime(range: Range): number {
+  return Math.max(RANGES[range].step, LONG_ABSENCE_MS);
+}
+
+/**
+ * How often a shown range refetches, so a still chart gains its newest point once per step. 1D
+ * doesn't: the stream's tail adds its 5-minute points, and it refetches when its reference moves.
+ */
+export function historyRefetchInterval(range: Range): number | false {
+  return range === '1D' ? false : historyStaleTime(range);
 }
 
 export function assetHistoryOptions(api: MarketApi, id: string, range: Range) {
   return queryOptions({
     queryKey: assetKeys.history(id, range),
-    queryFn: ({ signal }): Promise<HistoryResponse> =>
-      tracked(api, signal, async () => {
-        const path = `/assets/${encodeURIComponent(id)}/history?range=${range}`;
-        const parsed = HistoryResponse.safeParse(await api.client.getJson(path, signal));
-        if (!parsed.success) throw invalid(api, path, parsed.error.issues);
-        return parsed.data;
-      }),
+    queryFn: ({ signal }) => fetchAssetHistory(api, id, range, signal),
+    staleTime: historyStaleTime(range),
+    refetchInterval: historyRefetchInterval(range),
   });
 }

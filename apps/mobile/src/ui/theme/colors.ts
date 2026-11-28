@@ -32,9 +32,9 @@ export type ColorTokens = {
   down: string;
   /** An unchanged value, 0.00%, shown without an arrow. */
   neutral: string;
-  /** Prices and changes that may be out of date, always with a clock glyph, and the chart's line and live dot while stale. */
+  /** Prices and changes that may be out of date, always with a clock glyph, and the chart's line while stale. */
   stale: string;
-  /** The detail chart's line and live dot. */
+  /** The detail chart's line. */
   chartLine: string;
   /** Top stop of the chart's gradient, fading to clear at the base. */
   chartFill: string;

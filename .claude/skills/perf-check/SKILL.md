@@ -34,10 +34,28 @@ How to read the results:
 - **Commits over 16 ms at the start of a fling** are rows recycling: each recycled row renders its new stock. Whether they cost frames is answered in section 3.
 - **The report's "stabilize props" suggestions** don't apply to recycling, where the props change because the row shows another stock.
 
+### The detail screen
+
+Plan 007, Decision 19, adds these. Watch about 10 stocks first, so the hidden Stocks list has rows that tick, and open a stock on 1D.
+
+| Check | Action | Goal |
+|---|---|---|
+| Ticks at rest on 1D | 10 seconds of the detail screen, untouched | Each tick renders `PriceHeader` and `ChartSection` once, the section under a millisecond since it only reads the quote, and `StatTiles` when the stats changed, which the volume does on most ticks. `PriceChart` and `ChartLayers` never render: the chart is still. `AssetDetailScreen` never renders. The hidden Stocks rows render only for the watched stocks, once per tick. |
+| A scrub | Hold 400 ms, then drag across most of the chart for 2 seconds, and release | `TimeChip` renders once per change of the matched point, and `PriceHeader` once per change or tick. Nothing mounts: the header's digits jump in place. |
+| A range switch | Three switches between cached ranges, a second apart | One commit per switch, from `AssetDetailScreen`. The first visit to a range prepares its text in one more commit, a frame later; a later visit prepares nothing. |
+
+How to read them:
+
+- **`ChartSection` renders once as a scrub starts and once as it ends,** to hold the line still under the finger if new data lands. Ticks during a scrub render the section and the tiles, never the chart.
+- **Ticks keep arriving during every check,** so tell them apart by component: a commit with `RowA11y` and `DigitColumn` in it is a tick.
+- **Editing a file that exports anything besides components reloads the app** to Stocks instead of refreshing it. Open the stock again before the next profile.
+
 ## 3. Frames and hangs, on release builds
 
 - **Android:** start `native-profiler-start` on the emulator, make ten flings through the full list with live prices, then stop and call `native-profiler-analyze`. Count the late frames and their lengths. Then make a second release build with the sparkline returning its empty frame, a temporary edit that is never committed, and repeat. The goal: late frames within a few percent of the run without sparklines, since emulator timings reflect the Mac rather than a phone. A screen recording of the flings shows no blank rows.
 - **iOS:** the same flings on the simulator's release build with `native-profiler-start`, looking for hangs.
+- **The detail screen,** on both: six quick range switches through cached ranges, then five seconds of scrubbing. The goal: no hangs on iOS, and on Android no more late frames than Stocks' baseline of 2 in ten flings.
+- **The formatting cost,** plan 007's check 9: a temporary log around `preparePoints` in `ChartSection`, never committed, prints each range's time on the release build. Switch through all six ranges in English, then relaunch in Spanish and switch again; each must take under 16 ms. Read the log with `xcrun simctl spawn <udid> log stream --predicate 'process == "Markets"'` on iOS and `adb -s <serial> logcat -s ReactNativeJS` on Android.
 
 ## 4. Cold start, on the Android release build
 

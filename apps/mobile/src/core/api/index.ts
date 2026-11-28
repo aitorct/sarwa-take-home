@@ -4,9 +4,11 @@ export {
   useAssetDetail,
   useAssetHistory,
   useAssetList,
+  useInvalidateHistory,
   usePrefetch,
   useQueriesOnline,
   useRefreshAssetList,
+  useRefreshDetail,
 } from './hooks';
 export { assetKeys } from './keys';
-export type { AssetProfile, ListedAsset } from './queries';
+export { historyStaleTime, type AssetProfile, type ListedAsset } from './queries';

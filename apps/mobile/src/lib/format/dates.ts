@@ -4,7 +4,10 @@ type TimeOptions = {
   locale: FormattingLocale;
   /** The device's clock setting: true for 12-hour time. Omitted, the locale's default applies. */
   hour12?: boolean;
-  /** Defaults to the device's time zone. Tests pass one explicitly. */
+  /**
+   * An IANA zone, such as "Europe/Madrid". The app passes the device's current zone, so times
+   * follow a change of zone; omitted, Hermes uses the zone it resolved when the formatter was built.
+   */
   timeZone?: string;
 };
 
@@ -43,4 +46,33 @@ export function formatDateTime(timestampMs: number, options: TimeOptions): strin
     hour: 'numeric',
     minute: '2-digit',
   }).format(timestampMs);
+}
+
+/** How precisely a chart's point reads its time: by range, from 1D's time to 5Y's month. */
+export type ChartTimeGranularity = 'time' | 'weekdayTime' | 'date' | 'monthYear';
+
+const CHART_TIME_FIELDS: Record<ChartTimeGranularity, Intl.DateTimeFormatOptions> = {
+  time: { hour: 'numeric', minute: '2-digit' },
+  weekdayTime: { weekday: 'short', hour: 'numeric', minute: '2-digit' },
+  date: { month: 'short', day: 'numeric' },
+  monthYear: { month: 'short', year: 'numeric' },
+};
+
+/** A chart point's time: "2:31 PM", "Tue 2:30 PM", "Nov 26" or "Nov 2025", by granularity. */
+export function formatChartTime(
+  timestampMs: number,
+  granularity: ChartTimeGranularity,
+  options: TimeOptions,
+): string {
+  return dateTimeFormat(options, CHART_TIME_FIELDS[granularity]).format(timestampMs);
+}
+
+/** Whether two timestamps fall on the same calendar day in the options' time zone. */
+export function isSameDay(a: number, b: number, options: TimeOptions): boolean {
+  // The day's fields don't depend on the clock setting, so one formatter serves both.
+  const formatter = dateTimeFormat(
+    { locale: 'en-US', timeZone: options.timeZone },
+    { year: 'numeric', month: '2-digit', day: '2-digit' },
+  );
+  return formatter.format(a) === formatter.format(b);
 }

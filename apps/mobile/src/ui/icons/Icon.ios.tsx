@@ -13,6 +13,9 @@ const SYMBOLS: Record<IconName, SFSymbol> = {
   offline: 'wifi.slash',
   error: 'exclamationmark.triangle',
   market: 'chart.line.uptrend.xyaxis',
+  starOff: 'star',
+  starOn: 'star.fill',
+  rangeError: 'exclamationmark.circle',
 };
 
 export function Icon({ name, size, color, maxScale, testID }: IconProps) {

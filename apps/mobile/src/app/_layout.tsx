@@ -18,7 +18,8 @@ import {
   type Announcement,
   type CapsuleMessage,
 } from '@/core/status';
-import { delay } from '@/ui/motion';
+import { createLogger } from '@/core/logging';
+import { delay, onFeedbackPlayed } from '@/ui/motion';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
 import { HoldWatched } from '@/features/watchlist';
 import { CapsuleSlot } from '@/ui/overlay';
@@ -94,12 +95,26 @@ function capsuleContent(
   }
 }
 
+const hapticLog = createLogger('haptics');
+
+/**
+ * Development builds log every haptic the app plays, so a check can read them on any screen: the
+ * iOS simulator plays none (plan 007, Decision 17).
+ */
+function useHapticLog() {
+  useEffect(() => {
+    if (!__DEV__) return;
+    return onFeedbackPlayed(({ name, preset }) => hapticLog.info(`${name} (${preset})`));
+  }, []);
+}
+
 export default function RootLayout() {
   const { t } = useTranslation(['markets', 'watchlist']);
   const { theme } = useUnistyles();
   const navigationTheme = useNavigationTheme();
   const tabBarColors = useTabBarColors();
   const [market] = useState(newMarket);
+  useHapticLog();
 
   // The window behind every screen matches the theme, so no light frame shows between views.
   useEffect(() => {

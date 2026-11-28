@@ -94,7 +94,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 - **Numbers:** prices and money travel as decimal strings at each asset's precision and are computed with big.js. Plain numbers appear only where exactness can't show, such as chart coordinates and animations. See the [numbers record](docs/decisions/0007-numbers.md).
 - **Text:** every user-facing string, accessibility labels included, comes from the feature's English and Spanish catalogs through typed i18next keys. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`. See the [localization record](docs/decisions/0006-localization.md) and the [number formatting record](docs/decisions/0009-number-formatting.md).
 - **RTL-ready layout:**
-  - styles use start and end, never left or right, and text alignment stays on its default;
+  - styles use start and end, never left or right, and text alignment stays on its default, or centered where the design centers it, as in empty and error states;
   - directional icons such as chevrons and back arrows mirror, while logos, checkmarks and the chart don't;
   - horizontal animations and swipe directions follow the layout direction;
   - prices and percentages stay left to right inside RTL text.
@@ -103,8 +103,8 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
   - up, down and text colors meet WCAG AA contrast in both themes;
   - touch targets are at least 44 points on iOS and 48 dp on Android;
   - ticking prices are not live regions, so screen readers read the price on focus.
-- **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product). The values come from [`docs/design/tokens.md`](docs/design/tokens.md) and [`docs/design/motion.md`](docs/design/motion.md), whose reduced-motion and haptics rules apply app-wide. A component that stays mounted while it renders nothing, and mounts a themed view later, reads that view's theme colors from `useUnistyles()` in render: the React Compiler keeps a style list that reads no theme value across a theme change, and Unistyles corrects kept styles only on plain views (the Android snackbar in `ui/status`).
-- **Component gallery:** in development builds, `markets://gallery` shows each shared component in all its states, with controls for the states that are hard to reach on the real screens. Each plan adds a section for its components in `features/gallery/sections/`. Sections that need prices run on the gallery's own market in `features/gallery/galleryMarket.tsx`, built from the test fakes, so their states are set by hand while the app's market runs on. Development builds report each haptic played through `onFeedbackPlayed` in `ui/motion`, which the gallery's swipe section logs, since a simulator can't play them. Its "Live data" section shows the connection, the capsule's state and live prices as text, for checking connection states on device.
+- **Styling and motion:** Unistyles 3 with the theme tokens in `ui/theme`, and motion and haptic tokens in `ui/motion`. Every animation explains a change, runs on the UI thread and has a reduced-motion fallback, as described in [plan 000, section 5](plans/000-approach.md#5-decision-motion-is-part-of-the-product). The values come from [`docs/design/tokens.md`](docs/design/tokens.md) and [`docs/design/motion.md`](docs/design/motion.md), whose reduced-motion and haptics rules apply app-wide. A component that stays mounted while it renders nothing, and mounts a themed view later, reads that view's theme colors from `useUnistyles()` in render: the React Compiler keeps a style list that reads no theme value across a theme change, and Unistyles corrects kept styles only on plain views (the Android snackbar in `ui/status`). A nested `Text`'s style isn't updated on a theme change either, so it takes its theme colors from `useUnistyles()` in render too (the identity line in `features/asset-detail/header`).
+- **Component gallery:** in development builds, `markets://gallery` shows each shared component in all its states, with controls for the states that are hard to reach on the real screens. Each plan adds a section for its components in `features/gallery/sections/`. Sections that need prices run on the gallery's own market in `features/gallery/galleryMarket.tsx`, built from the test fakes, so their states are set by hand while the app's market runs on. Development builds report each haptic played through `onFeedbackPlayed` in `ui/motion`, which the gallery's swipe section shows and the root layout logs at `info`, such as `[haptics] scrubBoundary (selection)`, since a simulator can't play them. Its "Live data" section shows the connection, the capsule's state and live prices as text, for checking connection states on device.
 - **Logging:** through `createLogger(scope)` in `core/logging`, never `console`. Expected events, such as a stopped server, log at `info`; `warn` and `error` mean a bug, which the device checks look for. Release builds write nothing, and `EXPO_PUBLIC_LOG_LEVEL` sets the level in development builds.
 - **Dependencies:** a new library solves a generic problem, is a stable release, is maintained, and supports the New Architecture and React Compiler. Custom code covers only what's specific to this app.
 - **Writing:** US English everywhere except quoted sources, such as the brief. Commits follow Conventional Commits, for example `feat(markets): add the swipe to watch`.
@@ -147,9 +147,8 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 - `write-plan` for plans and decision records;
 - `verify-on-device` to build, launch and check the app on the iOS simulator and the Android emulator with Argent;
 - `new-feature` to scaffold a feature folder that follows the conventions;
-- `perf-check` to count React commits on development builds and measure frames, hangs and the cold start on release builds.
-
-Plan 007 adds `charts`.
+- `perf-check` to count React commits on development builds and measure frames, hangs and the cold start on release builds;
+- `charts` for the current Victory Native API, its pitfalls and this app's chart patterns, before changing or adding a chart.
 
 **Hooks** in `.claude/settings.json`: Prettier formats each code and config file Claude Code edits, and `pnpm typecheck` runs when a turn ends with code changes, handing any errors back. Markdown, `docs/`, `plans/` and `.claude/` are written by hand, so `.prettierignore` skips them. `pnpm typecheck`, `lint`, `test`, `format`, `server` and `market` run without asking.
 
@@ -166,6 +165,7 @@ To move a skill to a newer version, read the new version first, because a skill 
 ## Library docs
 
 - Legend List v3 is newer than most agents' training data, so read its [`llms-full.txt`](https://www.legendapp.com/open-source/list/v3/llms-full.txt) before changing a list.
+- Victory Native 43 draws on Skia with `CartesianChart`, not the old SVG `VictoryLine` API most agents know; the `charts` skill keeps its current API and the pitfalls plan 007 found.
 
 ## Commands
 

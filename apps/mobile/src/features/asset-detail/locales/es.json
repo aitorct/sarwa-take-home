@@ -23,5 +23,60 @@
       "year_many": "{{count}} años",
       "year_other": "{{count}} años"
     }
+  },
+  "sector": {
+    "technology": "Tecnología",
+    "communication-services": "Servicios de comunicación",
+    "consumer-discretionary": "Consumo discrecional",
+    "consumer-staples": "Consumo básico",
+    "health-care": "Salud",
+    "financials": "Finanzas",
+    "energy": "Energía",
+    "industrials": "Industria",
+    "materials": "Materiales",
+    "real-estate": "Inmobiliario",
+    "utilities": "Servicios públicos"
+  },
+  "lastUpdated": "Última actualización: {{time}}",
+  "header": {
+    "spoken": {
+      "up": "{{identity}}, {{price}}, sube {{change}}, un {{percent}}, {{period}}",
+      "down": "{{identity}}, {{price}}, baja {{change}}, un {{percent}}, {{period}}",
+      "neutral": "{{identity}}, {{price}}, sin cambios, {{period}}",
+      "none": "{{identity}}, {{price}}, {{period}}"
+    },
+    "scrubbed": "{{time}}: {{identity}}, {{price}}, {{direction}}",
+    "direction": {
+      "up": "sube un {{percent}}",
+      "down": "baja un {{percent}}",
+      "neutral": "sin cambios"
+    },
+    "stale": ", es posible que no esté actualizado"
+  },
+  "chart": {
+    "high": "Máx. {{price}}",
+    "low": "Mín. {{price}}",
+    "label": "Gráfico de precios, {{period}}",
+    "value": "Empezó en {{start}}, ahora {{now}}, {{direction}}. Mínimo {{low}}, máximo {{high}}.",
+    "step": "{{time}}, {{price}}, {{direction}}",
+    "stepHigh": ", máximo",
+    "stepLow": ", mínimo",
+    "error": "No se pudo cargar este periodo"
+  },
+  "tiles": {
+    "low": "Mínimo de 24 horas",
+    "high": "Máximo de 24 horas",
+    "marketCap": "Capitalización bursátil",
+    "volume": "Volumen de 24 horas",
+    "spoken": "{{label}}, {{value}}"
+  },
+  "about": {
+    "title": "Sobre la empresa",
+    "error": "No se pudieron cargar los detalles"
+  },
+  "footnote": "Datos de mercado simulados · Precios en USD",
+  "error": {
+    "title": "No se pudo cargar esta acción",
+    "body": "Algo ha fallado por nuestra parte."
   }
 }

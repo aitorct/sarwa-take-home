@@ -33,10 +33,72 @@ jest.mock('react-native-skia', () => {
     };
     return self;
   };
+  const passThrough = ({ children }) => require('react').createElement(View, null, children);
   return {
     Canvas: View,
     Path: ({ opacity }) => require('react').createElement(View, { testID: 'skia-path', opacity }),
-    Skia: { PathBuilder: { Make: builder } },
+    Group: passThrough,
+    Circle: () => null,
+    Line: passThrough,
+    LinearGradient: () => null,
+    DashPathEffect: () => null,
+    rect: (x, y, width, height) => ({ x, y, width, height }),
+    vec: (x = 0, y = x) => ({ x, y }),
+    Skia: {
+      PathBuilder: { Make: builder },
+      Path: { Interpolate: (end) => end },
+      XYWHRect: (x, y, width, height) => ({ x, y, width, height }),
+    },
+  };
+});
+
+// Victory Native draws through Skia, whose mock draws nothing, so the chart's tests use a stand-in
+// that lays the points out on its explicit size, as Victory's linear scales would, and calls
+// `renderOutside`, where the chart draws. Paths are tested through their builder instead.
+jest.mock('victory-native', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const scale = (domain, range) => {
+    const [d0, d1] = domain;
+    const [r0, r1] = range;
+    return (value) => (d1 === d0 ? (r0 + r1) / 2 : r0 + ((value - d0) / (d1 - d0)) * (r1 - r0));
+  };
+  function CartesianChart({ data, xKey, yKeys, renderOutside, explicitSize, padding = {} }) {
+    const width = explicitSize?.width ?? 400;
+    const height = explicitSize?.height ?? 300;
+    const key = yKeys[0];
+    const xs = data.map((datum) => datum[xKey]);
+    const ys = data.map((datum) => datum[key]);
+    const xScale = scale(
+      [Math.min(...xs), Math.max(...xs)],
+      [padding.left ?? 0, width - (padding.right ?? 0)],
+    );
+    const yScale = scale(
+      [Math.min(...ys), Math.max(...ys)],
+      [height - (padding.bottom ?? 0), padding.top ?? 0],
+    );
+    const points = data.map((datum) => ({
+      x: xScale(datum[xKey]),
+      xValue: datum[xKey],
+      y: yScale(datum[key]),
+      yValue: datum[key],
+    }));
+    return React.createElement(
+      View,
+      { testID: 'cartesian-chart' },
+      renderOutside?.({
+        points: { [key]: points },
+        xScale,
+        yScale,
+        chartBounds: { left: 0, right: width, top: 0, bottom: height },
+        canvasSize: { width, height },
+      }),
+    );
+  }
+  return {
+    CartesianChart,
+    useLinePath: () => ({ path: {} }),
+    useAreaPath: () => ({ path: {} }),
   };
 });
 

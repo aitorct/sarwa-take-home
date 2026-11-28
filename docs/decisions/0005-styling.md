@@ -40,6 +40,7 @@ Styles use Unistyles 3, with typed, platform-aware theme tokens.
   2. **Moved to plan 006,** which runs it on the real list, where rows are recycled.
   3. **The Expo UI half passed.** Switching the system appearance while the app ran updated the screens, headers, native tabs and range selector on both platforms, without a restart. The status bar stayed legible, and screen recordings of a push and a pop in dark showed no white frame. On Android the range selector is Material's connected button group, from a local module hosted in Expo UI's `Host`, and it takes its colors from the theme the same way. The chart half moves to plan 007.
 - **Check 2 passed in plan 006,** on 2026-11-28, on the same devices: switching the system appearance while the Stocks list ran, then scrolling through rows the list had reused, showed every row in the new theme on both platforms: the card, text, monogram circles, sparkline colors and the refresh control.
+- **Check 3's chart half passed in plan 007,** on 2026-11-28, on the same devices: switching the system appearance while the detail screen showed redrew the chart's line, fill, reference line, labels, live dot, cursor and time chip in the new theme on both platforms, without a restart. Skia takes colors as props, so the chart reads them from Unistyles' `useUnistyles()`.
 
 ## Alternatives considered
 

@@ -17,7 +17,13 @@ export type IconName =
   /** A request that failed while connected, and the route error. */
   | 'error'
   /** The empty market. */
-  | 'market';
+  | 'market'
+  /** The detail header's star while the stock isn't watched: an outline. */
+  | 'starOff'
+  /** The detail header's star while the stock is watched: filled, at the outline's outer edge. */
+  | 'starOn'
+  /** A chart range that couldn't load while connected. */
+  | 'rangeError';
 
 export type IconProps = {
   name: IconName;

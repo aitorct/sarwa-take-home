@@ -1,0 +1,163 @@
+// The detail header's star on Android: an outline when the stock isn't watched and a filled star in
+// the accent when it is, at the same outer edge, so the shape carries the state, not only the
+// color. It's the one place the user acts on in the header, so it animates as
+// docs/design/motion.md, section 4.3, specifies: a press-in, then a pop when watching or a quieter
+// shrink when unwatching. A change from anywhere else switches it at once. The detail screen hosts
+// it in the top app bar; on iOS the header uses the system's toolbar button instead, through
+// `useHeaderStar`, which this star shares.
+import { useEffect, useRef } from 'react';
+import { Pressable } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+
+import { Icon } from '@/ui/icons';
+import { duration, spring, timing, useMotionPreference } from '@/ui/motion';
+
+import { useHeaderStar } from './useHeaderStar';
+
+/** The star's size: Material's 24 dp icon. */
+const STAR = 24;
+/** The touch target: 48 dp. */
+const TARGET = 48;
+
+/** The scales motion.md, section 4.3, gives the star's glyphs. */
+export const HEADER_STAR = {
+  pressed: 0.9,
+  pressedReduced: 0.6,
+  filledFrom: 0.7,
+  filledOut: 0.6,
+  outlineFrom: 0.85,
+} as const;
+
+type Glyph = { scale: SharedValue<number>; opacity: SharedValue<number> };
+
+function useGlyph(visible: boolean): Glyph {
+  return { scale: useSharedValue(1), opacity: useSharedValue(visible ? 1 : 0) };
+}
+
+/** Shows `glyph` at rest, at once. */
+function rest(glyph: Glyph, visible: boolean) {
+  glyph.scale.set(1);
+  glyph.opacity.set(visible ? 1 : 0);
+}
+
+export function HeaderStar({ id, name }: { id: string; name: string }) {
+  const { theme } = useUnistyles();
+  const star = useHeaderStar(id, name);
+  const { watched } = star;
+  const reduced = useMotionPreference();
+
+  const filled = useGlyph(watched);
+  const outline = useGlyph(!watched);
+  // What the glyphs show. A press sets it as it starts the change's animation, in the same frame
+  // as its haptic; a change from anywhere else switches the glyphs at once.
+  const shown = useRef(watched);
+  useEffect(() => {
+    if (shown.current === watched) return;
+    shown.current = watched;
+    rest(filled, watched);
+    rest(outline, !watched);
+  }, [watched, filled, outline]);
+
+  const play = (next: boolean) => {
+    shown.current = next;
+    const fade = timing(duration.fast, 'out');
+    if (reduced) {
+      // A cross-fade, with no scale.
+      filled.scale.set(1);
+      outline.scale.set(1);
+      filled.opacity.set(withTiming(next ? 1 : 0, fade));
+      outline.opacity.set(withTiming(next ? 0 : 1, fade));
+      return;
+    }
+    // The outgoing glyph keeps its press-in scale while it leaves, and the incoming one runs its
+    // own spring, so the two never multiply.
+    if (next) {
+      filled.scale.set(HEADER_STAR.filledFrom);
+      filled.scale.set(withSpring(1, spring('pop')));
+      filled.opacity.set(0);
+      filled.opacity.set(withTiming(1, fade));
+      outline.opacity.set(withTiming(0, fade));
+    } else {
+      filled.scale.set(withTiming(HEADER_STAR.filledOut, fade));
+      filled.opacity.set(withTiming(0, fade));
+      outline.scale.set(HEADER_STAR.outlineFrom);
+      outline.scale.set(withSpring(1, spring('settle')));
+      outline.opacity.set(0);
+      outline.opacity.set(withTiming(1, fade));
+    }
+  };
+
+  const filledStyle = useAnimatedStyle(() => ({
+    opacity: filled.opacity.get(),
+    transform: [{ scale: filled.scale.get() }],
+  }));
+  const outlineStyle = useAnimatedStyle(() => ({
+    opacity: outline.opacity.get(),
+    transform: [{ scale: outline.scale.get() }],
+  }));
+
+  // Press-in acts on the glyph showing: it shrinks, or dims under reduced motion.
+  const onPressIn = () => {
+    const glyph = watched ? filled : outline;
+    if (reduced) {
+      glyph.opacity.set(withTiming(HEADER_STAR.pressedReduced, timing(duration.press, 'out')));
+    } else {
+      glyph.scale.set(withTiming(HEADER_STAR.pressed, timing(duration.press, 'out')));
+    }
+  };
+  // Press-out comes before the press itself, so it returns the glyph to rest, and a press that
+  // commits stops that return at once, keeping the outgoing glyph at its press-in scale.
+  const onPressOut = () => {
+    const glyph = watched ? filled : outline;
+    if (reduced) glyph.opacity.set(withTiming(1, timing(duration.fast, 'out')));
+    else glyph.scale.set(withSpring(1, spring('settle')));
+  };
+  const onPress = () => {
+    const next = !watched;
+    cancelAnimation((watched ? filled : outline).scale);
+    play(next);
+    star.toggle();
+  };
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      accessibilityRole="button"
+      accessibilityLabel={star.label}
+      // Material 3's state layer for an icon button: text-primary at 10%, borderless.
+      android_ripple={{ color: `${theme.colors.textPrimary}1A`, borderless: true, radius: 20 }}
+      style={styles.target}
+    >
+      <Animated.View style={[styles.layer, outlineStyle]}>
+        <Icon name="starOff" size={STAR} color={theme.colors.textPrimary} maxScale={1} />
+      </Animated.View>
+      <Animated.View style={[styles.layer, filledStyle]}>
+        <Icon name="starOn" size={STAR} color={theme.colors.accent} maxScale={1} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  target: {
+    width: TARGET,
+    height: TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  layer: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

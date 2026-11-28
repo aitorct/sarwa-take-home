@@ -5,6 +5,8 @@ import es from './locales/es.json';
 export const watchlistCatalogs = { en, es };
 
 export { WatchlistScreen } from './WatchlistScreen';
+export { HeaderStar } from './HeaderStar';
+export { useHeaderStar } from './useHeaderStar';
 export { HoldWatched } from './HoldWatched';
 export { toggleWatched, useIsWatched, useWatchedIds, watchlistStore } from './store';
 export { WatchedStar } from './WatchedStar';

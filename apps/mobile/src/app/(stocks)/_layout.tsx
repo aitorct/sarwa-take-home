@@ -14,7 +14,7 @@ export default function StocksLayout() {
     <TabContent>
       <Stack screenOptions={screenOptions}>
         <Stack.Screen name="index" options={{ title: t('title'), headerLargeTitleEnabled: true }} />
-        {/* The detail title stays empty until plan 007 shows the symbol. */}
+        {/* The detail screen sets its title, the symbol, once the stock is known. */}
         <Stack.Screen name="asset/[id]" options={{ title: '' }} />
         {/* The component gallery exists in development builds only. Elsewhere a link to it opens
             this stack's anchor, Stocks, without adding a screen. */}
