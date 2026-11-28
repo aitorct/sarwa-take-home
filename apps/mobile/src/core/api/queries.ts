@@ -140,11 +140,19 @@ export function assetDetailOptions(api: MarketApi, id: string) {
 
 /**
  * How long a range's history stays fresh: its grid step, and at least the long absence after
- * which the market refetches everything. Its last point follows the live price whatever its age,
- * so a coarse range barely changes within its step (plan 007, Decision 6).
+ * which the market refetches everything (plan 007, Decision 6). The detail chart is still between
+ * refetches, so its last point is the price when the range was fetched.
  */
 export function historyStaleTime(range: Range): number {
   return Math.max(RANGES[range].step, LONG_ABSENCE_MS);
+}
+
+/**
+ * How often a shown range refetches, so a still chart gains its newest point once per step. 1D
+ * doesn't: the stream's tail adds its 5-minute points, and it refetches when its reference moves.
+ */
+export function historyRefetchInterval(range: Range): number | false {
+  return range === '1D' ? false : historyStaleTime(range);
 }
 
 export function assetHistoryOptions(api: MarketApi, id: string, range: Range) {
@@ -152,5 +160,6 @@ export function assetHistoryOptions(api: MarketApi, id: string, range: Range) {
     queryKey: assetKeys.history(id, range),
     queryFn: ({ signal }) => fetchAssetHistory(api, id, range, signal),
     staleTime: historyStaleTime(range),
+    refetchInterval: historyRefetchInterval(range),
   });
 }
