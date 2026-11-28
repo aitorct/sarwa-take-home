@@ -2,7 +2,7 @@
 // thread, and the header and time chip, which read it (plan 007, Decision 7). The scrub itself
 // lives outside React, so only what reads it re-renders when the matched point changes, never once
 // per frame. Victory's own press state isn't used: it resets whenever the chart's data changes,
-// which every tick does.
+// which a refetch or a new 5-minute point does.
 import { useState, useSyncExternalStore } from 'react';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 

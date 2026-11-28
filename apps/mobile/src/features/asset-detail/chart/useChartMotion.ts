@@ -1,6 +1,7 @@
 // How a new shape reaches the chart, as plan 007, Decision 4, decides: a range switch morphs from
-// the shape drawn at that moment, new data for the same range cross-fades, and a tick only moves
-// the target, so a morph in flight ends on it without restarting. Every value lives in shared
+// the shape drawn at that moment, new data for the same range cross-fades, and a new end alone,
+// such as a refetch that keeps the body, only moves the target, so a morph in flight ends on it
+// without restarting. Every value lives in shared
 // values, so the morph and the fade run on the UI thread with no React commit.
 import { useEffect, useRef } from 'react';
 import { Skia, type SkPath } from 'react-native-skia';
@@ -48,7 +49,8 @@ function mix(from: ChartShapes, to: ChartShapes, t: number): ChartShapes {
 
 /**
  * The drawn shapes for `shapes`. A new `rangeKey` morphs, or cross-fades under reduced motion; a
- * new `dataKey` with the same range cross-fades; anything else is a tick.
+ * new `dataKey` with the same range cross-fades; anything else, such as a new end alone, moves the
+ * target.
  */
 export function useChartMotion(
   shapes: ChartShapes,
@@ -109,8 +111,8 @@ export function useChartMotion(
       }, shapes);
       return;
     }
-    // A tick, or new data while a morph or a fade runs: the target moves, and the morph or the fade
-    // keeps its progress and ends on it.
+    // A new end alone, or new data while a morph or a fade runs: the target moves, and the morph or
+    // the fade keeps its progress and ends on it.
     to.set(shapes);
     if (!morphing) from.set(shapes);
   }, [shapes, rangeKey, dataKey, reduceMotion, from, to, progress, previous, fade]);

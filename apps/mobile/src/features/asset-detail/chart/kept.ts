@@ -55,7 +55,7 @@ export function keptSeries(input: SeriesInput, owner: string): ChartSeries | und
   return series;
 }
 
-/** The series' body resampled to every point but the live end's, once per body. */
+/** The series' body resampled to every point but its end's, once per body. */
 export function keptBody(series: ChartSeries): ChartPoint[] {
   const kept = bodies.get(series.body);
   if (kept) return kept;
