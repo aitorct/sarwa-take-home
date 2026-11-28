@@ -113,10 +113,15 @@ export function AssetDetailScreen() {
           style={styles.screen}
           contentContainerStyle={styles.content}
           scrollEventThrottle={16}
-          onScroll={(event) => {
-            const next = event.nativeEvent.contentOffset.y > 0;
-            if (next !== scrolled) setScrolled(next);
-          }}
+          // Only Android's app bar changes color; iOS keeps the system's scroll-edge effect.
+          onScroll={
+            Platform.OS === 'android'
+              ? (event) => {
+                  const next = event.nativeEvent.contentOffset.y > 0;
+                  if (next !== scrolled) setScrolled(next);
+                }
+              : undefined
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
