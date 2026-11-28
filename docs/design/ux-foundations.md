@@ -284,7 +284,7 @@ Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a
 
 | | iOS | Android |
 |---|---|---|
-| Component | Native context menu through `Link.Menu`, with a `Link.Preview` | Expo UI `DropdownMenu`, one per screen, hanging from the long-pressed row's end edge: below the row, or above it when there's no room. The row stays pressed while its menu is open. |
+| Component | Native context menu through `Link.Menu`, with a `Link.Preview` | Expo UI `DropdownMenu`, one per screen, hanging from the long-pressed row's end edge, or a tile's start edge: below it, or above it when there's no room. The row or tile that opened the menu stays pressed while it's open; the same stock's row or tile elsewhere doesn't. |
 | Trigger | Long-press, with the system's own feedback | Long-press, with the `menuOpen` haptic |
 | Preview | About 370 × 256 points: the monogram and the symbol with the watched star over the name, as the row shows them, the live price, the week's change with "Past week", and the week's line drawn as the row's sparkline is | None |
 | Items | "Add to Watchlist" with `star`, or "Remove from Watchlist" with `star.slash`, not styled as destructive, since one swipe undoes it and red is reserved for performance. Tapping the preview opens the stock. | "Add to Watchlist" or "Remove from Watchlist", then "Open" |
