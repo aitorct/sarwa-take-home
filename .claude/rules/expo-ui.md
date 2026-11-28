@@ -12,6 +12,7 @@ paths:
 - **Universal components first.** When behavior differs by platform, the implementations live in `.ios.tsx` and `.android.tsx` files that share the props type.
 - **Follow each platform's conventions.** Keep the controls' own native motion and feedback instead of layering custom animations on them.
 - **Colors come from the theme.** Pass Unistyles tokens in, and set colors explicitly on Android, where dynamic color can otherwise override the brand.
+- **Icons in Compose components,** such as the Android row menu's, are Material Symbols vector drawables in `ui/native/icons/`, loaded through Metro as Expo UI's `Icon` documents. Expo UI's development-build parser ignores `autoMirrored`, so a directional icon ships its mirrored drawable and the wrapper picks it in right-to-left layouts.
 - **Labels come from the catalogs.** Accessibility labels and visible text arrive through props, already translated.
 - **When a control is missing or behaves differently on one platform,** render the platform's own component through a small local Expo module in `apps/mobile/modules/`. Host it in Expo UI's `Host`, and pin its Compose or SwiftUI dependencies to the versions Expo UI uses, as the Android range selector's `connected-button-group` module does. Fall back to a React Native component only when the platform has no such component. Record either in the plan.
 - **A local module changes native code,** so the app needs a rebuild on that platform, as the `verify-on-device` skill describes.
