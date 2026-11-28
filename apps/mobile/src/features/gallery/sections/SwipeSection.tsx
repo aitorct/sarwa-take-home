@@ -56,7 +56,8 @@ export function SwipeSection() {
     icon: 'unwatch',
     feedback: 'toggleOff',
   };
-  const time = (at: number) => new Date(at).toISOString().slice(17, 23);
+  // Minutes, seconds and milliseconds, in UTC, as the Live data log shows them.
+  const time = (at: number) => new Date(at).toISOString().slice(14, 23);
 
   return (
     <Section title={t('gallery:swipe.title')}>
