@@ -68,7 +68,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 | `cover` | The mark and three rows |
 | `stock-row` | Live, watched, neutral, swiping, stale, the logo loading and failed, loading and the largest text size |
 | `logo` | Logos as served with their ring, the three sizes, loading, the monogram fallback and right to left |
-| `biggest-moves` | The Biggest moves card live, with no rises or no falls, stale, loading, without sparklines on narrower windows, in one column at the largest text in Spanish, and right to left |
+| `biggest-moves` | The Biggest moves card live, stale, loading, without sparklines on narrower windows, in one column at the largest text in Spanish, and right to left |
 | `long-press` | The iOS context menu with the week's preview, loaded and loading, and the Android menu anchored to the row |
 | `chart` | 1D, still with no live dot and ending at the screen margin ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)), scrubbing, a range loading, the skeleton line shimmering, failed while connected, connection down, and stale |
 | `price-header` | The identity line, and the context label's three states: the period, scrubbing and stale |
@@ -78,9 +78,8 @@ The four mockups show the screens' structure on each platform. The states, the l
 | `header-star` | The detail header's star, off and on |
 | `status-capsule` | The capsule above the tab bar on iOS, the snackbar on Android, every state, and Spanish |
 | `skeleton` | Skeletons for the list with the Biggest moves card's placeholder, and for the detail screen from a deep link, with the chart line's shimmer |
-| `app-bar` | Android's large flexible app bar on Stocks: expanded, part-way and collapsed |
 | `empty-states` | The empty Watchlist, the error while connected and the route error, with Spanish |
-| `motion` | The motion demos' starting frames, including a logo arriving, a new leader in the Biggest moves card and Android's app bar; the live demos are in the design system |
+| `motion` | The motion demos' starting frames, including a logo arriving and a new leader in the Biggest moves card; the live demos are in the design system |
 
 ## Hand-offs
 
