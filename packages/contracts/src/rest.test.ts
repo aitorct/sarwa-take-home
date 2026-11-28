@@ -47,8 +47,66 @@ describe('MarketAsset', () => {
   });
 
   it('drops fields it doesn’t know, so new fields are additive', () => {
-    const parsed = MarketAsset.parse({ ...assetListItem, logoUrl: 'https://example.com/aapl.png' });
-    expect(parsed).not.toHaveProperty('logoUrl');
+    const parsed = MarketAsset.parse({ ...assetListItem, exchange: 'XNAS' });
+    expect(parsed).not.toHaveProperty('exchange');
+  });
+});
+
+describe('logoUrl', () => {
+  const withLogo = (logoUrl: unknown) => AssetListItem.safeParse({ ...assetListItem, logoUrl });
+
+  it('is optional', () => {
+    const { logoUrl: _, ...withoutLogo } = assetListItem;
+    const parsed = AssetListItem.parse(withoutLogo);
+    expect(parsed.logoUrl).toBeUndefined();
+  });
+
+  it('keeps an absolute http or https URL, with a port, a path and a query', () => {
+    for (const url of [
+      'http://10.0.2.2:4000/logos/AAPL-1a2b3c4d.png',
+      'https://cdn.example.com/logos/aapl.png?v=2',
+      'http://localhost:4000/logos/BRK-B-0f9e8d7c.png',
+      'https://[::1]:4000/logos/x.png',
+    ]) {
+      const parsed = withLogo(url);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.logoUrl).toBe(url);
+    }
+  });
+
+  it('drops a URL that isn’t absolute http or https, and keeps the asset', () => {
+    for (const url of [
+      '/logos/AAPL-1a2b3c4d.png',
+      'logos/AAPL.png',
+      'ftp://example.com/aapl.png',
+      'javascript:alert(1)',
+      'file:///etc/hosts',
+      'http://',
+      'https:///aapl.png',
+      'http://user:secret@example.com/aapl.png',
+      'https://example.com/a b.png',
+      `https://example.com/${'a'.repeat(2048)}.png`,
+      '',
+      42,
+      null,
+    ]) {
+      const parsed = withLogo(url);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.logoUrl).toBeUndefined();
+      expect(parsed.data?.id).toBe('AAPL');
+    }
+  });
+
+  it('drops a bad URL in a list without dropping its asset or the list', () => {
+    const parsed = AssetListResponse.parse({
+      assets: [{ ...assetListItem, logoUrl: 'not a url' }],
+    });
+    expect(parsed.assets).toHaveLength(1);
+    expect(parsed.assets[0]?.logoUrl).toBeUndefined();
+  });
+
+  it('carries over to the detail', () => {
+    expect(AssetDetail.parse(assetDetail).logoUrl).toBe(assetDetail.logoUrl);
   });
 });
 

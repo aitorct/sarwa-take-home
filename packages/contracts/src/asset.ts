@@ -32,6 +32,17 @@ export const SECTORS = [
 ] as const;
 export type KnownSector = (typeof SECTORS)[number];
 
+/**
+ * An absolute `http` or `https` URL: a scheme, a host with an optional port and no user info, then
+ * an optional path, query or fragment. Checked with a pattern rather than Zod's `url()`, which relies
+ * on the platform's `URL`, and React Native's barely validates.
+ */
+export const LogoUrl = z
+  .string()
+  .max(2048)
+  .regex(/^https?:\/\/[^/?#@\s]+([/?#]\S*)?$/, 'A logo URL is an absolute http or https URL');
+export type LogoUrl = z.infer<typeof LogoUrl>;
+
 /** What every payload says about an asset. `marketCap` is in whole units of `currency`, as of the response. */
 export const MarketAsset = z.object({
   id: AssetId,
@@ -42,5 +53,10 @@ export const MarketAsset = z.object({
   precision: z.int().min(0).max(18),
   sector: Code,
   marketCap: WholeAmount,
+  /**
+   * The company's square icon, as record 0013 describes. Optional: an asset without one shows its
+   * monogram, and a malformed URL is dropped on its own rather than dropping the asset.
+   */
+  logoUrl: LogoUrl.optional().catch(undefined),
 });
 export type MarketAsset = z.infer<typeof MarketAsset>;
