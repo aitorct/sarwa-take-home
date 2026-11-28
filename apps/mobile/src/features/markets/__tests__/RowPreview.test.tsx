@@ -7,7 +7,7 @@ import { assetKeys } from '@/core/api';
 import { initI18n } from '@/core/i18n';
 import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
-import { watchlistCatalogs } from '@/features/watchlist';
+import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
 
 import { marketsCatalogs } from '../index';
 import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
@@ -106,10 +106,20 @@ describe('RowPreview', () => {
     expect(screen.queryByText('Past week')).toBeNull();
   });
 
-  it('is 370 by 210 points, narrower on narrow screens and taller with larger text', () => {
-    expect(previewSize({ width: 402, fontScale: 1 }, 'full')).toEqual({ width: 370, height: 210 });
-    expect(previewSize({ width: 375, fontScale: 1 }, 'full')).toEqual({ width: 343, height: 210 });
-    expect(previewSize({ width: 402, fontScale: 3 }, 'full').height).toBe(245);
-    expect(previewSize({ width: 402, fontScale: 1 }, 'header').height).toBe(120);
+  it('is 370 by 256 points, narrower on narrow screens and taller with larger text', () => {
+    expect(previewSize({ width: 402, fontScale: 1 }, 'full')).toEqual({ width: 370, height: 256 });
+    expect(previewSize({ width: 375, fontScale: 1 }, 'full')).toEqual({ width: 343, height: 256 });
+    expect(previewSize({ width: 402, fontScale: 3 }, 'full').height).toBe(291);
+    expect(previewSize({ width: 402, fontScale: 1 }, 'header').height).toBe(124);
+  });
+
+  it('leads with the symbol and the watched star over the name, as the row does', async () => {
+    watchlistStore.setState({ ids: ['AAPL'] });
+    await mountPreview('full', ['180.00', '185.00']);
+    // The row's own identity: the symbol in row-symbol, the name in row-name below it.
+    expect(screen.getByText('AAPL')).toHaveStyle({ fontSize: 15, fontWeight: '600' });
+    expect(screen.getByText('Apple Inc.')).toHaveStyle({ fontSize: 12 });
+    expect(screen.getByTestId('watched-star', { includeHiddenElements: true })).toBeTruthy();
+    watchlistStore.setState({ ids: [] });
   });
 });

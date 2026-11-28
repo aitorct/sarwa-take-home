@@ -2,8 +2,11 @@
 // row's sparkline is, beside the live price and the week's change, so the number and the line
 // always agree. The row already shows the day, so the preview shows the next range, 1W.
 //
+// - Its header is the row's own, the monogram and the symbol with the watched star over the name,
+//   so the bold word stays the same as the preview lifts out of the row.
 // - Its layout, full or header only, is decided at press-in and kept while it shows, since iOS
-//   reads the preview's size once, as it opens.
+//   reads the preview's size once, as it opens. The line is 96 points tall, about 3.5:1, near the
+//   app's other charts, so a week isn't flattened.
 // - Until the week arrives, a skeleton stands in for the change and the line, as one opaque layer
 //   over the content, which fades once the week has laid out (motion.md 4.8). The change's block
 //   covers a hidden placeholder, a one-digit change, so "Past week" sits where it will stay: digits
@@ -15,7 +18,7 @@
 // - Screen readers get one element: the name and symbol, then the price and the week's change.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Canvas, Path, Skia } from 'react-native-skia';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -24,14 +27,14 @@ import { useAssetHistory, type ListedAsset } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
 import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
-import { WatchedStar } from '@/features/watchlist';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { Icon } from '@/ui/icons';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonBlock, SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { ARROWS } from '../row/ChangeLabel';
-import { ROW_TEXT_SCALE_CAP } from '../row/layout';
+import { ROW_TEXT_SCALE_CAP, rowTextScale } from '../row/layout';
+import { Identity } from '../row/Identity';
 import { Monogram } from '../row/Monogram';
 import { drawSparkline } from '../sparkline/path';
 import type { SparkPoint } from '../sparkline/series';
@@ -40,19 +43,21 @@ import { weekLine } from './weekLine';
 export type PreviewLayout = 'full' | 'header';
 
 const WIDTH = 370;
-const FULL_HEIGHT = 210;
+const FULL_HEIGHT = 256;
 /** The text the preview's height makes room for at the default text size. */
 const TEXT_HEIGHT = 116;
 const STROKE = 2;
-const LINE_MIN = 56;
+const LINE_HEIGHT = 96;
 /** A one-digit change, the usual week's, whose formatted width holds the change's place. */
 const PLACEHOLDER_RATIO = '0.0123';
 // Built once on the JavaScript thread; the worklet captures the config itself.
 const FADE = timing(duration.standard, 'fade');
 
 /**
- * The preview's preferred size: 370 by 210 points at the default text size, at most the window's
- * width less 32, growing taller with the text, up to the row's cap, so the line keeps its height.
+ * The preview's preferred size: 370 by 256 points at the default text size, at most the window's
+ * width less 32, growing taller with the text, up to the row's cap, so the line keeps its 96
+ * points. The header alone is 124 points: 16 at the top, the identity and the price, 12 between
+ * them and 16 at the bottom.
  */
 export function previewSize(
   window: { width: number; fontScale: number },
@@ -61,8 +66,7 @@ export function previewSize(
   const scale = Math.min(window.fontScale, ROW_TEXT_SCALE_CAP);
   const grow = (scale - 1) * TEXT_HEIGHT;
   const width = Math.min(WIDTH, window.width - 32);
-  // The header alone: padding, the identity line, 12 points, the price.
-  if (layout === 'header') return { width, height: Math.round(16 + 12 + 12 + 80 * scale) };
+  if (layout === 'header') return { width, height: Math.round(16 + 12 + 16 + 80 * scale) };
   return { width, height: Math.round(FULL_HEIGHT + Math.max(0, grow)) };
 }
 
@@ -102,6 +106,8 @@ export type PreviewStock = Pick<ListedAsset, 'id' | 'name' | 'symbol' | 'precisi
 
 export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: PreviewLayout }) {
   const { t } = useTranslation('markets');
+  // The monogram grows with the text up to the row's cap, as in the row.
+  const textScale = rowTextScale(useWindowDimensions().fontScale);
   const { theme } = useUnistyles();
   const headline = useLiveQuote(asset.id);
   const stale = useStale();
@@ -157,18 +163,8 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
         accessibilityValue={value === undefined ? undefined : { text: value }}
       >
         <View style={styles.header}>
-          <Monogram id={asset.id} symbol={asset.symbol} scale={1} />
-          <View style={styles.identity}>
-            <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-              {asset.name}
-            </Text>
-            <View style={styles.symbolLine}>
-              <Text style={styles.symbol} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-                {asset.symbol}
-              </Text>
-              <WatchedStar id={asset.id} maxScale={ROW_TEXT_SCALE_CAP} />
-            </View>
-          </View>
+          <Monogram id={asset.id} symbol={asset.symbol} scale={textScale} />
+          <Identity id={asset.id} symbol={asset.symbol} name={asset.name} />
         </View>
         <Text
           style={styles.price(stale)}
@@ -253,13 +249,9 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceElevated,
     paddingTop: theme.space[4],
     paddingHorizontal: theme.space[4],
-    paddingBottom: theme.space[3],
+    paddingBottom: theme.space[4],
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.space[3] },
-  identity: { flex: 1, minWidth: 0 },
-  name: { ...theme.typography.rowSymbol, color: theme.colors.textPrimary },
-  symbolLine: { flexDirection: 'row', alignItems: 'center', gap: theme.space[1] },
-  symbol: { ...theme.typography.rowName, color: theme.colors.textSecondary },
   price: (stale: boolean) => ({
     ...theme.typography.priceDisplay,
     color: stale ? theme.colors.stale : theme.colors.textPrimary,
@@ -277,7 +269,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors[tone],
   }),
   period: { ...theme.typography.contextLabel, color: theme.colors.textSecondary },
-  line: { flex: 1, minHeight: LINE_MIN, marginTop: theme.space[2] },
+  line: { flex: 1, minHeight: LINE_HEIGHT, marginTop: theme.space[3] },
   canvas: (size: { w: number; h: number }) => ({ width: size.w, height: size.h }),
   cover: { backgroundColor: theme.colors.surfaceElevated },
   changeCover: { justifyContent: 'center', backgroundColor: theme.colors.surfaceElevated },
