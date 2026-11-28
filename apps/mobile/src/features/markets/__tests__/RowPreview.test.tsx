@@ -1,0 +1,94 @@
+import type { Quote } from '@markets/contracts';
+import * as fixtures from '@markets/contracts/fixtures';
+import { act, cleanup, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { assetKeys } from '@/core/api';
+import { initI18n } from '@/core/i18n';
+import { MarketProvider } from '@/core/market';
+import { createTestMarket } from '@/core/market/testing';
+import { watchlistCatalogs } from '@/features/watchlist';
+
+import { marketsCatalogs } from '../index';
+import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
+
+initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
+
+const AAPL = { id: 'AAPL', name: 'Apple Inc.', symbol: 'AAPL', precision: 2 };
+const DAY = 86_400_000;
+
+function quote(price: string): Quote {
+  return {
+    ...fixtures.quote,
+    id: 'AAPL',
+    price,
+    reference24h: price,
+    low24h: price,
+    high24h: price,
+  };
+}
+
+async function mountPreview(layout: PreviewLayout, week?: string[]) {
+  const test = createTestMarket();
+  if (week) {
+    test.market.queryClient.setQueryData(assetKeys.history('AAPL', '1W'), {
+      id: 'AAPL',
+      range: '1W',
+      points: week.map((price, index) => ({
+        ts: fixtures.FIXTURE_NOW - (week.length - index) * DAY,
+        price,
+      })),
+    });
+  }
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <MarketProvider market={test.market}>{children}</MarketProvider>
+  );
+  await render(<RowPreview asset={AAPL} layout={layout} />, { wrapper });
+  await act(async () => test.market.store.apply([quote('190.00')], 'snapshot'));
+  return test;
+}
+
+describe('RowPreview', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(async () => {
+    await cleanup();
+    jest.useRealTimers();
+  });
+
+  it('shows the week’s change against its first point, labeled as the past week', async () => {
+    await mountPreview('full', ['200.00', '195.00']);
+    expect(screen.getByText('$190.00')).toBeOnTheScreen();
+    expect(screen.getByText('▼ -5.00%')).toBeOnTheScreen();
+    expect(screen.getByText('Past week')).toBeOnTheScreen();
+  });
+
+  it('reads as one element, with the week’s change in words', async () => {
+    await mountPreview('full', ['180.00', '185.00']);
+    const preview = screen.getByLabelText('Apple Inc., AAPL');
+    expect(preview.props.accessibilityValue).toEqual({
+      text: '$190.00, up 5.56% over the past week',
+    });
+  });
+
+  it('keeps the period while the week loads, with no change yet', async () => {
+    await mountPreview('full');
+    expect(screen.getByText('Past week')).toBeOnTheScreen();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.getByLabelText('Apple Inc., AAPL').props.accessibilityValue).toEqual({
+      text: '$190.00',
+    });
+  });
+
+  it('shows only its header when decided so at press-in', async () => {
+    await mountPreview('header', ['180.00', '185.00']);
+    expect(screen.getByText('$190.00')).toBeOnTheScreen();
+    expect(screen.queryByText('Past week')).toBeNull();
+  });
+
+  it('is 370 by 210 points, narrower on narrow screens and taller with larger text', () => {
+    expect(previewSize({ width: 402, fontScale: 1 }, 'full')).toEqual({ width: 370, height: 210 });
+    expect(previewSize({ width: 375, fontScale: 1 }, 'full')).toEqual({ width: 343, height: 210 });
+    expect(previewSize({ width: 402, fontScale: 3 }, 'full').height).toBe(245);
+    expect(previewSize({ width: 402, fontScale: 1 }, 'header').height).toBe(120);
+  });
+});

@@ -9,7 +9,7 @@
 // action, and on Android the screen's menu at this row. In the Watchlist, removing goes through
 // the screen, so the row slides out once the menu has closed; elsewhere it toggles the store.
 import { Link } from 'expo-router';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -18,11 +18,13 @@ import {
   View,
   type AccessibilityActionEvent,
   type HostInstance,
+  useWindowDimensions,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { usePrefetch } from '@/core/api';
+import { assetKeys, usePrefetch } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
+import { useMarket } from '@/core/market';
 import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { toggleWatched, useIsLeavingRow, useShowsWatched } from '@/features/watchlist';
@@ -30,6 +32,7 @@ import { formatPrice } from '@/lib/format';
 import { feedback } from '@/ui/motion';
 
 import { useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
+import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
 import { useRemoval } from '../watchlist/removal';
 import { useDayPercent } from './dayChange';
 
@@ -81,10 +84,24 @@ export function RowA11y({
   const leaving = useIsLeavingRow();
   const value = useSpokenValue(id, precision);
 
+  // iOS's preview reads its size once, as it opens, so its layout is decided at press-in: the full
+  // layout when the week is cached or can still load, the header alone when nothing is cached and
+  // the capsule already shows a problem, or the last request for the week failed.
+  const market = useMarket();
+  const window = useWindowDimensions();
+  const [previewLayout, setPreviewLayout] = useState<PreviewLayout>('full');
   const onPressIn = () => {
     // Offline, a prefetch fails quietly; the detail screen loads on its own.
     prefetch.detail(id).catch(() => undefined);
     prefetch.history(id, '1D').catch(() => undefined);
+    if (Platform.OS !== 'ios') return;
+    const key = assetKeys.history(id, '1W');
+    const cached = market.queryClient.getQueryData(key) !== undefined;
+    const failed = market.queryClient.getQueryState(key)?.status === 'error';
+    const message = market.capsule.getView().message;
+    const problem = message !== undefined && message !== 'live' && message !== 'refreshFailed';
+    setPreviewLayout(cached || !(problem || failed) ? 'full' : 'header');
+    prefetch.history(id, '1W').catch(() => undefined);
   };
   // Android opens the screen's menu at this row; iOS's Link.Menu handles its own long-press.
   const menu = useRowMenu();
@@ -150,6 +167,11 @@ export function RowA11y({
             {t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}
           </Link.MenuAction>
         </Link.Menu>
+      ) : null}
+      {Platform.OS === 'ios' ? (
+        <Link.Preview style={previewSize(window, previewLayout)}>
+          <RowPreview asset={{ id, name, symbol, precision }} layout={previewLayout} />
+        </Link.Preview>
       ) : null}
     </Link>
   );

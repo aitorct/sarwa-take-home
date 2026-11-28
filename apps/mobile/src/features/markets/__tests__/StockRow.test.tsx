@@ -13,13 +13,14 @@ import { AccessibilityInfo, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { TestInstance } from 'test-renderer';
 
-import type { ListedAsset } from '@/core/api';
+import { assetKeys, type ListedAsset } from '@/core/api';
 import { initI18n } from '@/core/i18n';
 import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
 import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
 
 import { marketsCatalogs } from '../index';
+import { RowPreview } from '../preview/RowPreview';
 import { StockRow } from '../row/StockRow';
 
 initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
@@ -69,13 +70,15 @@ function RecycledRow() {
   return <StockRow asset={asset} position={POSITION} />;
 }
 
-// The same stock as Stocks and the Watchlist render it, for the same-commit test. Both screens
-// render `StockRow`; plan 008 builds the Watchlist on it.
+// The same stock as Stocks, the Watchlist and the iOS long-press preview render it, for the
+// same-commit test. The Watchlist's row is `StockRow` inside its card, with the remove swipe; the
+// preview renders on its own, since Link.Preview renders nothing until the system opens it.
 function SameStockTwice() {
   return (
     <>
       <StockRow asset={AAPL} position={POSITION} />
-      <StockRow asset={AAPL} position={POSITION} />
+      <StockRow asset={AAPL} position={{ ...POSITION, inCard: true }} variant="remove" />
+      <RowPreview asset={AAPL} layout="full" />
     </>
   );
 }
@@ -231,18 +234,31 @@ describe('the stock row', () => {
   });
 
   // docs/design/ux-foundations.md, section 5.1: every place a stock shows changes in the same
-  // commit. Plans 007 and 008 add the detail header and the preview to this test.
+  // commit, each with its own change: the rows the day's, the preview the week's. Plan 007 adds
+  // the detail header.
   it('shows a tick and a star in every place one stock shows, in the same commit', async () => {
     const { market, commits } = await mountRow(AAPL, SameStockTwice);
-    await act(async () => market.store.apply([quote()], 'snapshot'));
+    // The week starts at 180.00, so the preview's change follows the live price.
+    await act(async () => {
+      market.queryClient.setQueryData(assetKeys.history('AAPL', '1W'), {
+        id: 'AAPL',
+        range: '1W',
+        points: [
+          { ts: fixtures.FIXTURE_NOW - 7 * 86_400_000, price: '180.00' },
+          { ts: fixtures.FIXTURE_NOW - 3_600_000, price: '185.00' },
+        ],
+      });
+      market.store.apply([quote()], 'snapshot');
+    });
     const beforeTick = commits.length;
 
     await act(async () =>
       market.store.apply([quote({ ts: Date.now() + 1, price: '186.00' })], 'frame'),
     );
     expect(commits.length).toBe(beforeTick + 1);
-    expect(screen.getAllByText('$186.00')).toHaveLength(2);
+    expect(screen.getAllByText('$186.00')).toHaveLength(3);
     expect(screen.getAllByText('▼ -0.80%')).toHaveLength(2);
+    expect(screen.getByText('▲ +3.33%')).toBeOnTheScreen();
 
     const beforeStar = commits.length;
     const [first] = screen.getAllByRole('button');
@@ -250,7 +266,7 @@ describe('the stock row', () => {
       fireEvent(first!, 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
     );
     expect(commits.length).toBe(beforeStar + 1);
-    expect(screen.getAllByTestId('watched-star', { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.getAllByTestId('watched-star', { includeHiddenElements: true })).toHaveLength(3);
   });
 
   it('opens the stock’s detail by its id when pressed', async () => {

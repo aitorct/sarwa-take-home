@@ -24,5 +24,15 @@
   },
   "menu": {
     "open": "Open"
+  },
+  "period": {
+    "1W": "Past week"
+  },
+  "preview": {
+    "value": {
+      "up": "{{price}}, up {{percent}} over the past week",
+      "down": "{{price}}, down {{percent}} over the past week",
+      "neutral": "{{price}}, unchanged over the past week"
+    }
   }
 }
