@@ -95,16 +95,19 @@ export function ChartSection({
   const computed = useMemo<ChartSeries | undefined>(
     () =>
       shown &&
-      keptSeries({
-        range: shown.range,
-        history: shown.history.points,
-        tail: tail1D,
-        reference:
-          reference1DTs !== undefined && reference1DPrice !== undefined
-            ? { reference24h: reference1DPrice, reference24hTs: reference1DTs }
-            : undefined,
-      }),
-    [shown, tail1D, reference1DTs, reference1DPrice],
+      keptSeries(
+        {
+          range: shown.range,
+          history: shown.history.points,
+          tail: tail1D,
+          reference:
+            reference1DTs !== undefined && reference1DPrice !== undefined
+              ? { reference24h: reference1DPrice, reference24hTs: reference1DTs }
+              : undefined,
+        },
+        id,
+      ),
+    [shown, tail1D, reference1DTs, reference1DPrice, id],
   );
   const [held, setHeld] = useState<ChartSeries | undefined>(computed);
   if (!scrubbing && held !== computed) setHeld(computed);

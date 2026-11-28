@@ -16,7 +16,7 @@ const seriesByHistory = new WeakMap<
   { input: SeriesInput; series: ChartSeries | undefined }
 >();
 const bodies = new WeakMap<readonly ChartPoint[], ChartPoint[]>();
-/** Each range's latest body, so a refetch with the same points reuses it. */
+/** Each stock's latest body per range, so a refetch with the same points reuses it. */
 const latestBodies = new Map<string, ChartPoint[]>();
 
 function samePoints(a: readonly ChartPoint[], b: readonly ChartPoint[]): boolean {
@@ -37,15 +37,19 @@ function sameInput(a: SeriesInput, b: SeriesInput): boolean {
   );
 }
 
-/** The range's series: the same object for the same history, tail and reference. */
-export function keptSeries(input: SeriesInput): ChartSeries | undefined {
+/**
+ * The range's series: the same object for the same history, tail and reference. `owner` names the
+ * stock, so one stock's refetch is never compared with another's body.
+ */
+export function keptSeries(input: SeriesInput, owner: string): ChartSeries | undefined {
   const kept = seriesByHistory.get(input.history);
   if (kept && sameInput(kept.input, input)) return kept.series;
   let series = chartSeries(input);
   if (series) {
-    const latest = latestBodies.get(input.range);
+    const key = `${owner}|${input.range}`;
+    const latest = latestBodies.get(key);
     if (latest && samePoints(latest, series.body)) series = { ...series, body: latest };
-    else latestBodies.set(input.range, series.body);
+    else latestBodies.set(key, series.body);
   }
   seriesByHistory.set(input.history, { input, series });
   return series;
