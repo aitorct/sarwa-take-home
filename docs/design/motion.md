@@ -217,7 +217,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** holding on the chart for `delay.scrubHold`, through the app's own `Gesture.Pan().activateAfterLongPress`, passed to Victory Native as a custom gesture. Victory's own press state isn't used: it resets whenever the chart's data changes, which every tick does.
 2. **Purpose:** lets the user read the past directly.
 3. **Motion:**
-   - **Entry:** the cursor line and dot fade in over `duration.fast`. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing. On 1D, the live dot's pulse pauses.
+   - **Entry:** the cursor line and dot fade in over `duration.fast`. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing. On 1D, the live dot fades out, since the scrubbed point isn't the current price.
    - **The line shows where the reader is:** up to the cursor, the line and its fill stay in the accent; after it, the line dims to about 30% and the fill drops. The split moves with the cursor every frame, and it cross-fades in and out with the cursor.
    - **The cursor** is a 1-point line in the tertiary tone that fades out toward the baseline, starting just below the time chip. The dot is the accent with a ring in the card's color and a soft halo.
    - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
@@ -249,12 +249,12 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 3. **Motion:** a halo grows from 1 to 2.5 times the dot's size while fading from 0.35 to 0, over `duration.pulseLive`, linear and repeating. Skia draws it from shared values.
 4. **Choreography:**
    - The dot sits on the drawn line's end, read from the path on the UI thread, so it follows ticks and morphs alike. The pulse keeps its own rhythm, independent of ticks, so it stays calm.
-   - **While scrubbing,** the halo fades out over `duration.fast` as the cursor fades in, rather than freezing as a ring, and the dot dims to 0.3 with the line after the cursor. On release the loop restarts at scale 1, where the dot covers the halo.
+   - **While scrubbing,** the dot and its halo fade out over `duration.fast` as the cursor fades in, since the header then shows the scrubbed point rather than the current price, and the cursor's dot is the only one on the chart. On release they fade back in as the cursor fades out, and the loop restarts at scale 1, where the dot covers the halo.
    - **When stale,** the dot turns gray over `duration.standard` with `easing.fade`, and the halo finishes its fade and stops.
    - **Between ranges,** see 4.4.
 5. **Haptic:** none.
 6. **Reduced motion:** a static dot that turns gray at once when stale.
-7. **Acceptance criteria:** no halo shows 150 ms after a scrub activates, and the pulse restarts at scale 1 on release; it stops within one loop of going stale, leaving no ring, and starts again on the first live tick.
+7. **Acceptance criteria:** neither the live dot nor its halo shows 150 ms after a scrub activates, and the pulse restarts at scale 1 on release; it stops within one loop of going stale, leaving no ring, and starts again on the first live tick.
 
 ### 4.8 Skeletons and the cross-fade into content
 
