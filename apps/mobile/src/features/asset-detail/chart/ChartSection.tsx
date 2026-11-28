@@ -6,7 +6,7 @@ import type { Range } from '@markets/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { LayoutAnimationConfig } from 'react-native-reanimated';
+import Animated, { FadeOut, LayoutAnimationConfig, ReduceMotion } from 'react-native-reanimated';
 import type { Gesture } from 'react-native-gesture-handler';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -16,6 +16,7 @@ import { useLiveQuote, useQuoteTail } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { direction } from '@/lib/decimal';
 import { formatPrice } from '@/lib/format';
+import { duration, easing } from '@/ui/motion';
 import { RangeSelector } from '@/ui/native';
 
 import { useRangeOptions } from '../rangeOptions';
@@ -39,6 +40,11 @@ export type ChartSectionProps = {
   /** The development-only failure, `?fail=chart`. */
   fail?: boolean;
 };
+
+/** As the chart gives way to its placeholder, offline or after an error, it fades out under it. */
+const CHART_OUT = FadeOut.duration(duration.standard)
+  .easing(easing('fade'))
+  .reduceMotion(ReduceMotion.Never);
 
 /** Whether `?fail=chart` has already failed the chart in this app run. */
 let chartFailed = false;
@@ -230,7 +236,7 @@ export function ChartSection({
       {/* What the screen opens with shows on its first frame; later changes fade. */}
       <LayoutAnimationConfig skipEntering>
         {drawable ? (
-          <View {...(a11y ?? loading)}>
+          <Animated.View exiting={CHART_OUT} {...(a11y ?? loading)}>
             <PriceChart
               points={points}
               rangeKey={range!}
@@ -244,7 +250,7 @@ export function ChartSection({
               onScrub={onScrub}
               scrollGesture={scrollGesture}
             />
-          </View>
+          </Animated.View>
         ) : (
           <ChartPlaceholder error={phase === 'error'} onRetry={view.retry} />
         )}
