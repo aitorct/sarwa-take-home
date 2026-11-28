@@ -5,8 +5,11 @@
 // - Its layout, full or header only, is decided at press-in and kept while it shows, since iOS
 //   reads the preview's size once, as it opens.
 // - Until the week arrives, a skeleton stands in for the change and the line, as one opaque layer
-//   over the content, which fades once the week has laid out (motion.md 4.8). A cached week shows
-//   with no skeleton. A request that fails while open keeps the size, with "—" for the change.
+//   over the content, which fades once the week has laid out (motion.md 4.8). The change's block
+//   covers a hidden placeholder, a one-digit change, so "Past week" sits where it will stay: digits
+//   are tabular, so the usual week arrives without moving it. The block shimmers after
+//   `delay.dimLoading`. A cached week shows with no skeleton. A request that fails while open keeps
+//   the size and the still line, with "—" for the change.
 // - While prices may be out of date, the price, change and line take the stale tone, and a clock
 //   marks the period, as the detail header marks it, so nothing moves.
 // - Screen readers get one element: the name and symbol, then the price and the week's change.
@@ -25,7 +28,7 @@ import { WatchedStar } from '@/features/watchlist';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { Icon } from '@/ui/icons';
 import { duration, timing } from '@/ui/motion';
-import { SkeletonBlock } from '@/ui/skeleton';
+import { SkeletonBlock, SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { ARROWS } from '../row/ChangeLabel';
 import { ROW_TEXT_SCALE_CAP } from '../row/layout';
@@ -42,6 +45,8 @@ const FULL_HEIGHT = 210;
 const TEXT_HEIGHT = 116;
 const STROKE = 2;
 const LINE_MIN = 56;
+/** Holds the change's place while the week loads: a one-digit change, the usual week's. */
+const PLACEHOLDER = '▲ +0.00%';
 // Built once on the JavaScript thread; the worklet captures the config itself.
 const FADE = timing(duration.standard, 'fade');
 
@@ -125,6 +130,9 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
     if (ready) cover.set(withTiming(0, FADE));
   }, [ready, cover]);
   const coverStyle = useAnimatedStyle(() => ({ opacity: cover.get() }));
+  // The band sweeps while the week loads and the connection is fine, holds during the fade, and
+  // stops once the request has failed.
+  const shimmer: ShimmerState = ready ? 'frozen' : failed || stale ? 'stopped' : 'running';
 
   const value =
     price === undefined
@@ -135,93 +143,100 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
         ].join('');
 
   return (
-    <View
-      style={styles.preview}
-      accessible
-      accessibilityLabel={t('row.label', { name: asset.name, symbol: asset.symbol })}
-      accessibilityValue={value === undefined ? undefined : { text: value }}
-    >
-      <View style={styles.header}>
-        <Monogram id={asset.id} symbol={asset.symbol} scale={1} />
-        <View style={styles.identity}>
-          <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-            {asset.name}
-          </Text>
-          <View style={styles.symbolLine}>
-            <Text style={styles.symbol} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-              {asset.symbol}
+    <SkeletonProvider state={shimmer}>
+      <View
+        style={styles.preview}
+        accessible
+        accessibilityLabel={t('row.label', { name: asset.name, symbol: asset.symbol })}
+        accessibilityValue={value === undefined ? undefined : { text: value }}
+      >
+        <View style={styles.header}>
+          <Monogram id={asset.id} symbol={asset.symbol} scale={1} />
+          <View style={styles.identity}>
+            <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
+              {asset.name}
             </Text>
-            <WatchedStar id={asset.id} maxScale={ROW_TEXT_SCALE_CAP} />
+            <View style={styles.symbolLine}>
+              <Text style={styles.symbol} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
+                {asset.symbol}
+              </Text>
+              <WatchedStar id={asset.id} maxScale={ROW_TEXT_SCALE_CAP} />
+            </View>
           </View>
         </View>
-      </View>
-      <Text
-        style={styles.price(stale)}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
-      >
-        {price ?? ' '}
-      </Text>
-      {layout === 'full' ? (
-        <>
-          <View style={styles.changeLine}>
-            <Text style={styles.change(tone)} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-              {percent ? `${ARROWS[percent.tone]}${percent.text}` : failed ? '—' : ' '}
-            </Text>
-            {stale ? (
-              <Icon
-                name="stale"
-                size={13}
-                color={theme.colors.stale}
-                maxScale={ROW_TEXT_SCALE_CAP}
-              />
-            ) : null}
-            <Text style={styles.period} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-              {t('period.1W')}
-            </Text>
-          </View>
-          <View style={styles.line} onLayout={onLineLayout}>
-            {size && week ? (
-              <Canvas style={styles.canvas(size)} pointerEvents="none">
-                <Path
-                  path={weekPath(week.points, size)}
-                  style="stroke"
-                  strokeWidth={STROKE}
-                  strokeCap="round"
-                  strokeJoin="round"
-                  color={theme.colors[tone]}
+        <Text
+          style={styles.price(stale)}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
+        >
+          {price ?? ' '}
+        </Text>
+        {layout === 'full' ? (
+          <>
+            <View style={styles.changeLine}>
+              <View>
+                <Text style={styles.change(tone)} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
+                  {percent ? `${ARROWS[percent.tone]}${percent.text}` : failed ? '—' : PLACEHOLDER}
+                </Text>
+                {skeleton && !failed ? (
+                  // The change's block over its slot, fading with the line's.
+                  <Animated.View
+                    style={[StyleSheet.absoluteFill, styles.changeCover, coverStyle]}
+                    pointerEvents="none"
+                  >
+                    <SkeletonBlock
+                      width="100%"
+                      height={14}
+                      radius={4}
+                      color={theme.colors.skeletonElevated}
+                    />
+                  </Animated.View>
+                ) : null}
+              </View>
+              {stale ? (
+                <Icon
+                  name="stale"
+                  size={13}
+                  color={theme.colors.stale}
+                  maxScale={ROW_TEXT_SCALE_CAP}
                 />
-              </Canvas>
-            ) : null}
-            {skeleton && size ? (
-              <Animated.View style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}>
+              ) : null}
+              <Text style={styles.period} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
+                {t('period.1W')}
+              </Text>
+            </View>
+            <View style={styles.line} onLayout={onLineLayout}>
+              {size && week ? (
                 <Canvas style={styles.canvas(size)} pointerEvents="none">
                   <Path
-                    path={skeletonPath(size)}
+                    path={weekPath(week.points, size)}
                     style="stroke"
-                    strokeWidth={STROKE * 2}
+                    strokeWidth={STROKE}
                     strokeCap="round"
-                    color={theme.colors.skeletonElevated}
+                    strokeJoin="round"
+                    color={theme.colors[tone]}
                   />
                 </Canvas>
-              </Animated.View>
-            ) : null}
-          </View>
-          {skeleton ? (
-            // The change's block, over the change line's start, fading with the line's.
-            <Animated.View style={[styles.changeCover, coverStyle]} pointerEvents="none">
-              <SkeletonBlock
-                width={88}
-                height={14}
-                radius={4}
-                color={theme.colors.skeletonElevated}
-              />
-            </Animated.View>
-          ) : null}
-        </>
-      ) : null}
-    </View>
+              ) : null}
+              {skeleton && size ? (
+                <Animated.View style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}>
+                  <Canvas style={styles.canvas(size)} pointerEvents="none">
+                    <Path
+                      path={skeletonPath(size)}
+                      style="stroke"
+                      strokeWidth={STROKE * 2}
+                      strokeCap="round"
+                      color={theme.colors.skeletonElevated}
+                    />
+                  </Canvas>
+                </Animated.View>
+              ) : null}
+            </View>
+          </>
+        ) : null}
+      </View>
+    </SkeletonProvider>
   );
 }
 
@@ -258,11 +273,5 @@ const styles = StyleSheet.create((theme) => ({
   line: { flex: 1, minHeight: LINE_MIN, marginTop: theme.space[2] },
   canvas: (size: { w: number; h: number }) => ({ width: size.w, height: size.h }),
   cover: { backgroundColor: theme.colors.surfaceElevated },
-  changeCover: {
-    position: 'absolute',
-    start: theme.space[4],
-    // Over the change line: below the padding, the header, its 12-point gap and the price.
-    top: theme.space[4] + 36 + theme.space[3] + 44 + theme.space[1] + 3,
-    backgroundColor: theme.colors.surfaceElevated,
-  },
+  changeCover: { justifyContent: 'center', backgroundColor: theme.colors.surfaceElevated },
 }));

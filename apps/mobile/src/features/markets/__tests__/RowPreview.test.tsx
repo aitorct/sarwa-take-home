@@ -70,10 +70,11 @@ describe('RowPreview', () => {
     });
   });
 
-  it('keeps the period while the week loads, with no change yet', async () => {
+  it('keeps the period while the week loads, the change’s place held under its block', async () => {
     await mountPreview('full');
     expect(screen.getByText('Past week')).toBeOnTheScreen();
-    expect(screen.queryByText(/%/)).toBeNull();
+    // A one-digit change holds the place, covered, so the usual week arrives in it.
+    expect(screen.getByText('▲ +0.00%')).toBeOnTheScreen();
     expect(screen.getByLabelText('Apple Inc., AAPL').props.accessibilityValue).toEqual({
       text: '$190.00',
     });
