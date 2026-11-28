@@ -38,7 +38,7 @@ The Markets design tokens, generated from [`tokens.json`](tokens.json), exported
 | `logo-ring` | `#0E11161A` | `#F3F4F624` | A one-pixel ring inside every logo and monogram circle, so a white or a dark mark keeps its edge on any surface. |
 | `glass` | `#FFFFFFB8` | `#1A2142B8` | Mockups only: approximates Liquid Glass over content. The app uses the system material. |
 | `monogram-ink` | `#0E1116` | `#F3F4F6` | The letter on every monogram circle; at least 10:1 on each. |
-| `monogram-1` | `#D9E8F7` | `#1B2456` | Monogram circle: sky. Each stock takes one of four circles from a hash of its id. A monogram shows while a logo loads, after it fails, and where a company has none. |
+| `monogram-1` | `#D9E8F7` | `#1B2456` | Monogram circle: sky. Each stock takes one of four circles from a hash of its id. A monogram is the fallback: it shows after a logo fails and where a company has none, never while one loads. |
 | `monogram-2` | `#DCE2FF` | `#1A2A5E` | Monogram circle: blue. |
 | `monogram-3` | `#E3E0FB` | `#21265C` | Monogram circle: indigo. |
 | `monogram-4` | `#E0E6EF` | `#16305A` | Monogram circle: slate. |

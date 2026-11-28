@@ -67,7 +67,7 @@ export type ColorTokens = {
   logoRing: string;
   /** The letter on every monogram circle; at least 10:1 on each. */
   monogramInk: string;
-  /** Monogram circle: sky. Each stock takes one of four circles from a hash of its id; a monogram shows while a logo loads, after it fails, and where a company has none. */
+  /** Monogram circle: sky. Each stock takes one of four circles from a hash of its id; a monogram is the fallback: it shows after a logo fails and where a company has none, never while one loads. */
   monogram1: string;
   /** Monogram circle: blue. */
   monogram2: string;
