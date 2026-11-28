@@ -31,7 +31,7 @@ export type StatTilesProps = {
 type Tile = { key: string; label: string; value: string };
 
 export function StatTiles({ id, precision, marketCap }: StatTilesProps) {
-  const { t } = useTranslation('asset-detail');
+  const { t } = useTranslation(['asset-detail', 'common']);
   const locale = getDeviceSettings().formattingLocale;
   const range = useDayRange(id);
   const stats = useLiveStats(id);
@@ -61,7 +61,11 @@ export function StatTiles({ id, precision, marketCap }: StatTilesProps) {
           key={tile.key}
           style={oneColumn.value ? styles.tile : [styles.tile, styles.half]}
           accessible
-          accessibilityLabel={t('tiles.spoken', { label: tile.label, value: tile.value })}
+          // A value still on its way reads "Loading" rather than the dash.
+          accessibilityLabel={t('tiles.spoken', {
+            label: tile.label,
+            value: tile.value === '—' ? t('common:loading') : tile.value,
+          })}
         >
           <Text style={styles.label} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
             {tile.label}
