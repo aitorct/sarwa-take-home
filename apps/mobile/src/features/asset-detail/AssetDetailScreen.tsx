@@ -9,7 +9,7 @@
 // - The scroll view sits in Gesture Handler's native gesture, so the chart's scrub can keep it
 //   from scrolling while a held press scrubs.
 import type { Range } from '@markets/contracts';
-import { Redirect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, ScrollView, View } from 'react-native';
@@ -37,6 +37,7 @@ export function AssetDetailScreen() {
   const { t } = useTranslation(['asset-detail', 'common']);
   const { theme } = useUnistyles();
   const navigation = useNavigation();
+  const router = useRouter();
   const isFocused = useIsFocused();
   useQuoteSubscription([id], isFocused);
 
@@ -86,7 +87,12 @@ export function AssetDetailScreen() {
     });
   }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
 
-  if (notFound) return <Redirect href="/" />;
+  // An unknown id returns to the Stocks tab's root, dismissing the screens above it, so no second
+  // Stocks screen lands on the stack with a back button.
+  useEffect(() => {
+    if (notFound) router.dismissTo('/');
+  }, [notFound, router]);
+  if (notFound) return null;
 
   // The header's range trails the selection until the new range's data arrives or 300 ms pass.
   const settled = view.phase === 'ready' || view.phase === 'waiting';
