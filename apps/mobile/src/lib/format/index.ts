@@ -19,6 +19,7 @@ export {
   formatPercent,
   formatPrice,
   formatPriceParts,
+  MINUS,
   toneOf,
   type DecimalString,
   type NumberPart,

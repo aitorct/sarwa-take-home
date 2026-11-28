@@ -42,7 +42,7 @@ describe('changeRatio', () => {
       formatPercent(changeRatio(price, reference)!, { locale: 'en-US' });
     // 0.005% rounds half away from zero, to 0.01%.
     expect(percent('200.01', '200.00')).toMatchObject({ text: '+0.01%', tone: 'up' });
-    expect(percent('199.99', '200.00')).toMatchObject({ text: '-0.01%', tone: 'down' });
+    expect(percent('199.99', '200.00')).toMatchObject({ text: '\u22120.01%', tone: 'down' });
     // A change too small to show is neutral, with no sign.
     expect(percent('100000.01', '100000.00')).toMatchObject({ text: '0.00%', tone: 'neutral' });
     expect(percent('99999.99', '100000.00')).toMatchObject({ text: '0.00%', tone: 'neutral' });

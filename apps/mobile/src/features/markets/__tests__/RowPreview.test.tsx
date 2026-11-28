@@ -66,7 +66,7 @@ describe('RowPreview', () => {
   it('shows the week’s change against its first point, labeled as the past week', async () => {
     await mountPreview('full', ['200.00', '195.00']);
     expect(screen.getByText('$190.00')).toBeOnTheScreen();
-    expect(screen.getByText('▼ -5.00%')).toBeOnTheScreen();
+    expect(screen.getByText('▼ \u22125.00%')).toBeOnTheScreen();
     expect(screen.getByText('Past week')).toBeOnTheScreen();
     // A cached week shows at once, with no placeholder under a skeleton.
     expect(screen.queryByText('▲ +1.23%')).toBeNull();

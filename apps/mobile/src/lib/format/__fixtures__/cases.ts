@@ -81,7 +81,7 @@ export const FORMAT_CASES: FormatCase[] = [
 
   // Changes, with the tone taken from the rounded, displayed value.
   signedCase('rise', () => formatChange('2.31', { ...US, precision: 2 }), '+$2.31', 'up'),
-  signedCase('fall', () => formatChange('-2.31', { ...US, precision: 2 }), '-$2.31', 'down'),
+  signedCase('fall', () => formatChange('-2.31', { ...US, precision: 2 }), '\u2212$2.31', 'down'),
   signedCase('no change', () => formatChange('0.00', { ...US, precision: 2 }), '$0.00', 'neutral'),
   signedCase(
     'a tiny fall rounds to neutral',
@@ -93,7 +93,7 @@ export const FORMAT_CASES: FormatCase[] = [
 
   // Percentages from ratios, rounded exactly.
   signedCase('percent rise', () => formatPercent('0.0125', US), '+1.25%', 'up'),
-  signedCase('percent fall', () => formatPercent('-0.0125', US), '-1.25%', 'down'),
+  signedCase('percent fall', () => formatPercent('-0.0125', US), '\u22121.25%', 'down'),
   signedCase(
     'a 5 at the rounding digit rounds up',
     () => formatPercent('0.01005', US),

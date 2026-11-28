@@ -29,7 +29,7 @@ export type RowMeasures = {
   price: number;
   /** The widest price in the list with one more digit, and its grouping separator if it adds one. */
   spare: number;
-  /** The widest change, such as "▼ -88.88%". */
+  /** The widest change, rise or fall, such as "▼ −88.88%". */
   change: number;
   /** The widest symbol in the list. */
   symbol: number;

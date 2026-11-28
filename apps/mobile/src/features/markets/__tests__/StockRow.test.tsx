@@ -166,7 +166,7 @@ describe('the stock row', () => {
     );
     expect(commits.length).toBe(before + 1);
     expect(screen.getByText('$186.00')).toBeOnTheScreen();
-    expect(screen.getByText('▼ -0.80%')).toBeOnTheScreen();
+    expect(screen.getByText('▼ \u22120.80%')).toBeOnTheScreen();
   });
 
   it('shows a recycled row’s new asset in its first render', async () => {
@@ -274,7 +274,7 @@ describe('the stock row', () => {
     );
     expect(commits.length).toBe(beforeTick + 1);
     expect(screen.getAllByText('$186.00')).toHaveLength(3);
-    expect(screen.getAllByText('▼ -0.80%')).toHaveLength(2);
+    expect(screen.getAllByText('▼ \u22120.80%')).toHaveLength(2);
     expect(screen.getByText('▲ +3.33%')).toBeOnTheScreen();
     // The header's price rolls its digits, so it's found by its label, and its parts are hidden
     // because the header speaks as one element.
