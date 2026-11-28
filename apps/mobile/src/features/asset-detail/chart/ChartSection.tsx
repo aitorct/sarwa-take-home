@@ -7,7 +7,12 @@ import type { Range } from '@markets/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import Animated, { FadeOut, LayoutAnimationConfig, ReduceMotion } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
+  ReduceMotion,
+} from 'react-native-reanimated';
 import type { Gesture } from 'react-native-gesture-handler';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -42,6 +47,14 @@ export type ChartSectionProps = {
   fail?: boolean;
 };
 
+/**
+ * A chart that arrives after the screen opened, such as a stock's first history arriving during the
+ * push, fades in as its placeholder fades out, rather than appearing in one frame. One the screen
+ * opens with is drawn on the first frame and slides in with the screen.
+ */
+const CHART_IN = FadeIn.duration(duration.standard)
+  .easing(easing('fade'))
+  .reduceMotion(ReduceMotion.Never);
 /** As the chart gives way to its placeholder, offline or after an error, it fades out under it. */
 const CHART_OUT = FadeOut.duration(duration.standard)
   .easing(easing('fade'))
@@ -242,7 +255,7 @@ export function ChartSection({
       {/* What the screen opens with shows on its first frame; later changes fade. */}
       <LayoutAnimationConfig skipEntering>
         {drawable ? (
-          <Animated.View exiting={CHART_OUT} {...(a11y ?? loading)}>
+          <Animated.View entering={CHART_IN} exiting={CHART_OUT} {...(a11y ?? loading)}>
             <PriceChart
               points={points}
               rangeKey={range!}
