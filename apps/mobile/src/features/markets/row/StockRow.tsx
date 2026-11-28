@@ -27,6 +27,7 @@ export function StockRow({
   onLeave,
   onExited,
   exit,
+  swipeTestID,
 }: {
   asset: ListedAsset;
   position: RowPosition;
@@ -40,13 +41,22 @@ export function StockRow({
   onExited?: () => void;
   /** Slides the row out with no swipe, as a removal from the menu or a screen reader does. */
   exit?: boolean;
+  /** For tests: names the row's swipe gesture. */
+  swipeTestID?: string;
 }) {
   const fade = use(SkeletonFadeContext);
   const textScale = layout?.textScale ?? 1;
   const sparkline = layout?.sparkline ?? { visible: true, gapAfter: COLUMN_GAP };
   return (
     <RowCell position={position} onLayout={fade?.active ? fade.onRowLayout : undefined}>
-      <WatchSwipe id={asset.id} variant={variant} onLeave={onLeave} onExited={onExited} exit={exit}>
+      <WatchSwipe
+        id={asset.id}
+        variant={variant}
+        onLeave={onLeave}
+        onExited={onExited}
+        exit={exit}
+        testID={swipeTestID}
+      >
         <RowA11y id={asset.id} name={asset.name} symbol={asset.symbol} precision={asset.precision}>
           <RowContent first={position.first} textScale={textScale}>
             <Monogram id={asset.id} symbol={asset.symbol} scale={textScale} />

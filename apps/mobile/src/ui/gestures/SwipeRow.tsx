@@ -195,7 +195,9 @@ export function SwipeRow({
     exiting.set(true);
     // The row takes no more swipes, so another row may swipe at once.
     if (slot.get() === token) slot.set(null);
+    // Under reduced motion what follows, such as the Watchlist's slot, goes in this frame.
     if (reduced) {
+      afterStart?.();
       scheduleOnRN(exited);
       return;
     }

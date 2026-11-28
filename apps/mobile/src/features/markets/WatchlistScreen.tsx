@@ -1,18 +1,39 @@
 // The Watchlist: the starred stocks, newest first, in the same live rows as Stocks, as
 // docs/design/ux-foundations.md, section 4, describes. Removing a stock here slides its row out and
 // closes the gap, as plan 008, Decisions 2 and 3, describe: the store drops the stock at once, so
-// every other screen updates, while this screen keeps the row until it has gone.
+// every other screen updates, while this screen keeps the row, frozen, until it has gone.
+//
+// - A swipe records the leaving row in the callback that removes the stock from the store, so
+//   every commit holds the row until its slot has closed.
+// - The menu's removal waits for the menu to close, then slides the row out from rest; a screen
+//   reader's removal slides it out at once.
+// - Only the focused screen animates. Removals made elsewhere apply at once, and the leaving set
+//   clears when the screen blurs, or for an entry that never reports gone.
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Platform, Text } from 'react-native';
+import { StyleSheet } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
-import { useWatchedIds } from '@/features/watchlist';
-import { useMotionPreference } from '@/ui/motion';
+import { useWatchedIds, watchlistStore } from '@/features/watchlist';
+import { duration } from '@/ui/motion';
 
-import { sameIds, withLeaving, type LeavingPhase } from './watchlist/leaving';
+import { sameIds, withLeaving } from './watchlist/leaving';
+import { RemovalContext, type Removal, type RemovalVia } from './watchlist/removal';
+import { useLeaving, type Leaving } from './watchlist/useLeaving';
 import { WatchlistList } from './watchlist/WatchlistList';
 
-type Leaving = ReadonlyMap<string, LeavingPhase>;
+/**
+ * How long each platform's menu takes to close after its action, before the row slides out, so
+ * the row never moves under the closing menu. Measured on device (plan 008, Decision 6).
+ */
+export const MENU_CLOSE_MS = Platform.OS === 'ios' ? 250 : 150;
+
+/** The longest a removal takes: the menu's wait, the slide's fade and the slot closing. */
+const REMOVAL_MS = MENU_CLOSE_MS + duration.fast + duration.standard;
+/** An entry that hasn't reported gone by then is dropped, so no row stays on screen for good. */
+export const LEAVING_TIMEOUT_MS = 2 * REMOVAL_MS;
 
 /** The ids to show, kept across renders so a leaving row stays where it was. */
 function useShownIds(ids: readonly string[], leaving: Leaving) {
@@ -22,40 +43,58 @@ function useShownIds(ids: readonly string[], leaving: Leaving) {
   return next;
 }
 
-function withPhase(current: Leaving, id: string, phase: LeavingPhase | undefined): Leaving {
-  if (current.get(id) === phase) return current;
-  const next = new Map(current);
-  if (phase) next.set(id, phase);
-  else next.delete(id);
-  return next;
-}
-
 export function WatchlistScreen() {
+  const { t } = useTranslation('markets');
   const list = useAssetList();
   const ids = useWatchedIds();
   const isFocused = useIsFocused();
-  const reduced = useMotionPreference();
-  const [leaving, setLeaving] = useState<Leaving>(() => new Map());
+  const { leaving, begin, exitAfter, end } = useLeaving({
+    focused: isFocused,
+    timeoutMs: LEAVING_TIMEOUT_MS,
+  });
 
   const shownIds = useShownIds(ids, leaving);
   const byId = new Map((list.data ?? []).map((asset) => [asset.id, asset]));
   const assets: ListedAsset[] = shownIds.flatMap((id) => byId.get(id) ?? []);
 
-  // Only the focused screen animates a removal; under reduced motion the row goes at once. The
-  // swipe calls this in the callback that removes the stock from the store, so every commit holds
-  // the row until its slot has closed.
+  // A committed swipe: its row is already sliding out.
   const onLeave = (id: string) => {
-    if (isFocused && !reduced) setLeaving((current) => withPhase(current, id, 'sliding'));
+    if (isFocused) begin(id, 'sliding');
   };
-  const onClosed = (id: string) => setLeaving((current) => withPhase(current, id, undefined));
 
+  const removal: Removal = {
+    remove: (id: string, via: RemovalVia) => {
+      if (isFocused && via === 'menu') {
+        // The row stays at rest while the menu closes, then slides out.
+        begin(id, 'waiting');
+        exitAfter(id, MENU_CLOSE_MS);
+      } else if (isFocused) {
+        begin(id, 'exiting');
+      }
+      watchlistStore.getState().remove(id);
+    },
+  };
+
+  const caption = <Text style={styles.caption}>{t('caption')}</Text>;
   return (
-    <WatchlistList
-      assets={assets}
-      market={list.data ?? []}
-      leaving={leaving}
-      onLeave={onLeave}
-      onClosed={onClosed}
-    />
+    <RemovalContext value={removal}>
+      <WatchlistList
+        assets={assets}
+        market={list.data ?? []}
+        leaving={leaving}
+        header={assets.length > 0 ? caption : undefined}
+        onLeave={onLeave}
+        onClosed={end}
+      />
+    </RemovalContext>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  caption: {
+    ...theme.typography.caption,
+    color: theme.colors.textSecondary,
+    paddingHorizontal: theme.space[4],
+    paddingBottom: theme.space[3],
+  },
+}));

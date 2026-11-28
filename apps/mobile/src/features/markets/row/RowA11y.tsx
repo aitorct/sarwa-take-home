@@ -25,9 +25,10 @@ import { getDeviceSettings } from '@/core/i18n';
 import { createLogger } from '@/core/logging';
 import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
-import { toggleWatched, useIsWatched } from '@/features/watchlist';
+import { toggleWatched, useIsLeavingRow, useShowsWatched } from '@/features/watchlist';
 import { formatPrice } from '@/lib/format';
 
+import { useRemoval } from '../watchlist/removal';
 import { useDayPercent } from './dayChange';
 
 const log = createLogger('markets');
@@ -45,7 +46,7 @@ function useSpokenValue(id: string, precision: number): string | undefined {
   const { t } = useTranslation('markets');
   const headline = useLiveQuote(id);
   const percent = useDayPercent(id, { signed: false });
-  const watched = useIsWatched(id);
+  const watched = useShowsWatched(id);
   const stale = useStale();
   if (!headline || !percent) return undefined;
   const price = formatPrice(headline.price, {
@@ -75,7 +76,9 @@ export function RowA11y({
   const { t } = useTranslation(['markets', 'watchlist']);
   const { theme } = useUnistyles();
   const prefetch = usePrefetch();
-  const watched = useIsWatched(id);
+  // A leaving row keeps showing as watched and offers no actions until it has gone.
+  const watched = useShowsWatched(id);
+  const leaving = useIsLeavingRow();
   const value = useSpokenValue(id, precision);
 
   const onPressIn = () => {
@@ -92,9 +95,11 @@ export function RowA11y({
       : undefined;
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
+  const removal = useRemoval();
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
-    if (event.nativeEvent.actionName !== 'toggleWatch') return;
-    toggleWatched(id);
+    if (event.nativeEvent.actionName !== 'toggleWatch' || leaving) return;
+    if (removal && watched) removal.remove(id, 'screenReader');
+    else toggleWatched(id);
     AccessibilityInfo.announceForAccessibility(
       t(watched ? 'watchlist:announce.removed' : 'watchlist:announce.added'),
     );
@@ -114,12 +119,16 @@ export function RowA11y({
           role="button"
           accessibilityLabel={t('markets:row.label', { name, symbol })}
           accessibilityValue={value === undefined ? undefined : { text: value }}
-          accessibilityActions={[
-            {
-              name: 'toggleWatch',
-              label: t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add'),
-            },
-          ]}
+          accessibilityActions={
+            leaving
+              ? []
+              : [
+                  {
+                    name: 'toggleWatch',
+                    label: t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add'),
+                  },
+                ]
+          }
           onAccessibilityAction={onAccessibilityAction}
         >
           {/* Link's asChild merges the Pressable's style as an object, which drops a style
