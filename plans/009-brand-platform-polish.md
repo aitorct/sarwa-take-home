@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-28 |
 | Scope | The cobalt day and night palettes; the Biggest moves card on Stocks; company logos from the API in the rows, the card, the iOS preview and the detail screen's bar; Android's large flexible app bar on Stocks and the Watchlist, and the corrected iOS header mockups; the list caption and the detail footnote removed; the true minus sign; the app icon and the splash screen; motion tuning and a review of every screen against the spec on the simulator and the emulator; the reviewer rename and the AI notes tidy |
 | Depends on | [000 Approach](000-approach.md), [002 Design spec](002-design-spec.md), [003 Foundation](003-foundation.md), [004 Contracts and mock server](004-contracts-mock-server.md), [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md), [007 Stock detail](007-stock-detail.md), [008 Watchlist](008-watchlist.md) |
@@ -663,8 +663,263 @@ Each one conventional commit unless it says otherwise.
 
 ## Outcome
 
-Filled in when the plan closes.
+Stocks opens on cobalt day or cobalt night with the Biggest moves card above the list. Every row, tile, preview and detail bar shows the company's own logo, with the monogram as the fallback. Android's Stocks and Watchlist collapse Material 3 Expressive's large flexible app bar with the list, falling changes read "−", and the app has its icon and splash screen. Three streams built it in parallel and merged into this branch. The checks below ran on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel_10_Pro emulator (API 37), with no physical phone, as Decision 12 set.
+
+- **Tokens and themes:** cobalt day and night, `tonal-frame`, `on-tonal-frame`, `logo-ring`, `chart-fill-stale`, `inline-message`, the card's type and radii, and the contrast test's new pairs, in `ui/theme`, `tokens.md` and `tokens.json`.
+- **`lib`:** the true minus sign in `lib/format`, and `percentHundredths` in `lib/decimal`.
+- **`core/realtime`:** `pickMoves`, the leaders' tracker outside React and `useBiggestMoves`, with the realtime rule's exception for the card.
+- **`features/markets`:**
+  - the card in `moves/`: the tiles with the row's menus and press, the 5-second hold and the margin, the fade out and in, the narrow and stacked layouts, and the stacked tile's larger sparkline;
+  - logos in the rows and the iOS preview, the list's logo prefetch, and retries on a pull;
+  - the list's skeleton fade starting once frames flow again, and the preview's skeleton line shimmering;
+  - the caption removed.
+- **`features/asset-detail`:**
+  - `DetailTitle` in the bar;
+  - the cold link's skeleton fading over the content;
+  - the chart's skeleton line shimmering;
+  - the time chip keeping its time as it fades;
+  - the footnote removed, with the content no longer stretching below About on iOS;
+  - the spoken identity and the chart's stale summary built from the catalogs.
+- **`features/watchlist`:** the swipe's star pop scoped to the swiped row.
+- **`ui`:**
+  - `AssetLogo`, `Monogram`, the failed-URL set and the prefetch in `ui/logo`;
+  - `LargeAppBar` in `ui/native`, over the `large-app-bar` module;
+  - `RootAppBar` and the bar's link to the list in `ui/navigation`;
+  - `useScreenBottomInset` in `ui/overlay`;
+  - `SkeletonSheen` in `ui/skeleton`;
+  - the Android row menu anchored to either edge.
+- **The app:** the Icon Composer icon, the adaptive icon with its themed layer, the splash screen through `expo-splash-screen` 58.0.15 with a cross-fade, and `plugins/with-window-background.js`.
+- **`contracts` and the mock server:** `MarketAsset.logoUrl`; `GET /logos/:file` with 40 square, opaque 256-pixel files and `SOURCES.md`; `logoUrl` built from the request's host; and the `logos` target.
+- **The gallery:** the Logo and Biggest moves sections, and `markets://gallery-title` for the bar title.
+- **Docs:**
+  - [record 0013](../docs/decisions/0013-company-logos.md) with its results, and [record 0001](../docs/decisions/0001-lists.md)'s logo profile;
+  - the spec in `docs/design/`, with `motion.md` section 6 split into what this plan settled and what a pass on phones adds;
+  - both design artifacts and the exports, in place;
+  - `CLAUDE.md`, the rules and the skills;
+  - the `standards-reviewer` rename, and the tidied AI notes of plans 006 and 007.
+- **Tests:** 825 in the app, 133 in the mock server and 71 in `contracts`, against the mock server's 114 and `contracts`' 66 after plan 008.
+
+The differences from the plan, and why:
+
+- **The streams merged linearly.** Decision 15 merged each stream with `--no-ff`. The agent instead rebased each onto the integration branch and fast-forwarded it, then told Aitor, who chose to keep the history linear rather than rebuild it with merge commits.
+- **Tiles are 2 points tighter than the canvas:** padding 10, logo gap 6 and sparkline gap 4. On the 402-point iPhone, "▲ +13.64%" measured 68 points against the canvas's 63-point text column, so every phone would have dropped its sparklines. Aitor chose the tighter spacing.
+- **A new leader fades out, then in.** Aitor chose this over the cross-fade from simulator recordings, in real time and slowed five times, rather than through Argent Lens. The cross-fade variant was removed rather than kept.
+- **A stacked tile's sparkline grows with the text,** to 60 by 31 points at the rows' cap, Aitor's call: a tile that spans the card is effectively a different component. Side by side, tiles keep the row's 46 by 24.
+- **At the largest text, the tiles stack only in narrow windows.** The card caps its text at the rows' 1.3×, so on the 402-point iPhone at the largest size in Spanish the tiles stay side by side without sparklines, and they stack in a 320-point window. The criterion expected stacking on the phone; nothing truncates either way.
+- **A tile keeps its stock while its own menu or preview is open,** as Decision 3 asks, through an `onOpenChange` from `RowA11y`. On Android it follows the menu's state; on iOS it follows the preview's content mounting, since `Link` exposes no preview events. The first build held a tile only while pressed, or while an Android menu for the same stock was open from anywhere, which the reviews caught.
+- **The fall tile's Android menu hangs from its end edge, and the rise tile's from its start,** so neither covers the other tile. Decision 2 had both at the end edge, where the rise tile's menu opened over the fall tile.
+- **Logos load from an empty circle, and the monogram is only the fallback.**
+  - Decision 5 showed the monogram while a logo loaded. In the release build's recording of the list's fade, Aitor saw GOOGL's monogram flash while NVDA's and AAPL's logos came straight in, since on a cold start logos decode from disk at different moments.
+  - Aitor first asked to remove monograms, then kept them as the fallback after a failure or for a company without a logo, never while loading.
+  - The circle is filled with `skeleton`, so a late logo dissolves in from what looks like the placeholder. The removal commits were dropped before they were pushed.
+- **Every company has a logo, and record 0013 allows more sources.**
+  - Plain requests to the companies' sites gave 13 usable square icons and 6 marks on transparent backgrounds. The other 21 sites refused automated requests or served only small favicons.
+  - Aitor rejected monograms for those companies and chose Claude in Chrome. Aitor then suggested searching Google Images, so record 0013 now allows a company's published logo found there. Most often that's the Wikimedia Commons file its Wikipedia article uses.
+  - Marks that aren't a square icon sit centered on white, scaled to the 70% safe circle. Aitor had Microsoft, Bank of America and Costco recomposed smaller, and Apple's gray website icon replaced with its black logo on white.
+  - The universe has 40 companies, not 41.
+- **On Android, the smaller logos reuse the row's decoded bitmap.** The image is laid out at 36 points and scaled down, since Glide keys each bitmap by its display size and `allowDownscaling={false}` didn't change that, as task 8 measured.
+- **On Android, a row seen for the first time since launch dissolves its logo in from disk,** since Android's prefetch fills only the disk cache. Aitor kept the fade rather than skip it on disk hits, so `motion.md` 4.12's fling criterion replaces this plan's "no row fades".
+- **The iOS bar title keeps its logo at every text size,** with the symbol capped at 21 points, the system title's growth of 1.235.
+  - Task 8 found that iOS 27.2 keeps the Large Content Viewer for the custom title, since react-native-screens keeps `navigationItem.title`, so Aitor dropped Decision 6's plain-symbol fallback at accessibility sizes.
+  - The custom view is hidden from VoiceOver. UIKit's own title control becomes an element at the largest sizes, so it stays the one heading at every size.
+  - On Android the native title stays empty and the custom one has a 4 dp start margin, so the pair starts at 60 dp on every push, since react-native-screens drops the bar's start inset once a title has been empty.
+- **Android's app bar** (Decision 7):
+  - **The large title's baseline sits about 21 dp above the bar's edge,** where Material's layout puts it once it shrinks the 28 dp padding to fit the bottom row. Aitor had the spec and the mockup follow the component.
+  - **The list's scroll view reaches the module as a prop with its React tag,** resolved on the UI thread once mounted, since a view function can run before Fabric mounts the views.
+  - **A native touch band covers the collapsed height,** since React Native's views consume touches and the bar's own `pointerInput` would swallow the list's drags.
+  - **A removal that leaves the Watchlist too short to scroll keeps the bar collapsed and the rows above still.**
+    - Aitor asked what the guidelines expect, which showed that the prototype's jump to the top was a bug.
+    - `closing.ts` now keeps the full overhang while the list is scrolled, replacing plan 008's cap.
+    - The collapse room only grows while the screen is focused.
+  - **The lists start below the bar from their first frame,** through the `RootAppBar` context, since the stack mounts the header a commit after the screen. The integration's review found the list laid out under the bar on a cold launch, then jumping about 140 dp.
+- **Task 17 and the gallery's App bar section were dropped.** Aitor decided the bar is native chrome that belongs in the header. The app ships with `supportsRtl: false`, so "Force RTL layout direction" can't flip it. Right to left was checked through the section's frame before it was discarded: the title sits at the end, and collapses there.
+- **The splash screen cross-fades into the app over `duration.standard` on both platforms.** Aitor noticed it cut on iOS, where `expo-splash-screen` defaults to no fade, and chose the cross-fade.
+- **The iOS icon's glass translucency is 0.2.** Icon Composer's default of 0.5 brought the dark glyph down to about 3.7:1, against 5.8:1 at 0.2. The monochrome marking the plan implied changed no pixel in the tinted and clear renders, so it's left out.
+- **The list's skeleton fade starts once frames flow again.** On the Android release build it lost most of its 200 ms to the first render's stall, more than before this plan, since the card, the logos and the bar mount in the same moments. The agent proposed the fix, and Aitor chose it.
+- **Refinements from Aitor's review on release builds:**
+  - **The chart's and the preview's skeleton lines shimmer** with the screen's skeletons, replacing plan 007, Decision 6's still line, since the line was the only still thing on the skeleton.
+  - **The time chip keeps its time while it fades out after a scrub.** Since plan 007 it had faded as an empty bubble.
+  - **On iOS, the detail content no longer stretches to the full screen.** Once the footnote went, that had left about 51 points more below About than on Android.
+  - **Centered state views read the screen's bottom from `useScreenBottomInset`.** They had sat about 25 points high on iOS, where a tab screen's safe area already includes the tab bar.
+- **No `estimatedHeaderSize`:** the card's header moved 0 points on first load in the delayed-list recordings, so Legend List didn't need it.
+- **The design system:**
+  - **The "No rises" and "No falls" examples left the design system** at Aitor's request, since a whole market moving one way is practically impossible and the examples cluttered it. The app and the spec keep the empty tile.
+  - **The planned `app-bar` card left too,** since it's a native Compose component, which the Stocks mockup shows.
+  - **Every component shows at a phone's width,** at Aitor's request.
+  - **The mockups' chart labels sit where the app places them,** after Aitor saw the low label touching the range selector.
+
+### The review against the spec
+
+Every state in `ux-foundations.md` sections 2 to 5, on both platforms. Light and dark were checked on every screen on both platforms. Spanish was checked on Android on every screen, at 200% on Stocks. On iOS, Spanish and the largest text were checked for the card's widths in the gallery and for the bar title. Right to left was checked through the gallery's sections.
+
+| Section | State | iOS | Android | Result |
+|---|---|---|---|---|
+| 2, Stocks | First load | Skeletons under the card's placeholder | With `DELAY=list:5000` on the release build, the placeholder within 0.6 to 3.2% of the first row's opacity on every frame, and its header still | Fixed: the list under the bar on its first frame (`eff936c`), and the fade's start (`3731da4`) |
+| | Loaded and live | Light and dark, and the card at 375 and 320 points in Spanish | Light, dark, Spanish, and 200% in Spanish | Matching, with INTC's 0.00% neutral and no arrow |
+| | Refreshing | The native control above the large title | The spinner below the expanded bar's edge | Matching |
+| | Error while connected, no data | `FAIL=list`: the full-screen error, no card | Centered below the bar | Matching, and centered on iOS (`f4b6c81`) |
+| | Empty response | `HIDE=*`: "No stocks to show", no card | Not rechecked | Matching |
+| | Reconnecting, offline, back online | The server failing every request with its sockets dropped: every row and tile stale with the clock, the leaders held, values ending ", may be out of date"; back online, the marks clear | The same | Matching |
+| | Refresh failed while live; waiting for the connection with no data | Not rechecked | Not rechecked | Untouched by this plan beyond the palettes |
+| 3, Stock detail | Opened from a row | The bar title from memory on the push's first frame, in both themes and languages, at the default and largest sizes | The same, with the pair at 60 dp on every push | Matching; the spacing below About fixed (`6f8f5e2`) |
+| | Deep link on a cold start | The skeleton with About's block, fading over the content | The same, recorded | Refinement: the chart line shimmers (`7c9d8f4`) |
+| | Range not cached yet | The line shimmering with the history delayed | Not rechecked | Refinement, as above |
+| | Everything failed while connected | Centered within 3 points | Not rechecked | Fixed (`f4b6c81`) |
+| | Range failed, detail failed with the list cached, nothing cached offline, unknown id, reconnecting | Not rechecked | Not rechecked | Untouched by this plan beyond the palettes and the stale fill's token |
+| 4, Watchlist | Empty | Not rechecked after the centering fix it shares with Stocks (`f4b6c81`) | Centered between the bar's edge and the tab bar | Matching on Android |
+| | Starred and live | Dark | Dark and Spanish | Matching |
+| | The last rows removed from a scrolled list | The rows above and the title held | The same, with the bar collapsed | Fixed with Android's bar (`f1cbbe7`) |
+| | A watch swipe in Stocks | The Watchlist's star changing at once | — | Fixed (`c969e3f`), plan 008's finding |
+| 5.1 and 5.2 | Starring and long-press on a tile | The menu with the week preview and the logo; Add and Remove toggle the row's star in the same render | The menu under the tile, the same toggle | Fixed: the menu's edge (`ec652bc`, `c7c589f`) and the hold (`c7c589f`) |
+| 5.3 | Logos failing | `FAIL=logos`: monograms, `info` logs only, logos back after a reset and a pull | The same | Matching |
+| 5.4 | Cold launch | The splash glyph on `bg`, cross-fading in about 180 ms | The window grows from the icon showing the glyph, with no gray frame, and fades out by 308 ms | Refinement: the cross-fade on both |
+| 5.5 | Route error | The centering fix it shares with Stocks (`f4b6c81`) | Its inset under the bar, covered by a unit test | Not triggered on device |
+| Accessibility | | The card's heading and one button per tile in the tree, which at times also lists a tile's inner texts, as plan 007 found for the header | TalkBack: the title, the card's heading, the rise tile, then the fall tile | Matching |
+| Right to left | | The card and logos mirror in the gallery's sections | The bar through the dropped section's frame | Matching |
+
+The tuning's results are in [`motion.md`, section 6.1](../docs/design/motion.md#61-settled-in-plan-009). No token value changed.
+
+The hand-offs this plan received that it didn't close:
+
+- **Not run before Aitor closed the review:**
+  - haptic counts on API 37, and the AndroidX fallback presets, for which no Android 12 image was installed;
+  - TalkBack's speech after a chart adjust;
+  - the logo dissolve's 75 and 150 ms points on a quiet host;
+  - plan 008's removal frames on release builds, so plan 008's measurements stand.
+- **The ignored first tap on a newly shown Try again** reproduced with Argent's taps on the simulator, and the second tap works. Whether a real tap shows it is for plan 010.
+- **Plan 007's four answered review items stand as answered:**
+  - Expo UI's Android outlined button takes no border color;
+  - `onFeedbackPlayed()` with no arguments clears every listener, which only tests do;
+  - the label placement cache written during render is idempotent;
+  - the 1D refetch on a new 24-hour high follows plan 007's spike rule, with no extra commits at rest.
+- **Plan 008's two sightings:**
+  - two quick Android swipes removed both stocks in four tries;
+  - Argent's iOS tree again listed hidden header parts, as plan 007 read it, so VoiceOver on a phone decides.
+
+Findings for later plans:
+
+- **Visible logos queue behind the prefetch.** With `DELAY=logos:3000` and cleared caches, the visible logos were still gray 7.5 seconds after launch, behind the list's 40 prefetches. Prefetching the visible rows first is for plan 010.
+- **Development builds draw sparklines after the rows' fade,** 40 ms to 1.3 s later, on `main` too. Release builds draw them before it.
+- **Seen once on a heavily loaded emulator, for a quiet one:** blank Skia canvases after leader swaps and deep links; a row's ripple left pressed after a drag; and the ripple flashing where a fling's finger lands, which predates this plan.
+- **Started from the shell,** Android shows one black frame before the splash; started from the icon, it shows none.
+- **Plan 011's README** says the logos identify the companies and belong to their owners, and that prices are simulated, as this plan's hand-offs list.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Commands | `pnpm typecheck`, `pnpm lint` and `pnpm test` pass on each stream's branch, after each merge and at the end: 825 app tests, 133 mock server tests and 71 `contracts` tests |
+| Palettes | The contrast test, over every pair in `tokens.md`; every screen in both themes on both platforms; Android's collapsed bar sampled at `app-bar-scrolled`, `#0E1328` in dark |
+| The card | `TICK_RATE=20` for 5 minutes on iOS: one tile changed stock once. The fade's sync as in the review. Its widths at 402, 375 and 320 points in Spanish, and at 360 dp in both languages. A test gives a tile its row's path and color, live and stale; the planned screenshot diff wasn't run. Menus on both platforms; the iOS tree and TalkBack's order |
+| Logos | `FAIL=logos` on both platforms. The iOS bar title from memory on the push's first frame. iOS's cold start with every logo opaque by the end of the skeleton fade. Ten flings with no frame showing another stock's logo. The dissolve's timing, not measured on a quiet host |
+| Logo scroll profile | Android release builds at `19585ca`: 2 and 1 late frames with logos against 0 and 0 with monograms, within the plan's limit, as record 0001 gives |
+| The bar title | Both platforms, light and dark, English and Spanish, the default and largest sizes, pushed from a row and on a cold link: one heading on iOS at every size; on Android the pair starts at 0.141 of the width on every push |
+| Android's app bar | Stream 3's check of Decision 7, on development builds, in 60 fps recordings measured per frame. The title's baseline against the list card held within one recording pixel through slow drags and flings. The bar settled within 155 ms, and within 233 ms with the card as the list's header. Touches, pull to refresh, a push and pop, a tab or theme switch, a tab re-tap, the short and empty Watchlist, and 200% in Spanish all passed. TalkBack lands on one title node at every collapse; its spoken "heading" wasn't captured. Right to left was checked as above. Release flings: 2 and 0 late frames against the baseline's 1 and 1 |
+| Icon and splash | Release builds: the iOS icon in all six appearances, Android's themed icons, and cold launches in light and dark. With `DELAY=list:5000` the splash doesn't wait for the network |
+| The true minus sign | "Past week" moves 0 points when the preview's week arrives on iOS; Spanish and Android in the review |
+| Logs | Nothing from the app at `warn` or `error` after each stream's run and the integrated run, only Legend List's known warning |
+| Reviews | `/code-review` at low effort found nothing. At high effort it found 7 points, and the `standards-reviewer` subagent found 9, 14 once merged. Fixed in `c7c589f` to `8471525`: the tile's hold for its own menu and preview, the fall tile's menu edge, the monogram's letter scaling, tests for a tile's line and four-decimal leaders, and the docs and comments. Answered: the bar title's colors after a theme change, which didn't reproduce on iOS; logo failures attributed to a recycled row, which expo-image's handling of canceled loads leaves to a narrow race; `estimatedHeaderSize`; and one clock per shimmer |
+| Not checked | Physical phones, by Decision 12, with what they'd add in `motion.md` section 6.2. The items listed above as not run |
 
 ### AI notes
 
-Filled in when the plan closes, from the running notes and the transcripts of every session.
+- **How the plan ran:**
+  - **The exploration.** Aitor explored the brand refresh on a copy of the mockups in two sessions while plans 007 and 008 ran, so the approved artifacts stayed untouched.
+  - **The kickoff.** Aitor asked an agent for a kickoff for plan 009, adding the reviewer rename as its first task and the AI notes tidy.
+  - **The draft and the streams.** The plan was drafted in plan mode with Aitor answering its open questions. Three sessions then built it in parallel, each stream from a kickoff the main session wrote and Aitor started. Aitor answered each stream's checkpoints in its own session and brought the streams' reports back to the main session.
+  - **Integration and tuning.** The main session integrated the streams, ran the review, and tuned the motion with Aitor on release builds.
+- **Agents and tools:**
+  - **During the exploration:** `product-designer` subagents, one per platform for the headers and one for the detail screen's logo, resumed with Aitor's objections; web-fetch subagents for Apple's HIG and UIKit docs, through Apple's JSON documentation endpoints, and for Android's Toolbar, Material component docs and Compose's source; the Design canvas artifact; and a local WCAG 2 contrast script.
+  - **Reviews of the draft:** the `staff-engineer`, `product-manager`, `product-designer` and `motion-designer` subagents, in parallel.
+  - **Skills and tools:** `write-plan`, `verify-on-device` and `perf-check`. Argent's recordings, native profiler, accessibility trees and log registry. `simctl` and `adb` recordings stepped frame by frame with ffmpeg and measuring scripts. Xcode's `ictool` to render the icon's six appearances. Claude in Chrome to find the logos.
+  - **Reviews of the branch:** Claude Code's `/code-review` and the `standards-reviewer` subagent, side by side; the Verification table's Reviews row lists what they found.
+- **Decisions Aitor made in the exploration:**
+  - **The palettes.** Aitor found that the brand's cobalt barely showed beyond the tab bar, chose cobalt day for light, and liked the blue-toned dark version once its contrast was confirmed.
+  - **The card's content.** Aitor found the market average the agent first offered arbitrary, which led to the biggest rise and fall. Aitor removed the breadth bar as noise, and chose two tiles over the agent's pick of a split card.
+  - **The green-and-red rule.** Aitor set it for every chart and number, never blue, with each tile's sparkline identical to its row's. That ruled out the agent's cobalt chart treatments.
+  - **The container.** Aitor chose the tonal frame, which keeps the tiles on white and highlights the group.
+  - **The headers.** Aitor flagged the gap above the iOS title and the weak Android title, and asked for a product designer's review of each platform. Aitor then removed the caption under the new titles and caught a gap under the Android title.
+  - **Logos.** Aitor proposed them, and required that they come from the backend and be cached. Aitor pointed out that real logos come in whatever form each company has, which led to a rule for the files rather than one style, and asked why the files are square. In the tiles, Aitor chose the leading 24-point logo. Aitor proposed moving the change under the sparkline, then set that and the agent's two rearrangements aside for the layout as it was.
+  - **The detail screen's logo,** which Aitor drove through several refinements and proposals:
+    - Aitor noticed that the detail screen had no logo although the row leads with one, and asked for explorations, with the product designer if needed;
+    - from the first five options, Aitor leaned toward D and E, the logo in the bar, with A as the alternative, and asked the agent to check both platforms' guidelines and whether an image in the header was feasible;
+    - Aitor asked for D and E on Android with E's fade frame by frame, then added A to compare;
+    - seeing E's frames, Aitor rejected its hand-off, since it slid the title text, and proposed the Android logo after the symbol; Aitor also observed that D, always in the bar, has no shift;
+    - Aitor objected to A, the product designer's first pick, since its logo stacked under the back button's glass circle, two circles of different sizes;
+    - Aitor had the agent take both objections back to the product designer, whose re-ranking under them put D first on both platforms, and Aitor approved D. The designer had first ranked D last, and the agent had recommended E.
+- **Decisions Aitor made while the plan was drafted,** with the agent's recommendation where Aitor chose otherwise:
+  - **The detail chart stays cobalt,** where the agent recommended the selected range's tone.
+  - **The caption and the footnote go with nothing in their place,** since a 24-hour change is what people expect. The agent had recommended a footnote under each list, then "Prices in USD" for the detail.
+  - **The whole scope stays, with no phone checks,** since Aitor had no phone available and accepted the simulator results. The agent had recommended moving the phone checks to plan 010.
+  - **The design artifacts change in place,** where the agent recommended new versions beside the first. Aitor later explained that the design's first version is the one delivered when the project ends.
+  - **Taken as recommended:** logos shown as served, and no increased-contrast variants.
+  - **Three parallel streams,** Aitor's idea; the agent proposed the split.
+  - **Where the reviewers left it open:**
+    - narrow tiles drop their sparklines, then stack;
+    - a 5-second hold, the product designer's figure over the motion designer's 1 second;
+    - tiles get the rows' menus;
+    - the card's copy, "Mayores movimientos" with "No rises".
+- **What Aitor raised and challenged during the build, and where each landed:**
+  - **The AI notes tidy.** Aitor reviewed every changed passage, and asked what the agent had softened. It was one label in plan 007's Context, now crediting the kickoff's wording.
+  - **The streams' checkpoints:**
+    - **The bar title.** Aitor approved keeping the iOS logo at every text size, and the Android logo scaled from the row's size.
+    - **The logo set.** Aitor rejected monograms for the companies whose sites refused automated requests, chose Claude in Chrome, then suggested Google Images. Aitor had three logos made smaller, and narrowed a request for transparent backgrounds to fixing Apple's gray icon.
+    - **The first-sight dissolve.** Aitor kept it on Android.
+    - **The Watchlist edge case.** Aitor asked what the guidelines expect, which turned a choice the agent had offered into a fix.
+    - **The icon.** Aitor pointed the stream to the design system's existing icon, to adapt for Liquid Glass rather than redraw.
+    - **The splash.** Aitor noticed it didn't cross-fade on iOS.
+    - **The gallery section.** Aitor dropped the App bar section.
+  - **The leader fade.** Aitor asked to see both variants in a video, and chose fade out, then in.
+  - **Sparklines without a fade.** Aitor noticed them popping in on the simulators. The agent showed, with a side-by-side clip and a run of `main`, that only development builds do it and that it predates this plan.
+  - **The list fade.** Aitor asked what the agent's finding was, then chose its fix and asked for a before-and-after video.
+  - **Monograms.** Aitor saw one flash during the fade and asked to remove them, then kept them as a backup, never shown while loading.
+  - **Tuning on release builds:**
+    - Aitor's recording of the time chip fading as an empty bubble;
+    - Aitor's screenshots of the extra space below About on iOS and the off-center error view;
+    - the chart's skeleton line, which Aitor wanted to shimmer, and then the preview's line.
+  - **The design artifacts:**
+    - Aitor removed the app bar card and the card's empty examples, and grew a stacked tile's sparkline;
+    - Aitor caught a broken skeleton card and its missing sparkline blocks;
+    - Aitor caught components wider than any phone, then put the four cards whose content barely changes with width back two per row;
+    - Aitor caught the low label touching the range selector in the mockups.
+- **Choices the agents made in Aitor's place,** recorded in the hand-offs:
+  - the logo composition rule, which Aitor then saw in the set and approved;
+  - the scroll view passed by React tag, and the native touch band;
+  - the iOS bar title hidden from VoiceOver, and the Android title's 4 dp margin;
+  - the icon's 0.2 translucency, shown to Aitor with the measurements.
+- **Suggestions accepted, changed or declined, and why:**
+  - **On the draft,** each accepted, and fixed before Aitor approved it:
+    - **the staff engineer:** the streams' worktrees would have reached the main session's server; the card's quote traffic was overestimated about eight times; `AssetLogo`'s props couldn't draw a monogram; and, with the motion designer, cached logos don't show on the first frame from disk, or on Android across sizes;
+    - **the product designer:** the two tiles don't fit 375-point and 360 dp screens, which led to the fallback order; tiles should get the rows' menus; and, with the product manager, a stale clock placed before the change would move the text;
+    - **the product manager:** plan 000 and the spec still promised phone checks, and the Watchlist's scroll view was missing from the app bar's check;
+    - **three of the reviewers:** Android's bar had no settle.
+  - **Where the designers differed,** Aitor chose: the product designer's 5-second hold over the motion designer's 1 second, and later the product designer's fade-through over the motion designer's cross-fade.
+- **AI mistakes caught:**
+  - **By Aitor:**
+    - the hand-off the agent designed for the detail logo slid the title text;
+    - the designer's first logo placement stacked two circles under the back button;
+    - plan 002's iOS mockups lacked the 54-point bar row;
+    - the mock's Android title padding was measured from the line box;
+    - the monogram showing while a logo loaded, the time chip's empty fade, the iOS spacing and the centering, all on release builds;
+    - the agent's first container query for the design system's tiles measured the content box, which also hid the card's live sparklines in one publish;
+    - the motion demo's skeleton row sat left of its content.
+  - **By the agents on device:**
+    - the Android tile menu opening over the other tile, and a tile's row showing pressed;
+    - the cold-link skeleton's copy losing its Skia line while JavaScript was busy;
+    - the list laid out under Android's bar on a cold launch, after a first fix in a layout effect did nothing;
+    - the shimmer's first version reading its clock inside the Skia canvas, where React context doesn't reach, so neither line shimmered, which Jest's Skia mock couldn't show;
+    - the gallery's "Clear the caches" doing nothing on Android, since Glide keeps on-screen images;
+    - the app bar prototype's measuring layout drawing the collapsed bar 28 dp low, and its first settle stepping every other frame;
+    - the rows' monogram letters exposed to VoiceOver, and the bar title read twice at the largest size.
+  - **By the agents' own checks:**
+    - the logos stream's Android build first ran the main session's bundle through the 8081 reverse that `expo run:android` adds;
+    - the logos stream's first tests didn't await React Native Testing Library 14's asynchronous events, and passed for the wrong reason;
+    - a frame-tracking threshold missed the pale monogram's circle;
+    - the product designer's claim that Android's small app bar had no slot for a logo, which the agent's reading of the Compose, Toolbar and Material docs corrected.
+
+    The `verify-on-device` skill now covers each worktree's ports.
+  - **By Claude Code's permission check:** the logos stream's first fetch of the companies' sites sent a browser user agent, and a second pass with fuller browser headers was refused as getting around the sites' bot protection. The agent deleted those downloads and fetched every site plainly, accepting each refusal.
+  - **Recorded by the agents:**
+    - the Android bar stream's `./gradlew --stop` stopped every Gradle daemon on the machine, which it told Aitor;
+    - the main session fast-forwarded the streams where the plan said `--no-ff`, which it told Aitor before going on.
+  - **By the reviews:** the bugs in the Verification table's Reviews row, all in the agents' code.
