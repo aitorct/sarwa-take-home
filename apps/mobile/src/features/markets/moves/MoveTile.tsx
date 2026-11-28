@@ -4,9 +4,11 @@
 // line. It's the row's element too, through RowA11y's tile variant: a tap opens the stock, press-in
 // prefetches, and long-press opens the row's menu.
 //
-// A new leader fades in, unless it arrived with a snapshot, the list or a new reference, which shows
-// at once, as prices update with no roll. The fade animates only the layers' opacity, never the
-// sparkline's shared values, and stays under reduced motion, as the app's other cross-fades do. A
+// A new leader fades through: the old stock fades out, then the new one fades in, so two symbols and
+// changes never blend mid-fade (chosen over a cross-fade on the simulator, plan 009). One that
+// arrived with a snapshot, the list or a new reference shows at once, as prices update with no roll.
+// The fade animates only the layers' opacity, never the sparkline's shared values, and stays under
+// reduced motion, as the app's other fades do. A
 // pressed tile, or one whose Android menu is open, keeps its stock, and a press finishes a running
 // fade. With no stock on its side, the tile shows "No rises" or "No falls" at the same height, and
 // isn't a button.
@@ -45,16 +47,12 @@ import {
   type TileLayout,
 } from './tileLayout';
 
-/** How a new leader replaces the old: a cross-fade, or the old fading out before the new fades in. */
-export type TileFade = 'crossfade' | 'through';
-
 // Built once on the JavaScript thread; the worklets capture the configs themselves.
-const CROSSFADE = timing(duration.standard, 'fade');
+const FADE_OUT = timing(duration.press, 'fade');
+const FADE_IN = timing(duration.standard, 'fade');
 // A fade whose end never reports, as when the app goes to the background mid-fade, drops its
 // outgoing layer after twice its length, so the tile never keeps drawing it.
 const FADE_TIMEOUT_MS = (duration.press + duration.standard) * 2;
-const THROUGH_OUT = timing(duration.press, 'fade');
-const THROUGH_IN = timing(duration.standard, 'fade');
 
 // The text a placeholder's symbol slot holds, invisible. Never read.
 const SYMBOL_SAMPLE = 'AAPL';
@@ -147,17 +145,18 @@ export function TilePlaceholder({ side, layout }: { side: Side; layout: RowLayou
   );
 }
 
-/** The outgoing stock under the incoming one, each layer fading on the UI thread. */
+/**
+ * The outgoing stock under the incoming one, each layer fading on the UI thread: the outgoing out
+ * over `duration.press`, then the incoming in over `duration.standard`.
+ */
 function Fading({
   outgoing,
   incoming,
-  variant,
   generation,
   onFaded,
 }: {
   outgoing: ReactNode;
   incoming: ReactNode;
-  variant: TileFade;
   generation: number;
   onFaded: (generation: number) => void;
 }) {
@@ -168,13 +167,9 @@ function Fading({
       'worklet';
       if (finished) scheduleOnRN(onFaded, generation);
     };
-    if (variant === 'crossfade') {
-      into.set(withTiming(1, CROSSFADE, finish));
-    } else {
-      out.set(withTiming(0, THROUGH_OUT));
-      into.set(withDelay(duration.press, withTiming(1, THROUGH_IN, finish), ReduceMotion.Never));
-    }
-  }, [variant, generation, onFaded, out, into]);
+    out.set(withTiming(0, FADE_OUT));
+    into.set(withDelay(duration.press, withTiming(1, FADE_IN, finish), ReduceMotion.Never));
+  }, [generation, onFaded, out, into]);
   const outStyle = useAnimatedStyle(() => ({ opacity: out.get() }));
   const inStyle = useAnimatedStyle(() => ({ opacity: into.get() }));
   const android = Platform.OS === 'android';
@@ -233,14 +228,12 @@ export function MoveTile({
   leader,
   assets,
   layout,
-  fade = 'crossfade',
 }: {
   side: Side;
   leader: Leader | undefined;
   /** The listed stocks by id, for the leader and the stock fading out. */
   assets: ReadonlyMap<string, ListedAsset>;
   layout: RowLayout | undefined;
-  fade?: TileFade;
 }) {
   const { t } = useTranslation('markets');
   const label = t(side === 'rise' ? 'moves.rise' : 'moves.fall');
@@ -319,7 +312,6 @@ export function MoveTile({
                 key={shown.generation}
                 outgoing={<TileStock asset={outgoing} textScale={textScale} tiles={tiles} />}
                 incoming={stock}
-                variant={fade}
                 generation={shown.generation}
                 onFaded={onFaded}
               />

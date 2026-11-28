@@ -9,14 +9,12 @@ import { SkeletonProvider } from '@/ui/skeleton';
 import { RowMenuProvider } from '../menu/RowMenuProvider';
 import { useRowLayout } from '../row/useRowLayout';
 import { BiggestMoves } from './BiggestMoves';
-import type { TileFade } from './MoveTile';
 
 export function MovesPreview({
   assets,
   loading = false,
   windowWidth,
   holdMs,
-  fade,
 }: {
   assets: readonly ListedAsset[];
   /** Shows the card's placeholder, as while the list loads. */
@@ -24,7 +22,6 @@ export function MovesPreview({
   /** The window's width, as on a narrower device; the device's own when left out. */
   windowWidth?: number;
   holdMs?: number;
-  fade?: TileFade;
 }) {
   const { layout, measure } = useRowLayout(assets, windowWidth);
   return (
@@ -32,12 +29,7 @@ export function MovesPreview({
       {measure}
       <SkeletonProvider state="running">
         <RowMenuProvider>
-          <BiggestMoves
-            assets={loading ? undefined : assets}
-            layout={layout}
-            holdMs={holdMs}
-            fade={fade}
-          />
+          <BiggestMoves assets={loading ? undefined : assets} layout={layout} holdMs={holdMs} />
         </RowMenuProvider>
       </SkeletonProvider>
     </View>

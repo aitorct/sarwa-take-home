@@ -70,25 +70,8 @@ export function MovesSection() {
         ))}
       </Controls>
       {/* The card brings its own margins, so it spans the gallery's padding. */}
-      <Readout>{t('moves.crossfade')}</Readout>
       <View style={styles.bleed}>
-        <MovesPreview
-          assets={ASSETS}
-          loading={loading}
-          windowWidth={width}
-          holdMs={0}
-          fade="crossfade"
-        />
-      </View>
-      <Readout>{t('moves.through')}</Readout>
-      <View style={styles.bleed}>
-        <MovesPreview
-          assets={ASSETS}
-          loading={loading}
-          windowWidth={width}
-          holdMs={0}
-          fade="through"
-        />
+        <MovesPreview assets={ASSETS} loading={loading} windowWidth={width} holdMs={0} />
       </View>
       <Note>{t('moves.rtl')}</Note>
       <View style={[styles.bleed, styles.rtl]}>

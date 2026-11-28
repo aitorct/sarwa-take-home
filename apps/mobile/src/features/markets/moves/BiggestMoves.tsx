@@ -20,7 +20,7 @@ import { useBiggestMoves } from '@/core/realtime';
 import { delay } from '@/ui/motion';
 
 import { ROW_TEXT_SCALE_CAP, type RowLayout } from '../row/layout';
-import { MoveTile, TilePlaceholder, type TileFade } from './MoveTile';
+import { MoveTile, TilePlaceholder } from './MoveTile';
 import { FRAME_PADDING, TILE_GAP, type TileLayout } from './tileLayout';
 
 /** The frame, its header and its tiles. While loading, it's hidden from screen readers. */
@@ -62,12 +62,10 @@ function Card({
   assets,
   layout,
   holdMs,
-  fade,
 }: {
   assets: readonly ListedAsset[];
   layout: RowLayout | undefined;
   holdMs: number;
-  fade: TileFade;
 }) {
   const isFocused = useIsFocused();
   const { rise, fall } = useBiggestMoves(
@@ -77,8 +75,8 @@ function Card({
   const byId = new Map(assets.map((asset) => [asset.id, asset]));
   return (
     <Frame tiles={layout?.tiles ?? 'sparkline'} loading={false}>
-      <MoveTile side="rise" leader={rise} assets={byId} layout={layout} fade={fade} />
-      <MoveTile side="fall" leader={fall} assets={byId} layout={layout} fade={fade} />
+      <MoveTile side="rise" leader={rise} assets={byId} layout={layout} />
+      <MoveTile side="fall" leader={fall} assets={byId} layout={layout} />
     </Frame>
   );
 }
@@ -87,7 +85,6 @@ export function BiggestMoves({
   assets,
   layout,
   holdMs = delay.leaderHold,
-  fade = 'crossfade',
 }: {
   /** The listed stocks, or undefined while the list loads. */
   assets: readonly ListedAsset[] | undefined;
@@ -95,7 +92,6 @@ export function BiggestMoves({
   layout: RowLayout | undefined;
   /** How long a stock keeps its tile; the gallery shortens it. */
   holdMs?: number;
-  fade?: TileFade;
 }) {
   if (assets === undefined) {
     return (
@@ -106,7 +102,7 @@ export function BiggestMoves({
     );
   }
   if (assets.length < 2) return null;
-  return <Card assets={assets} layout={layout} holdMs={holdMs} fade={fade} />;
+  return <Card assets={assets} layout={layout} holdMs={holdMs} />;
 }
 
 const styles = StyleSheet.create((theme) => ({
