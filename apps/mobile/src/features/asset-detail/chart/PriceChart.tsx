@@ -133,6 +133,11 @@ function normalized(points: readonly ChartPoint[]): Datum[] {
 export function PriceChart(props: PriceChartProps) {
   const { points, scrubbable, scrub, onScrub, labels, scrollGesture } = props;
   const { width, fontScale } = useWindowDimensions();
+  const { theme } = useUnistyles();
+  // The line and its reference line end at the screen margin, where the header, the range selector
+  // and the tiles end, so the latest point never runs into the edge. On the left the line runs in
+  // from the edge, as the past does.
+  const trailing = theme.space[4];
   const band = chartBand(fontScale);
   const height = PLOT_HEIGHT + band * 2;
   const reduced = useMotionPreference();
@@ -191,9 +196,9 @@ export function PriceChart(props: PriceChartProps) {
         xKey="ts"
         yKeys={['value']}
         explicitSize={{ width, height }}
-        // The bands hold the labels and the time chip, and the line runs edge to edge. Padding
-        // rather than domain padding, which Victory's rounding would widen.
-        padding={{ top: band, bottom: band, left: 0, right: 0 }}
+        // The bands hold the labels and the time chip, and the trailing margin ends the line.
+        // Padding rather than domain padding, which Victory's rounding would widen.
+        padding={{ top: band, bottom: band, left: 0, right: trailing }}
         customGestures={gesture}
         onScaleChange={onScaleChange}
         // No axes, ticks or frame: the line, its labels and the reference line say it all.
@@ -208,6 +213,7 @@ export function PriceChart(props: PriceChartProps) {
             drawn={drawn.value}
             width={width}
             height={height}
+            trailing={trailing}
             referenceY={yScale(data[0]?.value ?? 0.5)}
             band={band}
             reduced={reduced}
@@ -280,6 +286,8 @@ function useScrubFeedback({
 type LayersProps = PriceChartProps & {
   drawn: PointsArray;
   width: number;
+  /** Where the line ends, before the screen's right edge. */
+  trailing: number;
   height: number;
   referenceY: number;
   band: number;
@@ -290,6 +298,7 @@ function ChartLayers({
   drawn,
   width,
   height,
+  trailing,
   referenceY,
   rangeKey,
   dataKey,
@@ -355,7 +364,7 @@ function ChartLayers({
   const hasPrevious = useDerivedValue(() => (motion.previous.get() ? 1 : 0));
 
   const referenceStart = useDerivedValue(() => vec(0, motion.referenceY.get()));
-  const referenceEnd = useDerivedValue(() => vec(width, motion.referenceY.get()));
+  const referenceEnd = useDerivedValue(() => vec(width - trailing, motion.referenceY.get()));
 
   const gradientStart = vec(0, band);
   const gradientEnd = vec(0, height);
