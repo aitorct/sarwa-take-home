@@ -25,7 +25,7 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | Token | Value | Use |
 |---|---|---|
 | `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion; in the Biggest moves card's fade-through variant, the outgoing stock fading out |
-| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes |
+| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes; a logo dissolving in over its monogram (4.12) |
 | `duration.standard` | 200 ms | Skeleton to content cross-fade, the splash screen's exit, the loading dim, a committed Watchlist row sliding out and its slot closing, the empty Watchlist fading in, the capsule leaving, a Biggest moves tile changing stock, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
 | `duration.pulseReconnect` | 1200 ms | One loop of the connecting and reconnecting dot |
@@ -92,6 +92,7 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
   - if a native SwiftUI or Compose control already plays a haptic, the app doesn't add its own;
   - every haptic comes with a visual change that works on its own.
 - **Android's app bar plays none:** it collapses and settles as part of scrolling, which has no haptic (4.14).
+- **Logos play none:** a logo arriving isn't the user's doing (4.12).
 - **Latency:** the app preloads every preset in the feedback map once at startup with `Settings.preloadPresets`, by its native name, such as `'SystemSelection'` or `'SystemClockTick'` ([source](https://unpkg.com/react-native-pulsar@1.7.0/src/Presets.ts)). Preloading also turns on Pulsar's cache; without it, each play builds a new preset, and on iOS a new feedback generator.
 
 ## 4. Moments

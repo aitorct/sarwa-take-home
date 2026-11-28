@@ -37,7 +37,7 @@ Above the rows, the Biggest moves card answers the screen's question at a glance
 1. **Symbol and live price,** at opposite ends of the row. The eye reads identity at the start and value at the end. The price uses the asset's precision, tabular numerals and the locale's currency format.
 2. **The 24-hour change,** under the price as colored text, percent only, with a sign and an arrow, for example "▲ +1.25%". Its tone comes from the rounded value, so 0.00% is neutral, in the secondary tone, with no arrow. The absolute change lives on the detail screen.
 3. **The 1D sparkline,** between the identity and the price. It shows the shape of the last 24 hours, not just its result, in the up, down or neutral tone of the day's change.
-4. **Name, monogram and the watched star.** The name takes one line and truncates. The monogram helps people find a stock. A watched stock shows a small filled star in the accent after its symbol; an unwatched one shows nothing, so rows carry no button for something people do occasionally.
+4. **Name, logo and the watched star.** The name takes one line and truncates. The company's logo helps people find a stock, with the monogram standing in until it loads or when there's none. A watched stock shows a small filled star in the accent after its symbol; an unwatched one shows nothing, so rows carry no button for something people do occasionally.
 
 Rows follow the market-cap order of the list response, and the order holds while prices tick, until the next refresh or launch.
 
@@ -80,7 +80,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 
 - The row keeps its single-line layout at every text size: the symbol, name, price and change scale up to about 1.3 times their default size, then hold, and the row grows taller.
 - The price never truncates. If the name would show fewer than about 8 characters, the sparkline hides first; then the name truncates.
-- The monogram and the watched star grow with the text, to the same 1.3 times, and separators stay aligned with the text.
+- The logo and the watched star grow with the text, to the same 1.3 times, and separators stay aligned with the text.
 - The Biggest moves tiles keep two side by side with sparklines while the widest symbol and change fit beside them. Otherwise they drop their sparklines, as a row does, and at the largest sizes they stack in one column. The layout is decided once per language, text size and window width from the rows' own measures, so it never changes with the leaders.
 
 ### Spanish and right-to-left
