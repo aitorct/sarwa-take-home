@@ -256,7 +256,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **During the fade** the shimmer holds its frame, so only opacity changes. On Android the overlay sets `needsOffscreenAlphaCompositing` and `renderToHardwareTextureAndroid` for those 200 ms, so the blocks and their surface fade as one layer.
    - **The chart** fades its skeleton line and the real line with complementary linear opacities, in one Skia canvas.
    - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. The recommended way is an opaque overlay inside each cell, over the rows that replace the placeholder rows, sharing one shimmer value, so it inherits the inset, scrolling and pull to refresh; a sibling laid over the list would have to track the content inset. Plan 006 confirms it.
-4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again.
+4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again. Placeholders returning after the error or empty view, as after Try again, fade in over `duration.standard` while that view goes at once: what appears fades in, and what it replaces goes.
 5. **Haptic:** none.
 6. **Reduced motion:** static blocks. The cross-fade stays, with `ReduceMotion.Never`.
 7. **Acceptance criteria:** a run with the server delayed shows no layout jump. The fade starts on the first frame with content laid out beneath it, and no frame shows an empty card. The skeleton is at 50% ± 5% opacity 100 ms into the fade. A tap during the fade reaches the row.
@@ -287,7 +287,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **Navigation** doesn't make it re-enter, because it's rendered once at app level.
    - **A full-screen state** hides it.
 5. **Haptic:** none.
-6. **Reduced motion:** the capsule fades over `duration.standard` with `easing.fade`, with no movement, the dot is static, and content still cross-fades.
+6. **Reduced motion:** the capsule fades over `duration.standard` with `easing.fade`, with no movement, the dot is static, and content still cross-fades while the capsule's width and height follow over `duration.fast`.
 7. **Acceptance criteria:**
    - A pure state machine for the capsule has tests for every row of the table above.
    - Stopping and restarting the server shows "Reconnecting…", then "Live", then the capsule leaves, with no user action.

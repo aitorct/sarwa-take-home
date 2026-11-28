@@ -43,6 +43,7 @@ The app's data comes from the mock server in `apps/mock-server`. Its [README](..
 
   Development builds log the URL they use at startup. `EXPO_PUBLIC_LOG_LEVEL=debug` also logs each socket's close code.
 - **Check connection states in the gallery's "Live data" section,** at `markets://gallery`: it shows the stream, health, the capsule's message with a timestamped log in UTC, two queries and five live quotes, with controls to hold the quotes, refresh, reconnect, post "Couldn't refresh" and set the full-screen flag. Wait on its text with `await-ui-element`, such as `Capsule:` containing `Reconnecting`. The emulator's clock can run behind the Mac's, so compare times within one device.
+- **Timed returns from the background.** Never edit app files while a device is backgrounded for a timed check: Fast Refresh applies the edit on return and can remount every screen. The list's sparklines gain a point every 20 minutes on the server's UTC clock (xx:00, xx:20, xx:40), so a cross-fade on return needs the absence to cross one.
 - **On Android, opening a deep link pauses and resumes the app,** which closes the stream and reopens it, so a connection state's timing starts again from the link.
 - **Reach a state** through `pnpm market`, with no restart that would drop the socket. The README's table maps each server-dependent state in `docs/design/ux-foundations.md` to its switch:
   - `pnpm market switches '{"fail":["history:1W"]}'` sets the switches, replacing them whole;
@@ -89,21 +90,24 @@ Each plan that adds a route adds its link here.
 Start with `restart-app` on each platform, so no state from an earlier session remains in memory, such as a sample left showing by a development screen. Then, on each platform:
 
 1. **Screen and accessibility tree,** on the changed screens and on the plan's sections of the gallery, in each state their controls reach. Interaction tools return both. Check the plan's acceptance criteria against them: labels as screen readers read them, roles, selected states, and frames. Frames are fractions of the screen, so multiply them by the screen's size in points or dp to check a 44-point or 48 dp touch target.
-2. **Logs.** `debugger-log-registry` with the `warning` and `error` levels shows no new entries.
+2. **Logs.** `debugger-log-registry` with the `warning` and `error` levels shows no new entries. Development builds also log React Native's "Sending `websocketMessage`, `websocketClosed` or `onAnimatedValueUpdate` with no listeners registered" after sockets drop, and Legend List's "No unused container available" once per launch when rows replace placeholders; neither comes from the app.
 3. **Light and dark.** The app follows the system appearance while it runs.
    - iOS: `xcrun simctl ui <udid> appearance dark`, and `light` to return.
    - Android: `adb -s <serial> shell cmd uimode night yes`, and `no` to return.
 4. **Spanish.**
    - iOS: `restart-app` with `launchArgs: ["-AppleLanguages", "(es-ES)", "-AppleLocale", "es_ES"]`. Restart without them for English.
    - Android: `adb -s <serial> shell cmd locale set-app-locales com.aitorct.markets --locales es-ES`, then `restart-app`. `--locales ""` returns to the device's language.
-5. **Measurements.** `screenshot` with `scale: 1` keeps full resolution: 3 pixels per point on the iPhone Pro simulators, and `adb shell wm density` divided by 160 pixels per dp on Android.
-6. **Motion.** Record it with `argent-screen-recording`. Haptics can't be felt on a simulator or an emulator, so say which ones went unchecked.
+5. **Largest text.** iOS: `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large`, and `large` to return. Android: `adb -s <serial> shell settings put system font_scale 2.0`, and `1.0` to return. The Android change recreates the activity, so the app mounts again and loses its query cache.
+6. **Screen readers.** The iOS simulator has no VoiceOver, so the accessibility tree stands in. On Android, turn TalkBack on with `adb -s <serial> shell settings put secure enabled_accessibility_services com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService` and `settings put secure accessibility_enabled 1`. A tap focuses, a double tap activates, a right swipe moves to the next element, and an up-then-right swipe opens the TalkBack menu with Actions. The focus ring shows in screenshots; TalkBack doesn't log what it speaks. Turn it off with `enabled_accessibility_services ""` and `accessibility_enabled 0`.
+7. **Reduced motion.** Android: set `transition_animation_scale`, `animator_duration_scale` and `window_animation_scale` to 0 with `adb -s <serial> shell settings put global`, and back to 1. The app follows the change while it runs.
+8. **Measurements.** `screenshot` with `scale: 1` keeps full resolution: 3 pixels per point on the iPhone Pro simulators, and `adb shell wm density` divided by 160 pixels per dp on Android.
+9. **Motion.** Record it with `argent-screen-recording`. To measure it, extract the recording's frames with `ffmpeg -vf fps=30` and measure the pixels; a recording starts a few seconds before the first gesture, so find the gesture in the frames rather than by time. Haptics can't be felt on a simulator or an emulator, so say which ones went unchecked.
 
 When done, in this order:
 
 1. `pnpm market reset`, while the server still runs;
 2. stop the server, only if this session started it;
-3. leave both devices in light mode and English, with airplane mode off.
+3. leave both devices in light mode, English and the default text size, with airplane mode, TalkBack and reduced motion off.
 
 ## 7. Report
 
