@@ -255,4 +255,24 @@ describe('the detail screen', () => {
       /^Apple Inc\., Technology, \$189\.23, up \$1\.73, 0\.92%, past 24 hours/,
     );
   });
+
+  it('restarts the 3-second hold with every adjustment, even one that stays on the first step', async () => {
+    const setup = createTestMarket({ responses: responses() as Map<string, never> });
+    await mount(setup);
+    await wait(1000);
+    const decrement = () =>
+      act(async () =>
+        fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', {
+          nativeEvent: { actionName: 'decrement' },
+        }),
+      );
+    // Eleven steps back reach the first of the 12 points.
+    for (let step = 0; step < 11; step += 1) await decrement();
+    await wait(2000);
+    await decrement();
+    await wait(2000);
+    expect(screen.getByLabelText(/: Apple Inc\., Technology, /)).toBeOnTheScreen();
+    await wait(1500);
+    expect(header()).toBeOnTheScreen();
+  });
 });

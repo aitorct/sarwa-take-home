@@ -63,6 +63,8 @@ export function useChartA11y({
   const { t } = useTranslation('asset-detail');
   // The step the screen reader is on, or null while the header shows the live price.
   const [step, setStep] = useState<number | null>(null);
+  // Counts adjustments, so one that stays on the same step, at either end, still restarts the hold.
+  const [adjustments, setAdjustments] = useState(0);
   const steps = points ? adjustableSteps(points.length, highIndex, lowIndex) : [];
 
   // Back to live 3 seconds after the last adjustment.
@@ -74,7 +76,7 @@ export function useChartA11y({
       scrub.set(null);
     }, ADJUSTMENT_HOLD_MS);
     return () => clearTimeout(timer);
-  }, [step, scrub]);
+  }, [step, adjustments, scrub]);
 
   if (!points || points.length === 0) return undefined;
   const first = points[0]!;
@@ -120,6 +122,7 @@ export function useChartA11y({
     scrub.visible.set(1);
     scrub.set({ index, points: scrub.get()?.points ?? points, fromAdjustment: true });
     setStep(next);
+    setAdjustments((count) => count + 1);
   };
 
   const current = step ?? steps.length - 1;
