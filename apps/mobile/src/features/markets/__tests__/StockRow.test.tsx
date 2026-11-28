@@ -17,13 +17,18 @@ import { assetKeys, type ListedAsset } from '@/core/api';
 import { initI18n } from '@/core/i18n';
 import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
-import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
+import { assetDetailCatalogs, PriceHeader, useScrubStore } from '@/features/asset-detail';
+import { HeaderStar, watchlistCatalogs, watchlistStore } from '@/features/watchlist';
 
 import { marketsCatalogs } from '../index';
 import { RowPreview } from '../preview/RowPreview';
 import { StockRow } from '../row/StockRow';
 
-initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
+initI18n({
+  markets: marketsCatalogs,
+  watchlist: watchlistCatalogs,
+  'asset-detail': assetDetailCatalogs,
+});
 
 const { quote: _quote, ...apple } = fixtures.assetListItem;
 const AAPL: ListedAsset = apple;
@@ -70,15 +75,26 @@ function RecycledRow() {
   return <StockRow asset={asset} position={POSITION} />;
 }
 
-// The same stock as Stocks, the Watchlist and the iOS long-press preview render it, for the
-// same-commit test. The Watchlist's row is `StockRow` inside its card, with the remove swipe; the
-// preview renders on its own, since Link.Preview renders nothing until the system opens it.
+// The same stock as Stocks, the Watchlist, the iOS long-press preview and the detail screen render
+// it, for the same-commit test. The Watchlist's row is `StockRow` inside its card, with the remove
+// swipe; the preview renders on its own, since Link.Preview renders nothing until the system opens
+// it. The detail header shows the week, as the preview does, from the same first point, and its
+// star is Android's, since iOS's is the system's bar button.
 function SameStockTwice() {
+  const scrub = useScrubStore();
   return (
     <>
       <StockRow asset={AAPL} position={POSITION} />
       <StockRow asset={AAPL} position={{ ...POSITION, inCard: true }} variant="remove" />
       <RowPreview asset={AAPL} layout="full" />
+      <PriceHeader
+        asset={{ id: AAPL.id, name: AAPL.name, sector: undefined, precision: AAPL.precision }}
+        range="1W"
+        base="180.00"
+        unavailable={false}
+        scrub={scrub}
+      />
+      <HeaderStar id={AAPL.id} name={AAPL.name} />
     </>
   );
 }
@@ -235,11 +251,11 @@ describe('the stock row', () => {
   });
 
   // docs/design/ux-foundations.md, section 5.1: every place a stock shows changes in the same
-  // commit, each with its own change: the rows the day's, the preview the week's. Plan 007 adds
-  // the detail header.
+  // commit, each with its own change: the rows the day's, the preview and the detail header on 1W
+  // the week's, from the same first point.
   it('shows a tick and a star in every place one stock shows, in the same commit', async () => {
     const { market, commits } = await mountRow(AAPL, SameStockTwice);
-    // The week starts at 180.00, so the preview's change follows the live price.
+    // The week starts at 180.00, so the preview's and the header's change follow the live price.
     await act(async () => {
       market.queryClient.setQueryData(assetKeys.history('AAPL', '1W'), {
         id: 'AAPL',
@@ -260,14 +276,22 @@ describe('the stock row', () => {
     expect(screen.getAllByText('$186.00')).toHaveLength(3);
     expect(screen.getAllByText('▼ -0.80%')).toHaveLength(2);
     expect(screen.getByText('▲ +3.33%')).toBeOnTheScreen();
+    // The header's price rolls its digits, so it's found by its label, and its parts are hidden
+    // because the header speaks as one element.
+    expect(screen.getByLabelText('$186.00', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(
+      screen.getByText(/\+\$6\.00.*\(\+3\.33%\)$/, { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
 
     const beforeStar = commits.length;
+    expect(screen.getByLabelText('Add Apple Inc. to Watchlist')).toBeOnTheScreen();
     const [first] = screen.getAllByRole('button');
     await act(async () =>
       fireEvent(first!, 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
     );
     expect(commits.length).toBe(beforeStar + 1);
     expect(screen.getAllByTestId('watched-star', { includeHiddenElements: true })).toHaveLength(3);
+    expect(screen.getByLabelText('Remove Apple Inc. from Watchlist')).toBeOnTheScreen();
   });
 
   it('opens the stock’s detail by its id when pressed', async () => {
