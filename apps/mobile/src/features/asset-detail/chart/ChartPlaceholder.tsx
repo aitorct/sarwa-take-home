@@ -1,8 +1,10 @@
-// The chart's place while it has no line to draw: a skeleton line that the screen's shimmer sweeps
-// while it loads, as it sweeps the skeleton blocks, so the chart isn't the one still thing on a
+// The chart's place while it has no line to draw: a skeleton line that a shimmer sweeps while it
+// loads, as it sweeps the skeleton blocks, so the chart isn't the one still thing on a
 // loading screen (plan 009, changing plan 007, Decision 6's still line); and after an error while
 // connected, the same line, still, under a glyph, a message and a bordered Try again. The sheen is
-// the band's gradient drawn along the line, from the screen's clock, so it lines up with the blocks'.
+// the band's gradient drawn along the line, from the nearest provider's clock: the cold link's
+// skeleton shares the screen's, so the line lines up with its blocks, while opened from a row the
+// chart section has its own, as About has.
 // It fades in and out over `duration.standard`, as the skeletons do.
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';

@@ -1,8 +1,8 @@
-// The screen's shimmer drawn along a Skia path, for a placeholder line: the chart's skeleton line
-// and the iOS preview's week. It's the band's own gradient at the band's screen position, faded
-// with it, so it lines up with the skeleton blocks' sheen.
+// A shimmer drawn along a Skia path, for a placeholder line: the chart's skeleton line and the iOS
+// preview's week. It's the nearest SkeletonProvider's band, its own gradient at the band's screen
+// position, faded with it, so it lines up with the skeleton blocks under the same provider.
 //
-// `useSkeletonSheen` reads the screen's clock and runs outside the Canvas: React context doesn't
+// `useSkeletonSheen` reads that provider's clock and runs outside the Canvas: React context doesn't
 // reach a Skia Canvas's children, which render through Skia's own reconciler. `SkeletonSheen`,
 // inside the Canvas, only draws what it's given.
 import { LinearGradient, Path, vec, type SkPath, type SkPoint } from 'react-native-skia';

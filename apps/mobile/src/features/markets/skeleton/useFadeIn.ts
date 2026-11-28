@@ -32,7 +32,7 @@ const FALLBACK_MS = 500;
 /**
  * On the UI thread: starts the fade once two frames in a row come within `FLOWING_FRAME_MS` of
  * the one before, or `MAX_WAIT_MS` after the first frame it sees. It stops as soon as `attempt`
- * no longer holds its token, when the wait is cancelled or another thread started the fade.
+ * no longer holds its token, when the wait is canceled or another thread started the fade.
  */
 function startWhenFlowing(
   progress: SharedValue<number>,

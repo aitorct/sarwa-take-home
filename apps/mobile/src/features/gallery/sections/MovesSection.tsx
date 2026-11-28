@@ -1,8 +1,7 @@
 // The Biggest moves card in its states, on the gallery's market: live leaders, a swap, no rises, no
 // falls and both empty, set by hand; the placeholder while loading; stale; three narrower windows
-// for its tile layouts; and right to left. It holds no leader, so a swap fades in at once, and it
-// shows the two fades side by side, the cross-fade and the fade out then in, for choosing one
-// (plan 009, Design › The leader-change fade).
+// for its tile layouts; and right to left. It holds no leader, so a swap fades through at once: the
+// old stock fades out, then the new one fades in (plan 009, Design › The leader-change fade).
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
