@@ -19,12 +19,13 @@ type Entry = PlayedFeedback & { at: number };
 
 function useHapticLog() {
   const [log, setLog] = useState<Entry[]>([]);
-  useEffect(() => {
-    onFeedbackPlayed((played) =>
-      setLog((entries) => [{ ...played, at: Date.now() }, ...entries].slice(0, LOG_LENGTH)),
-    );
-    return () => onFeedbackPlayed();
-  }, []);
+  useEffect(
+    () =>
+      onFeedbackPlayed((played) =>
+        setLog((entries) => [{ ...played, at: Date.now() }, ...entries].slice(0, LOG_LENGTH)),
+      ),
+    [],
+  );
   return { log, clear: () => setLog([]) };
 }
 
