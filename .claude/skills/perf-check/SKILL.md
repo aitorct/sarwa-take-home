@@ -40,13 +40,13 @@ Plan 007, Decision 19, adds these. Watch about 10 stocks first, so the hidden St
 
 | Check | Action | Goal |
 |---|---|---|
-| Ticks at rest on 1D | 10 seconds of the detail screen, untouched | Each tick renders `PriceHeader`, `ChartSection` and `ChartLayers` once, and `StatTiles` when the stats changed, which the volume does on most ticks. `AssetDetailScreen` never renders. The hidden Stocks rows render only for the watched stocks, once per tick. |
+| Ticks at rest on 1D | 10 seconds of the detail screen, untouched | Each tick renders `PriceHeader` and `ChartSection` once, the section under a millisecond since it only reads the quote, and `StatTiles` when the stats changed, which the volume does on most ticks. `PriceChart` and `ChartLayers` never render: the chart is still. `AssetDetailScreen` never renders. The hidden Stocks rows render only for the watched stocks, once per tick. |
 | A scrub | Hold 400 ms, then drag across most of the chart for 2 seconds, and release | `TimeChip` renders once per change of the matched point, and `PriceHeader` once per change or tick. Nothing mounts: the header's digits jump in place. |
 | A range switch | Three switches between cached ranges, a second apart | One commit per switch, from `AssetDetailScreen`. The first visit to a range prepares its text in one more commit, a frame later; a later visit prepares nothing. |
 
 How to read them:
 
-- **`ChartSection` renders once as a scrub starts and once as it ends,** to hold the line still under the finger. Ticks during a scrub still render the header, the chart and the tiles.
+- **`ChartSection` renders once as a scrub starts and once as it ends,** to hold the line still under the finger if new data lands. Ticks during a scrub render the section and the tiles, never the chart.
 - **Ticks keep arriving during every check,** so tell them apart by component: a commit with `RowA11y` and `DigitColumn` in it is a tick.
 - **Editing a file that exports anything besides components reloads the app** to Stocks instead of refreshing it. Open the stock again before the next profile.
 

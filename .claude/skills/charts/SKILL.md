@@ -32,13 +32,13 @@ Each was found in its source or on device; the fix is what the app does.
 ## 3. The series
 
 - **Every range is drawn with 240 points** (`resample.ts`): the first and last points, the first high and low, and evenly spaced points between. Equal counts through one curve give equal verbs, so any two ranges interpolate. Times must strictly increase: d3's monotone curve drops points that share an x, which changes the verbs.
-- **The body and the end** (`series.ts`): `chartSeries` returns every point but the last, which changes only with the history, the tail or the 24-hour reference; `liveEnd` puts the live price at the end. Keep the body's resampled and prepared forms across ticks, and append the end, so a tick never moves another point.
+- **The body and the end** (`series.ts`): `chartSeries` returns every point but the last, and the end, the range's latest real point: the tail's last 5-minute point on 1D, otherwise the price when the range was fetched. Both change only with the history, the tail or the 24-hour reference, never with a tick, so the chart is still and the header carries the live price ([`motion.md`, section 4.7](../../../docs/design/motion.md#47-the-chart-stays-still)). Keep the body's resampled and prepared forms until it changes, and append the end. Ranges other than 1D refetch once per step while shown (`historyRefetchInterval`). Nothing the chart draws may read the live quote per tick, or the chart re-renders on every tick.
 - **On 1D,** the line starts at the 24-hour reference and draws the tail after the history; after a gap the history doesn't cover, it holds its earlier end until the refetch lands.
 - **Prepared text** (`prepare.ts`): each point's price, change, percent, tone and time, formatted once per body on the frame after it's drawn, so a scrub only picks an index.
 
 ## 4. Motion
 
-- **`useChartMotion`** decides how a shape arrives: a new range morphs from the shape drawn at that moment, read on the UI thread; a new body for the same range cross-fades; a tick only moves the target, and a morph or a fade in flight keeps its progress. The hook times the morph and the fade on the JavaScript side rather than reading shared values back, so an interrupted animation can't leave it stuck.
+- **`useChartMotion`** decides how a shape arrives: a new range morphs from the shape drawn at that moment, read on the UI thread; a new body for the same range cross-fades; a new end alone only moves the target, and a morph or a fade in flight keeps its progress. The hook times the morph and the fade on the JavaScript side rather than reading shared values back, so an interrupted animation can't leave it stuck.
 - **Worklets can't call JavaScript functions.** Build `timing(...)` and `spring(...)` configs, and layout animation builders, at module level, and capture them; calling the token helpers inside a worklet throws "Tried to synchronously call a Remote Function".
 - **`useAnimatedReaction` takes no dependency array on native;** passing one logs a warning.
 
@@ -60,5 +60,5 @@ The high and low labels and the time chip are React Native text laid over the ca
 ## 8. Checking on device
 
 - **Development builds log every haptic** at `info` (`[haptics] scrubBoundary (selection)`); read them with `debugger-log-registry` on the iOS simulator, and with `adb shell dumpsys vibrator_manager` on Android.
-- **Motion:** record with Argent, extract frames with `ffmpeg -vf fps=30`, and compare crops. Two full-resolution captures a few seconds apart, differenced outside the line's last 15%, show whether ticks move anything but the end.
+- **Motion:** record with Argent, extract frames with `ffmpeg -vf fps=30`, and compare crops. Two full-resolution captures 10 seconds apart, differenced over the chart, show that ticks move nothing while the header changes.
 - **A scrub** is a `gesture-custom` press held for 400 ms, then moves; end every sequence with an `Up`, or the finger stays down.
