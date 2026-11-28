@@ -1,6 +1,7 @@
 // Android: Material 3's dropdown menu through Expo UI, hanging from a 1-point box at the
 // long-pressed row's end edge, so Compose places it under the row and aligns it to that edge, or
-// above when there's no room below (plan 008, Decision 6). Its icons are Material Symbols vector
+// above when there's no room below (plan 008, Decision 6). A Biggest moves tile's box sits at its
+// start edge, where the menu fits and starts, under the tile (plan 009). Its icons are Material Symbols vector
 // drawables, from Google's material-design-icons repository (Apache 2.0), and its colors are set
 // explicitly, so dynamic color never replaces the brand: labels in `text-primary` and icons in
 // `text-secondary`, as Material 3's list tokens pair them. "Open" points to the trailing edge, so

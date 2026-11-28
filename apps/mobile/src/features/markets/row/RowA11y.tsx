@@ -160,9 +160,12 @@ export function RowA11y({
   const menu = useRowMenu();
   const pressable = useRef<HostInstance>(null);
   const onLongPress =
-    Platform.OS === 'android' && menu ? () => menu.open(id, pressable) : undefined;
-  // The row stays pressed while its menu is open, so the menu shows which stock it acts on.
-  const menuOpen = useIsMenuOpen(id);
+    Platform.OS === 'android' && menu
+      ? () => menu.open(id, pressable, variant === 'tile' ? 'start' : 'end')
+      : undefined;
+  // The row stays pressed while its menu is open, so the menu shows which stock it acts on; the
+  // same stock's row or tile elsewhere on the screen doesn't.
+  const menuOpen = useIsMenuOpen(id, pressable);
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
   const focus = useRowFocus();

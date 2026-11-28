@@ -23,16 +23,17 @@ jest.mock('@/ui/native', () => ({
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
-/** A row whose long-press opens the menu, as a stock row's does on Android. */
-function Row({ id }: { id: string }) {
+/** A row whose long-press opens the menu, as a stock row's does on Android, or a tile's. */
+function Row({ id, tile = false }: { id: string; tile?: boolean }) {
   const menu = useRowMenu();
   const ref = useRef<HostInstance>(null);
-  const isOpen = useIsMenuOpen(id);
+  const isOpen = useIsMenuOpen(id, ref);
+  const name = tile ? 'tile' : 'row';
   return (
     <Pressable
       ref={ref}
-      testID={isOpen ? 'row-open' : 'row'}
-      onLongPress={() => menu?.open(id, ref)}
+      testID={isOpen ? `${name}-open` : name}
+      onLongPress={() => menu?.open(id, ref, tile ? 'start' : 'end')}
     />
   );
 }
@@ -85,6 +86,21 @@ describe('RowMenuProvider', () => {
     expect(shown?.items[0]?.label).toBe('Add to Watchlist');
     await act(async () => shown?.onDismiss());
     expect(shown?.anchor).toBeNull();
+    expect(rowOpen()).toBe(false);
+  });
+
+  it('opens a tile’s menu at its start edge, and keeps only the tile pressed', async () => {
+    await render(
+      <Screen>
+        <Row id="AAPL" tile />
+        <Row id="AAPL" />
+      </Screen>,
+    );
+    await act(async () => fireEvent(screen.getByTestId('tile'), 'longPress'));
+    expect(shown?.anchor).toEqual({ x: 0, y: 0, height: 72 });
+    expect(screen.queryByTestId('tile-open')).not.toBeNull();
+    // The same stock's row in the list stays as it was.
+    expect(screen.queryByTestId('row')).not.toBeNull();
     expect(rowOpen()).toBe(false);
   });
 
