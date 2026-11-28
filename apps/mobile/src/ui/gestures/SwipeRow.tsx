@@ -12,8 +12,9 @@
 // - An armed release plays the action's toggle haptic in the same frame and calls `onCommit`. The
 //   `return` variant then springs home with the row's own velocity; the `remove` variant slides to
 //   the trailing edge and calls `onExited`. A cancel springs home with no commit and no haptic.
-// - The action shown is held from activation until the row covers it again, so the action just
-//   taken keeps showing on the way back.
+// - The action shown is held from the commit until the row covers it again, so the action just
+//   taken keeps showing on the way back. Nothing renders in React before the release: the drag
+//   runs on the UI thread alone.
 // - The action layer sits under the opaque row, which slides over it, so the caller's card clips
 //   both. It's hidden at rest and from screen readers; the row's own element carries the action.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -119,7 +120,7 @@ export function SwipeRow({
   // The label's width as laid out, so it shows only once the revealed width can hold it.
   const labelWidth = useSharedValue<number>(SWIPE.width);
 
-  // The action held from activation until the row covers it, for this row's stock only.
+  // The action held from the commit until the row covers it, for this row's stock only.
   const [held, setHeld] = useState<{ key: string; action: SwipeAction } | null>(null);
   const shown = held?.key === resetKey ? held.action : action;
 
@@ -156,7 +157,12 @@ export function SwipeRow({
     scheduleOnRN(setHeld, null);
   };
 
-  const commit = () => onCommit();
+  // The action just taken keeps showing while the store's change gives the row its next one: both
+  // updates land in one render.
+  const commit = (taken: SwipeAction) => {
+    setHeld({ key: resetKey, action: taken });
+    onCommit();
+  };
   const exited = () => onExited?.();
 
   const pan = usePanGesture({
@@ -178,7 +184,6 @@ export function SwipeRow({
       startTravel.set(swipeTravel(current));
       armed.set(current >= SWIPE.width);
       commitOn.set(action.feedback === 'toggleOn');
-      scheduleOnRN(setHeld, { key: resetKey, action });
     },
     onUpdate: (event) => {
       'worklet';
@@ -200,7 +205,7 @@ export function SwipeRow({
       if (commits) {
         if (commitOn.get()) playToggleOn();
         else playToggleOff();
-        scheduleOnRN(commit);
+        scheduleOnRN(commit, action);
       } else {
         // A release that doesn't commit, such as a cancel while armed, disarms at once.
         armed.set(false);
