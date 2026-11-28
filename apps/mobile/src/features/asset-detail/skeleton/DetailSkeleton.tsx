@@ -5,6 +5,7 @@
 // runs, and holds still while the capsule shows a problem (plan 007, Decision 15).
 import { useTranslation } from 'react-i18next';
 import { Platform, useWindowDimensions, View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { useStale } from '@/core/status';
@@ -42,7 +43,10 @@ export function DetailSkeleton({ fetching }: { fetching: boolean }) {
           </View>
         </View>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <ChartPlaceholder error={false} onRetry={() => undefined} />
+          {/* The skeleton shows on the screen's first frame, with no fade. */}
+          <LayoutAnimationConfig skipEntering>
+            <ChartPlaceholder error={false} onRetry={() => undefined} />
+          </LayoutAnimationConfig>
         </View>
         <View style={styles.inset}>
           <SkeletonBlock width="100%" height={SELECTOR_HEIGHT} radius={999} />

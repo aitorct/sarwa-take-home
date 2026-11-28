@@ -6,6 +6,7 @@ import type { Range } from '@markets/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import type { Gesture } from 'react-native-gesture-handler';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -226,25 +227,28 @@ export function ChartSection({
   const loading = { accessible: true, accessibilityLabel: t('common:loading') } as const;
   return (
     <View style={styles.section}>
-      {drawable ? (
-        <View {...(a11y ?? loading)}>
-          <PriceChart
-            points={points}
-            rangeKey={range!}
-            dataKey={body}
-            liveDot={range === '1D'}
-            stale={stale}
-            dimmed={phase === 'dimmed'}
-            scrubbable={phase === 'ready' && preparedAll !== undefined}
-            labels={labels}
-            scrub={scrub}
-            onScrub={onScrub}
-            scrollGesture={scrollGesture}
-          />
-        </View>
-      ) : (
-        <ChartPlaceholder error={phase === 'error'} onRetry={view.retry} />
-      )}
+      {/* What the screen opens with shows on its first frame; later changes fade. */}
+      <LayoutAnimationConfig skipEntering>
+        {drawable ? (
+          <View {...(a11y ?? loading)}>
+            <PriceChart
+              points={points}
+              rangeKey={range!}
+              dataKey={body}
+              liveDot={range === '1D'}
+              stale={stale}
+              dimmed={phase === 'dimmed'}
+              scrubbable={phase === 'ready' && preparedAll !== undefined}
+              labels={labels}
+              scrub={scrub}
+              onScrub={onScrub}
+              scrollGesture={scrollGesture}
+            />
+          </View>
+        ) : (
+          <ChartPlaceholder error={phase === 'error'} onRetry={view.retry} />
+        )}
+      </LayoutAnimationConfig>
       <View style={styles.selector}>
         <RangeSelector<Range>
           options={options}
