@@ -28,7 +28,16 @@ export function StatusCapsule({ content, onInsetChange }: StatusCapsuleProps) {
   return (
     <Animated.View
       testID="capsule-layout"
-      style={[styles.snackbar(lines), containerStyle, contentStyle]}
+      // The surface color is read from the theme in render. Without it, the React Compiler keeps this
+      // style list across a theme change, since it reads no theme value, and a snackbar that mounts
+      // afterwards draws the previous theme's surface. Unistyles 3.9.0 corrects such kept styles on
+      // plain views (jpudysz/react-native-unistyles#1386), but not on this animated one.
+      style={[
+        styles.snackbar(lines),
+        { backgroundColor: theme.colors.inverseSurface },
+        containerStyle,
+        contentStyle,
+      ]}
       onLayout={onLayout}
       needsOffscreenAlphaCompositing
       renderToHardwareTextureAndroid
@@ -64,7 +73,6 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.space[4],
     paddingVertical: theme.space[2],
     borderRadius: theme.radius.snackbar,
-    backgroundColor: theme.colors.inverseSurface,
     boxShadow: theme.shadow.overlay,
   }),
   text: { ...theme.typography.capsule, color: theme.colors.onInverseSurface, flexShrink: 1 },
