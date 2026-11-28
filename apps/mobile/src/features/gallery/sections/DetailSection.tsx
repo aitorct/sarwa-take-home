@@ -93,7 +93,7 @@ export function DetailSection() {
             asset={{
               id: APPLE.asset.id,
               name: APPLE.asset.name,
-              sector: 'Technology',
+              sector: t('asset-detail:sector.technology'),
               precision: 2,
             }}
             range="1D"
