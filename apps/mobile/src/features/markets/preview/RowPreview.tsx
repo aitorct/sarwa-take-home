@@ -181,7 +181,8 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
         {layout === 'full' ? (
           <>
             <View style={styles.changeLine}>
-              <View>
+              {/* The slot is the change's own width, so its block stops 8 points short of "Past week". */}
+              <View style={styles.changeSlot}>
                 <Text style={styles.change(tone)} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
                   {percent ? `${ARROWS[percent.tone]}${percent.text}` : failed ? '—' : placeholder}
                 </Text>
@@ -270,10 +271,10 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.space[1],
     marginTop: theme.space[1],
   },
+  changeSlot: { marginEnd: theme.space[1] },
   change: (tone: 'up' | 'down' | 'neutral' | 'stale') => ({
     ...theme.typography.changeDetail,
     color: theme.colors[tone],
-    marginEnd: theme.space[1],
   }),
   period: { ...theme.typography.contextLabel, color: theme.colors.textSecondary },
   line: { flex: 1, minHeight: LINE_MIN, marginTop: theme.space[2] },
