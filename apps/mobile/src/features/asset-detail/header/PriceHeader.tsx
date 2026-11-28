@@ -230,8 +230,9 @@ const placements = new Map<string, boolean>();
  * a line as the range changes, a price goes stale or a scrub moves. It measures, with hidden text,
  * the widest change the price can show beside the widest label: every period, every range's
  * scrubbed time, and "Last updated" with a time. "Last updated" with a date, shown only when the
- * last price isn't from today, wraps inside the label's slot. Until measured, the label takes its
- * own line.
+ * last price isn't from today, wraps inside the label's slot. Until it's measured, the label sits
+ * beside the change, and the result is kept for the session, so later screens lay it out on their
+ * first frame.
  */
 function useLabelPlacement(
   price: string | undefined,
