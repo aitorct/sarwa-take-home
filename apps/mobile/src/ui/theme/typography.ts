@@ -29,6 +29,8 @@ export const typography = {
   sectionTitle: { fontSize: 20, lineHeight: 25, fontWeight: '600' },
   /** Empty and error state titles (Title 3). */
   emptyTitle: { fontSize: 20, lineHeight: 25, fontWeight: '700' },
+  /** An inline error's message, such as the chart's above its Try again. */
+  inlineMessage: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   /** The detail screen's identity line, "Apple Inc. · Technology" (Footnote); the name at 600. */
   identity: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
   /** The detail screen's context label: the period, the scrubbed time or "Last updated". */

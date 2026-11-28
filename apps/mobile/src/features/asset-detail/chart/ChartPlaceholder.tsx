@@ -94,9 +94,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 32,
   },
   message: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...theme.typography.inlineMessage,
     color: theme.colors.textPrimary,
     textAlign: 'center',
   },

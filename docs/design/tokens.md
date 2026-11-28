@@ -103,6 +103,7 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | `card-title` | 15px / 20px | 600 | The Biggest moves card's title, in `on-tonal-frame`. |
 | `section-title` | 20px / 25px | 600 | Section titles on the detail screen, such as About, above their card (Title 3). |
 | `empty-title` | 20px / 25px | 700 | Empty and error state titles (Title 3). |
+| `inline-message` | 15px / 20px | 600 | An inline error's message, such as the chart's above its Try again. |
 | `context-label` | 15px / 20px | 400 | The detail screen's context label after the change: the period, the scrubbed time or "Last updated". |
 | `body` | 15px / 22px | 400 | About and other running text (Subheadline). |
 | `row-symbol` | 15px / 20px | 600 | The symbol in a row. |
