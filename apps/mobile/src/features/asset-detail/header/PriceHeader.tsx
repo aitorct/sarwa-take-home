@@ -4,10 +4,16 @@
 // asset, so a stock opened from a row shows its price on the first frame. Screen readers get the
 // block as one element.
 import { RANGE_IDS as RANGES, type Range } from '@markets/contracts';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { getDeviceSettings, useDeviceTimeZone } from '@/core/i18n';
@@ -25,7 +31,14 @@ import {
   type Tone,
 } from '@/lib/format';
 import { Icon } from '@/ui/icons';
-import { duration, easing, RollingNumber, useMotionPreference, type RollMode } from '@/ui/motion';
+import {
+  duration,
+  easing,
+  RollingNumber,
+  timing,
+  useMotionPreference,
+  type RollMode,
+} from '@/ui/motion';
 
 import { useScrub, type ScrubStore } from '../chart/scrub';
 import { useRangeChange, type RangeChange } from './rangeChange';
@@ -58,6 +71,25 @@ export type PriceHeaderProps = {
   unavailable: boolean;
   scrub: ScrubStore;
 };
+
+const TONE_FADE = timing(duration.fast, 'out');
+
+/**
+ * The change line's color: a tick that changes the tone moves to the new color over
+ * `duration.fast`, while the sign and arrow switch with the text. A scrub, reduced motion, a change
+ * of theme and going stale or live again switch it at once, as the header's other parts do.
+ */
+function useToneColor(color: string, tone: Tone | 'stale', atOnce: boolean) {
+  const shown = useSharedValue(color);
+  const previousTone = useRef(tone);
+  useEffect(() => {
+    const crossing =
+      tone !== 'stale' && previousTone.current !== 'stale' && tone !== previousTone.current;
+    previousTone.current = tone;
+    shown.set(crossing && !atOnce ? withTiming(color, TONE_FADE) : color);
+  }, [color, tone, atOnce, shown]);
+  return useAnimatedStyle(() => ({ color: shown.get() }));
+}
 
 /** The change as the line shows it: "▲ +$2.31 (+1.25%)", or the amount alone with no percent. */
 export function changeText(change: Pick<RangeChange, 'change' | 'percent' | 'tone'>): string {
@@ -112,6 +144,7 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
 
   const shown = point ?? live;
   const tone: Tone | 'stale' = stale ? 'stale' : shown.tone;
+  const changeColor = useToneColor(theme.colors[tone], tone, point !== undefined || reduced);
 
   // The context label: the scrubbed time, "Last updated" while stale, otherwise the period.
   const lastUpdated =
@@ -156,9 +189,12 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
           />
         ) : null}
         <View style={styles.changeRow(inline.value)}>
-          <Text style={styles.change(tone)} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+          <Animated.Text
+            style={[styles.change, changeColor]}
+            maxFontSizeMultiplier={TEXT_SCALE_CAP}
+          >
             {dash && !point ? '—' : changeText(shown)}
-          </Text>
+          </Animated.Text>
           <Animated.View key={label.key} {...labelFade} style={styles.labelRow}>
             {label.clock ? (
               <Icon
@@ -299,7 +335,7 @@ function useLabelPlacement(
         {Object.entries(candidates).map(([part, text]) => (
           <Text
             key={part}
-            style={part === 'change' ? styles.change('up') : styles.label}
+            style={part === 'change' ? styles.change : styles.label}
             onLayout={onLayout(part)}
             maxFontSizeMultiplier={TEXT_SCALE_CAP}
             numberOfLines={1}
@@ -327,10 +363,7 @@ const styles = StyleSheet.create((theme) => ({
     columnGap: 8,
     rowGap: 2,
   }),
-  change: (tone: Tone | 'stale') => ({
-    ...theme.typography.changeDetail,
-    color: theme.colors[tone],
-  }),
+  change: theme.typography.changeDetail,
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   label: { ...theme.typography.contextLabel, color: theme.colors.textSecondary, flexShrink: 1 },
   measure: { position: 'absolute', opacity: 0, start: 0, top: 0, alignItems: 'flex-start' },
