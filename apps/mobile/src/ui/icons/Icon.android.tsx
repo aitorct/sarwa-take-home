@@ -23,6 +23,7 @@ const GLYPHS: Record<IconName, { codepoint: number; filled: boolean }> = {
   starOff: { codepoint: 0xe838, filled: false }, // star, outlined
   starOn: { codepoint: 0xe838, filled: true }, // star, filled
   rangeError: { codepoint: 0xe000, filled: false }, // error
+  watchlistEmpty: { codepoint: 0xe838, filled: false }, // star, outlined
 };
 
 // Material Symbols draw inside their em square with some margin, so the icon's box is the glyph's

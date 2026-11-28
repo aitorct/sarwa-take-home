@@ -21,12 +21,21 @@ initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
 // the slot closes through Reanimated's timers as it would there.
 jest.mock('../watchlist/measureSlot', () => ({ measureSlot: () => 64 }));
 
-// Expo UI's views are native, which Jest renders as empty placeholders; the Android menu is
-// checked on device.
-jest.mock('@/ui/native', () => ({
-  Button: () => null,
-  RowMenu: () => null,
-}));
+// Expo UI's views are native, which Jest renders as empty placeholders: the button becomes a plain
+// pressable with the same label, and the Android menu is checked on device.
+jest.mock('@/ui/native', () => {
+  const { createElement } = jest.requireActual('react');
+  const { Pressable, Text } = jest.requireActual('react-native');
+  return {
+    Button: ({ label, onPress }: { label: string; onPress: () => void }) =>
+      createElement(
+        Pressable,
+        { accessibilityRole: 'button', onPress },
+        createElement(Text, null, label),
+      ),
+    RowMenu: () => null,
+  };
+});
 
 /** A valid list item: its quote within its own 24-hour range. */
 function item(id: string, name: string, price: string): AssetListItem {
@@ -141,6 +150,37 @@ describe('WatchlistScreen', () => {
     expect(leaving.props.accessibilityActions).toEqual([]);
     await wait(600);
     expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Apple Inc., AAPL']);
+  });
+
+  it('shows the empty state on the first frame with nothing starred, whatever the request is doing', async () => {
+    watchlistStore.setState({ ids: [] });
+    setup.responses.set('/assets', { status: 500, body: fixtures.apiError });
+    await mountScreen(setup);
+    expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Browse Stocks' })).toBeTruthy();
+    expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
+    expect(screen.queryByLabelText('Loading')).toBeNull();
+    expect(screen.queryByText('Couldn’t load the market')).toBeNull();
+  });
+
+  it('shows placeholders while the list loads, then the rows', async () => {
+    setup.responses.clear();
+    await mountScreen(setup);
+    expect(screen.getByLabelText('Loading')).toBeTruthy();
+    expect(rows()).toEqual([]);
+    setup.responses.set('/assets', { assets: [AAPL, MSFT, NVDA] });
+    await wait(5000);
+    expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Microsoft Corp., MSFT', 'Apple Inc., AAPL']);
+  });
+
+  it('shows the empty state after the last row leaves', async () => {
+    watchlistStore.setState({ ids: ['AAPL'] });
+    await mountScreen(setup);
+    await swipe('AAPL');
+    await wait(600);
+    expect(rows()).toEqual([]);
+    expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
+    expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
   });
 
   it('hides a starred stock the market no longer lists, keeping it saved', async () => {

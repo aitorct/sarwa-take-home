@@ -16,6 +16,7 @@ const SYMBOLS: Record<IconName, SFSymbol> = {
   starOff: 'star',
   starOn: 'star.fill',
   rangeError: 'exclamationmark.circle',
+  watchlistEmpty: 'star',
 };
 
 export function Icon({ name, size, color, maxScale, testID }: IconProps) {

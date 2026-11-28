@@ -9,17 +9,26 @@
 //   reader's removal slides it out at once.
 // - Only the focused screen animates. Removals made elsewhere apply at once, and the leaving set
 //   clears when the screen blurs, or for an entry that never reports gone.
-import { useIsFocused } from 'expo-router';
-import { useState } from 'react';
+// - With nothing starred, the empty state shows on the first frame, whatever the list's request is
+//   doing; when the last row leaves, it fades in as the card fades out.
+// - Otherwise the states follow Stocks': placeholders while the list loads, one per starred stock,
+//   holding still while the capsule shows a problem; the error view with Try again for a failure
+//   while connected; pull to refresh while there are rows; and the Android app bar's color.
+import { router, useIsFocused, useNavigation } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Text } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { Platform, Text, useWindowDimensions } from 'react-native';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
+import { useCapsule, useFullScreenState } from '@/core/status';
 import { useWatchedIds, watchlistStore } from '@/features/watchlist';
 import { duration } from '@/ui/motion';
+import type { ShimmerState } from '@/ui/skeleton';
+import { StateView } from '@/ui/state';
 
 import { RowMenuProvider } from './menu/RowMenuProvider';
+import { useListRefresh } from './useListRefresh';
 import { sameIds, withLeaving } from './watchlist/leaving';
 import { RemovalContext, type Removal, type RemovalVia } from './watchlist/removal';
 import { useLeaving, type Leaving } from './watchlist/useLeaving';
@@ -47,10 +56,14 @@ function useShownIds(ids: readonly string[], leaving: Leaving) {
 }
 
 export function WatchlistScreen() {
-  const { t } = useTranslation('markets');
+  const { t } = useTranslation(['markets', 'watchlist', 'common']);
+  const { theme } = useUnistyles();
+  const navigation = useNavigation();
+  const window = useWindowDimensions();
   const list = useAssetList();
   const ids = useWatchedIds();
   const isFocused = useIsFocused();
+  const { message } = useCapsule();
   const { leaving, begin, exitAfter, end } = useLeaving({
     focused: isFocused,
     timeoutMs: LEAVING_TIMEOUT_MS,
@@ -58,13 +71,54 @@ export function WatchlistScreen() {
 
   const shownIds = useShownIds(ids, leaving);
   const byId = new Map((list.data ?? []).map((asset) => [asset.id, asset]));
-  const assets: ListedAsset[] = shownIds.flatMap((id) => byId.get(id) ?? []);
+  const rows: ListedAsset[] = shownIds.flatMap((id) => byId.get(id) ?? []);
+  const staying = rows.filter((asset) => !leaving.has(asset.id)).length;
+
+  const [retrying, setRetrying] = useState(false);
+  const failed = !list.data && list.isError && list.fetchStatus === 'idle' && !retrying;
+  const loading = !list.data && !failed;
+  // Nothing starred, or nothing starred the market still lists.
+  const empty = ids.length === 0 || (list.data !== undefined && staying === 0);
+  // The empty state is there from the first frame only when the screen opened with it.
+  const [openedEmpty] = useState(empty);
+  const [hadContent, setHadContent] = useState(!empty);
+  if (!empty && !hadContent) setHadContent(true);
+
+  useFullScreenState(failed && !empty && isFocused);
+
+  const pull = useListRefresh(list, staying > 0);
+  if (pull.landed) pull.settle();
+  // Pull to refresh isn't offered while the list is empty. A scroll view rebuilds its content when
+  // its refresh control comes or goes, so the control stays while the screen is in view and goes
+  // once it isn't, rather than remounting the last row as it leaves.
+  const [offersRefresh, setOffersRefresh] = useState(!empty);
+  if (!offersRefresh && !empty) setOffersRefresh(true);
+  if (offersRefresh && empty && !isFocused) setOffersRefresh(false);
+
+  // The capsule explains a connection problem, so the placeholders hold still while it shows one.
+  const problem = message !== undefined && message !== 'live' && message !== 'refreshFailed';
+  const shimmer: ShimmerState =
+    loading && list.fetchStatus === 'fetching' && !problem && isFocused ? 'running' : 'stopped';
+  // One placeholder per starred stock, enough to fill the screen at most.
+  const placeholders = Math.min(ids.length, Math.ceil(window.height / theme.size.rowMinHeight));
+
+  const onTryAgain = () => {
+    setRetrying(true);
+    void list.refetch().finally(() => setRetrying(false));
+  };
+
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    navigation.setOptions({
+      headerStyle: { backgroundColor: scrolled ? theme.colors.appBarScrolled : theme.colors.bg },
+    });
+  }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
 
   // A committed swipe: its row is already sliding out.
   const onLeave = (id: string) => {
     if (isFocused) begin(id, 'sliding');
   };
-
   const removal: Removal = {
     remove: (id: string, via: RemovalVia) => {
       if (isFocused && via === 'menu') {
@@ -78,15 +132,45 @@ export function WatchlistScreen() {
     },
   };
 
-  const caption = <Text style={styles.caption}>{t('caption')}</Text>;
+  const emptyView = empty ? (
+    <StateView
+      icon="watchlistEmpty"
+      title={t('watchlist:empty.title')}
+      body={t('watchlist:empty.body')}
+      action={{ label: t('watchlist:empty.action'), onPress: () => router.navigate('/') }}
+      // On the first frame when the screen opened empty; otherwise it replaces content, and as
+      // the last row leaves it fades in while the card fades out.
+      entering={openedEmpty && !hadContent ? 'none' : 'fade'}
+      fadeDelayMs={rows.length > 0 ? duration.fast : 0}
+    />
+  ) : failed ? (
+    <StateView
+      icon="error"
+      title={t('markets:states.error.title')}
+      body={t('markets:states.error.body')}
+      action={{ label: t('common:tryAgain'), onPress: onTryAgain }}
+    />
+  ) : undefined;
+
   return (
     <RemovalContext value={removal}>
       <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>
         <WatchlistList
-          assets={assets}
+          assets={empty ? rows : loading ? undefined : failed ? [] : rows}
+          placeholders={placeholders}
           market={list.data ?? []}
           leaving={leaving}
-          header={assets.length > 0 ? caption : undefined}
+          // The last row's card keeps its caption while both fade out.
+          header={
+            rows.length > 0 || (loading && !empty) ? (
+              <Text style={styles.caption}>{t('markets:caption')}</Text>
+            ) : undefined
+          }
+          emptyView={emptyView}
+          shimmer={shimmer}
+          refreshing={pull.refreshing}
+          onRefresh={offersRefresh ? pull.onRefresh : undefined}
+          onScrolledChange={setScrolled}
           onLeave={onLeave}
           onClosed={end}
         />

@@ -2,8 +2,10 @@
 // section 6, describes: a 48-point symbol in the tertiary tone, a title, a short body when there is
 // one, and at most one action, 16, 8 and 24 points apart, at most about 300 points wide, in
 // balanced lines. It fades in over `duration.standard`, under reduced motion too, since it's an
-// opacity change. Its text arrives translated, as every `ui` component's does.
-import { Text, View } from 'react-native';
+// opacity change, unless it's on screen from the first frame, as an empty Watchlist is at launch.
+// Its text arrives translated, as every `ui` component's does.
+import type { Ref } from 'react';
+import { Text, View, type HostInstance } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, type EasingFunction } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
@@ -11,9 +13,14 @@ import { Icon, type IconName } from '@/ui/icons';
 import { duration, easing } from '@/ui/motion';
 import { Button } from '@/ui/native';
 
-const ENTER = FadeIn.duration(duration.standard)
-  .easing(easing('fade') as EasingFunction)
-  .reduceMotion(ReduceMotion.Never);
+// A new builder each time: a builder's methods change it in place.
+function enter(delayMs: number) {
+  return FadeIn.duration(duration.standard)
+    .delay(delayMs)
+    .easing(easing('fade') as EasingFunction)
+    .reduceMotion(ReduceMotion.Never);
+}
+const ENTER = enter(0);
 
 export type StateViewProps = {
   icon: IconName;
@@ -24,12 +31,30 @@ export type StateViewProps = {
   action?: { label: string; onPress: () => void };
   /** An action only for screen readers, such as "Check again" where pulling is the visible way. */
   accessibilityAction?: { label: string; onActivate: () => void };
+  /**
+   * How it appears: `fade`, the default, when it replaces content, after `fadeDelayMs`; `none` when
+   * it's there from the first frame.
+   */
+  entering?: 'fade' | 'none';
+  fadeDelayMs?: number;
+  /** The title's element, for moving a screen reader's focus to it. */
+  titleRef?: Ref<HostInstance | null>;
 };
 
-export function StateView({ icon, title, body, action, accessibilityAction }: StateViewProps) {
+export function StateView({
+  icon,
+  title,
+  body,
+  action,
+  accessibilityAction,
+  entering = 'fade',
+  fadeDelayMs = 0,
+  titleRef,
+}: StateViewProps) {
   const { theme } = useUnistyles();
+  const appear = entering === 'none' ? undefined : fadeDelayMs > 0 ? enter(fadeDelayMs) : ENTER;
   return (
-    <Animated.View entering={ENTER} style={styles.container}>
+    <Animated.View entering={appear} style={styles.container}>
       <View
         style={styles.content}
         accessible={accessibilityAction !== undefined}
@@ -51,7 +76,12 @@ export function StateView({ icon, title, body, action, accessibilityAction }: St
           <Icon name={icon} size={48} color={theme.colors.textTertiary} />
         </View>
         <View style={styles.text}>
-          <Text style={styles.title} accessibilityRole="header" textBreakStrategy="balanced">
+          <Text
+            ref={titleRef}
+            style={styles.title}
+            accessibilityRole="header"
+            textBreakStrategy="balanced"
+          >
             {title}
           </Text>
           {body ? (

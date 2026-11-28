@@ -23,7 +23,9 @@ export type IconName =
   /** The detail header's star while the stock is watched: filled, at the outline's outer edge. */
   | 'starOn'
   /** A chart range that couldn't load while connected. */
-  | 'rangeError';
+  | 'rangeError'
+  /** The empty Watchlist: an outline star. */
+  | 'watchlistEmpty';
 
 export type IconProps = {
   name: IconName;

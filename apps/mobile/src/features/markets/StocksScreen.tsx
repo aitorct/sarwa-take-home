@@ -18,24 +18,15 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Text } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { RequestError, useAssetList, useRefreshAssetList, type ListedAsset } from '@/core/api';
-import { useReconnectNow } from '@/core/realtime';
-import { useCapsule, useFullScreenState, usePostNotice } from '@/core/status';
+import { useAssetList, type ListedAsset } from '@/core/api';
+import { useCapsule, useFullScreenState } from '@/core/status';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
 import { RowMenuProvider } from './menu/RowMenuProvider';
 import { keepOrder } from './order';
 import { StockList } from './StockList';
-
-type Pull =
-  | { phase: 'idle' }
-  /** Refreshing the list once, with rows on screen. */
-  | { phase: 'pulling'; since: number }
-  /** The refresh succeeded; its data is on its way from the cache. */
-  | { phase: 'landed'; since: number }
-  /** Refetching the query, with placeholders or a state view on screen. */
-  | { phase: 'refetching' };
+import { useListRefresh } from './useListRefresh';
 
 /**
  * The stocks in the order to show: the incoming order at launch and after a pull lands, the
@@ -66,19 +57,13 @@ export function StocksScreen() {
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const list = useAssetList();
-  const reconnectNow = useReconnectNow();
-  const refreshList = useRefreshAssetList();
-  const postNotice = usePostNotice();
   const { message } = useCapsule();
 
-  const [pull, setPull] = useState<Pull>({ phase: 'idle' });
   const [retrying, setRetrying] = useState(false);
-  // The pull lands with any list written since it started: its own refresh, or a refetch that
-  // wrote after it, so the spinner always ends and the order adopted is the server's latest.
-  const landed = pull.phase === 'landed' && list.dataUpdatedAt >= pull.since;
-  const assets = useOrderedAssets(list.data, landed, () => setPull({ phase: 'idle' }));
+  const hasData = (list.data?.length ?? 0) > 0;
+  const pull = useListRefresh(list, hasData);
+  const assets = useOrderedAssets(list.data, pull.landed, pull.settle);
 
-  const hasRows = assets !== undefined && assets.length > 0;
   const failed = !list.data && list.isError && list.fetchStatus === 'idle' && !retrying;
   const empty = assets !== undefined && assets.length === 0;
   const loading = !assets && !failed;
@@ -90,30 +75,7 @@ export function StocksScreen() {
   const shimmer: ShimmerState =
     loading && list.fetchStatus === 'fetching' && !problem && isFocused ? 'running' : 'stopped';
 
-  const onRefresh = () => {
-    reconnectNow();
-    if (hasRows) {
-      const since = Date.now();
-      setPull({ phase: 'pulling', since });
-      refreshList().then(
-        () => setPull({ phase: 'landed', since }),
-        (error: unknown) => {
-          setPull({ phase: 'idle' });
-          // While the stream isn't live, the capsule already explains the outage.
-          if (error instanceof RequestError && error.whileLive) postNotice();
-        },
-      );
-      return;
-    }
-    setPull({ phase: 'refetching' });
-    void list.refetch().finally(() => setPull({ phase: 'idle' }));
-  };
-
-  // A pull that refetches ends its spinner once the request completes or pauses offline.
-  const refreshing =
-    pull.phase === 'pulling' ||
-    pull.phase === 'landed' ||
-    (pull.phase === 'refetching' && list.fetchStatus !== 'paused');
+  const { onRefresh, refreshing } = pull;
 
   const onTryAgain = () => {
     setRetrying(true);

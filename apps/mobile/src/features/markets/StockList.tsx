@@ -8,14 +8,11 @@
 // an error shows the screen's state view in the list's place, so pull to refresh still works.
 import { LegendList, type ViewToken } from '@legendapp/list/react-native';
 import { useIsFocused } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Platform,
   RefreshControl,
   useWindowDimensions,
-  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -25,7 +22,6 @@ import type { ListedAsset } from '@/core/api';
 import { useQuoteSubscription } from '@/core/realtime';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
-import { useTabBarClearance } from '@/ui/overlay';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from './row/RowFrame';
@@ -33,27 +29,11 @@ import { StockRow } from './row/StockRow';
 import { useRowLayout } from './row/useRowLayout';
 import { PlaceholderRow, SkeletonFadeContext } from './skeleton/SkeletonRow';
 import { useFadeIn } from './skeleton/useFadeIn';
+import { useEmptyHeight } from './useEmptyHeight';
 
 // The stream batches subscription changes over the same window, so committing the visible ids
 // more often than this would only re-render the list during a fling.
 const VISIBLE_COMMIT_MS = 250;
-
-/**
- * The height an empty list's view gets, so it centers between the title and the tab bar. On iOS
- * the list runs under the large title and the tab bar, so it's the list's height less both; on
- * Android the list already sits between the app bar and the tab bar, and fills its height.
- */
-function useEmptyHeight() {
-  const headerHeight = useHeaderHeight();
-  const tabBar = useTabBarClearance();
-  const [listHeight, setListHeight] = useState<number>();
-  const onLayout = (event: LayoutChangeEvent) => setListHeight(event.nativeEvent.layout.height);
-  const height =
-    Platform.OS === 'ios' && listHeight !== undefined
-      ? listHeight - headerHeight - tabBar
-      : undefined;
-  return { height, onLayout };
-}
 
 type Item = { kind: 'asset'; asset: ListedAsset } | { kind: 'placeholder'; index: number };
 

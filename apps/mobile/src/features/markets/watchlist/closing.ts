@@ -15,6 +15,8 @@ export const CHANNELS = 4;
 export type ScrollState = {
   offset: number;
   viewport: number;
+  /** The inset the system keeps at the top, such as under the iOS large title. */
+  insetTop: number;
   /** The inset the system keeps at the bottom, such as under the iOS tab bar. */
   insetBottom: number;
   /** The content's height, spacer included. */
@@ -42,7 +44,13 @@ export function createClosing(): Closing {
     height: Array.from({ length: CHANNELS }, () => makeMutable(0)),
     busy: makeMutable(0),
     kept: makeMutable(0),
-    scroll: makeMutable<ScrollState>({ offset: 0, viewport: 0, insetBottom: 0, content: 0 }),
+    scroll: makeMutable<ScrollState>({
+      offset: 0,
+      viewport: 0,
+      insetTop: 0,
+      insetBottom: 0,
+      content: 0,
+    }),
     card: makeMutable(1),
   };
 }
@@ -62,6 +70,7 @@ export function useClosing(): Closing {
   const scroll = useSharedValue<ScrollState>({
     offset: 0,
     viewport: 0,
+    insetTop: 0,
     insetBottom: 0,
     content: 0,
   });
@@ -108,12 +117,15 @@ export function spacerHeight(
 
 /**
  * The spacer the scroll offset still needs: the part of the viewport that would hang past the
- * rows' end without it. Zero whenever the list's end is out of view.
+ * rows' end without it, but no more than the list is scrolled, since an offset at its start never
+ * moves. Zero whenever the list's end is out of view, or the list is at its top.
  */
 export function neededSpacer(scroll: ScrollState, spacer: number): number {
   'worklet';
   const rows = scroll.content - spacer;
-  return Math.max(0, scroll.offset + scroll.viewport - scroll.insetBottom - rows);
+  const past = scroll.offset + scroll.viewport - scroll.insetBottom - rows;
+  const scrolled = scroll.offset + scroll.insetTop;
+  return Math.max(0, Math.min(past, scrolled));
 }
 
 /**

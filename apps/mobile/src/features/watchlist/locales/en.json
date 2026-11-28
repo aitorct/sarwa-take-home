@@ -14,5 +14,10 @@
     "watch": "Watch",
     "unwatch": "Unwatch",
     "remove": "Remove"
+  },
+  "empty": {
+    "title": "Nothing on your Watchlist yet",
+    "body": "Swipe a stock, or open it and tap the star, to add it here.",
+    "action": "Browse Stocks"
   }
 }

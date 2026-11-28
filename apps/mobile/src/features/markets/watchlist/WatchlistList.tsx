@@ -4,45 +4,78 @@
 // list tracks no visible rows. The rows' shared layout is measured from the whole market, as
 // Stocks measures it, so a leaving row never changes it (plan 008, Decision 4).
 //
-// A spacer after the card holds the content's height while slots close, so the scroll offset
-// never moves (closing.ts). The card draws its own corners and clips its rows, so removing the
-// first or the last row never changes a corner.
-import { useEffect, type ReactElement } from 'react';
-import { Platform, View } from 'react-native';
+// - A spacer after the card holds the content's height while slots close, so the scroll offset
+//   never moves (closing.ts). The card draws its own corners and clips its rows, so removing the
+//   first or the last row never changes a corner.
+// - While the list loads, placeholder rows fill the card, one per starred stock, and fade into the
+//   rows as Stocks' do (plan 006, Decision 13).
+// - The empty or error view centers between the title and the tab bar. While the last row's card
+//   fades out beneath it, it sits over the content, so the fading card moves nothing.
+import { useEffect, useRef, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Platform, RefreshControl, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ListedAsset } from '@/core/api';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
+import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
+import { RowCell } from '../row/RowFrame';
 import { StockRow } from '../row/StockRow';
 import { useRowLayout } from '../row/useRowLayout';
+import { PlaceholderRow, SkeletonFadeContext } from '../skeleton/SkeletonRow';
+import { useFadeIn } from '../skeleton/useFadeIn';
+import { useEmptyHeight } from '../useEmptyHeight';
 import { currentSpacer, settle, useClosing } from './closing';
 import { ClosingContext, Collapse } from './Collapse';
 import type { LeavingPhase } from './leaving';
 
 export function WatchlistList({
   assets,
+  placeholders,
   market,
   leaving,
   header,
+  emptyView,
+  shimmer,
+  refreshing,
+  onRefresh,
+  onScrolledChange,
   onLeave,
   onClosed,
 }: {
-  /** The rows to show, leaving ones included. */
-  assets: readonly ListedAsset[];
+  /** The rows to show, leaving ones included, or undefined while the list loads. */
+  assets: readonly ListedAsset[] | undefined;
+  /** How many placeholder rows stand in while the list loads. */
+  placeholders: number;
   /** Every stock in the market, which the rows' shared layout is measured from. */
   market: readonly ListedAsset[];
   leaving: ReadonlyMap<string, LeavingPhase>;
   header?: ReactElement;
+  /** The empty or error view, shown over the content. */
+  emptyView?: ReactElement;
+  shimmer: ShimmerState;
+  refreshing: boolean;
+  /** Pull to refresh, offered only while there are rows. */
+  onRefresh?: () => void;
+  /** Called when the list leaves its top or returns to it. */
+  onScrolledChange?: (scrolled: boolean) => void;
   onLeave: (id: string) => void;
   onClosed: (id: string) => void;
 }) {
-  const { layout, measure } = useRowLayout(market);
+  const { t } = useTranslation('common');
+  const { theme } = useUnistyles();
+  const { layout, templates, measure } = useRowLayout(market);
+  const { phase, fade, returns } = useFadeIn(assets, layout);
   const capsule = useCapsuleInset();
+  const empty = useEmptyHeight();
   const closing = useClosing();
-  const staying = assets.filter((asset) => !leaving.has(asset.id));
+
+  const rows = assets ?? [];
+  const staying = rows.filter((asset) => !leaving.has(asset.id));
   // The first row that stays drops its separator as soon as the rows above it start leaving.
   const firstStaying = staying[0]?.id;
   // Rows can return after the list emptied, so the card shows again at full opacity.
@@ -51,65 +84,124 @@ export function WatchlistList({
     if (hasRows) closing.card.set(1);
   }, [hasRows, closing]);
   // On Android the card fades as one layer, only while the last row's removal fades it.
-  const fading = staying.length === 0 && assets.length > 0;
+  const fading = staying.length === 0 && rows.length > 0;
 
+  // Reported only when it changes, from the UI thread.
+  const scrolled = useRef(false);
+  const reportScrolled = (next: boolean) => {
+    if (next === scrolled.current) return;
+    scrolled.current = next;
+    onScrolledChange?.(next);
+  };
+  const wasScrolled = closing.scroll;
   const onScroll = useAnimatedScrollHandler((event) => {
+    const before = wasScrolled.get().offset > 0;
     closing.scroll.set({
       offset: event.contentOffset.y,
       viewport: event.layoutMeasurement.height,
+      insetTop: event.contentInset?.top ?? 0,
       insetBottom: event.contentInset?.bottom ?? 0,
       content: event.contentSize.height,
     });
     settle(closing);
+    const now = event.contentOffset.y > 0;
+    if (now !== before) scheduleOnRN(reportScrolled, now);
   });
   const spacerStyle = useAnimatedStyle(() => ({ height: currentSpacer(closing) }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: closing.card.get() }));
 
+  const showsCard = assets === undefined || rows.length > 0;
   return (
     <ClosingContext value={closing}>
-      <SwipeGroup>
-        <Animated.ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          style={styles.list}
-          contentContainerStyle={styles.content(capsule)}
-          scrollIndicatorInsets={{ bottom: capsule }}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-        >
-          {measure}
-          <Animated.View
-            style={cardStyle}
-            needsOffscreenAlphaCompositing={Platform.OS === 'android' && fading}
-          >
-            {header}
-            <View style={styles.card}>
-              {assets.map((asset, index) => (
-                <Collapse
-                  key={asset.id}
-                  leaving={leaving.has(asset.id)}
-                  alone={staying.length === 1 && staying[0]?.id === asset.id}
-                  onClosed={() => onClosed(asset.id)}
-                >
-                  <StockRow
-                    asset={asset}
-                    position={{
-                      first: index === 0 || asset.id === firstStaying,
-                      last: false,
-                      inCard: true,
-                    }}
-                    layout={layout}
-                    variant="remove"
-                    onLeave={() => onLeave(asset.id)}
-                    exit={leaving.get(asset.id) === 'exiting'}
-                    swipeTestID={`swipe-${asset.id}`}
+      <SkeletonProvider state={phase === 'fading' ? 'frozen' : shimmer} showing={returns}>
+        <SkeletonFadeContext value={fade}>
+          <SwipeGroup>
+            <Animated.ScrollView
+              contentInsetAdjustmentBehavior="automatic"
+              style={styles.list}
+              contentContainerStyle={
+                emptyView ? styles.emptyContent(empty.height) : styles.content(capsule)
+              }
+              scrollIndicatorInsets={{ bottom: capsule }}
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              onLayout={empty.onLayout}
+              refreshControl={
+                onRefresh ? (
+                  <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={onRefresh}
+                    // Themed explicitly, as Stocks' is.
+                    tintColor={theme.colors.textSecondary}
+                    colors={[theme.colors.accent]}
+                    progressBackgroundColor={theme.colors.surfaceElevated}
                   />
-                </Collapse>
-              ))}
-            </View>
-          </Animated.View>
-          <Animated.View style={spacerStyle} />
-        </Animated.ScrollView>
-      </SwipeGroup>
+                ) : undefined
+              }
+            >
+              {measure}
+              {showsCard ? (
+                <Animated.View
+                  style={cardStyle}
+                  needsOffscreenAlphaCompositing={Platform.OS === 'android' && fading}
+                >
+                  {header}
+                  <View style={styles.card}>
+                    {assets === undefined
+                      ? Array.from({ length: placeholders }, (_, index) => (
+                          <RowCell
+                            key={`placeholder-${index}`}
+                            position={{ first: index === 0, last: false, inCard: true }}
+                          >
+                            <PlaceholderRow
+                              index={index}
+                              layout={layout}
+                              templates={templates}
+                              loadingLabel={t('loading')}
+                              fadeIn={returns > 0}
+                            />
+                          </RowCell>
+                        ))
+                      : rows.map((asset, index) => (
+                          <Collapse
+                            key={asset.id}
+                            leaving={leaving.has(asset.id)}
+                            alone={staying.length === 1 && staying[0]?.id === asset.id}
+                            onClosed={() => onClosed(asset.id)}
+                          >
+                            <StockRow
+                              asset={asset}
+                              position={{
+                                first: index === 0 || asset.id === firstStaying,
+                                last: false,
+                                inCard: true,
+                              }}
+                              layout={layout}
+                              variant="remove"
+                              onLeave={() => onLeave(asset.id)}
+                              exit={leaving.get(asset.id) === 'exiting'}
+                              swipeTestID={`swipe-${asset.id}`}
+                            />
+                          </Collapse>
+                        ))}
+                  </View>
+                </Animated.View>
+              ) : null}
+              {emptyView ? (
+                // Over the card while it fades out, then in the flow, so it scrolls when taller
+                // than the screen; the box is the same either way, so nothing moves.
+                <View
+                  style={showsCard ? styles.emptyOver(capsule) : styles.emptyInFlow(capsule)}
+                  pointerEvents="box-none"
+                >
+                  {emptyView}
+                </View>
+              ) : null}
+              <Animated.View style={spacerStyle} />
+            </Animated.ScrollView>
+          </SwipeGroup>
+        </SkeletonFadeContext>
+      </SkeletonProvider>
     </ClosingContext>
   );
 }
@@ -117,6 +209,15 @@ export function WatchlistList({
 const styles = StyleSheet.create((theme) => ({
   list: { flex: 1, backgroundColor: theme.colors.bg },
   content: (capsule: number) => ({ paddingBottom: theme.space[4] + capsule }),
+  // The empty view centers in the visible area, and grows past it at the largest text sizes, so
+  // its action stays reachable above the capsule.
+  emptyContent: (height: number | undefined) =>
+    height === undefined ? { flexGrow: 1 } : { minHeight: height },
+  emptyOver: (capsule: number) => ({
+    ...StyleSheet.absoluteFillObject,
+    paddingBottom: capsule,
+  }),
+  emptyInFlow: (capsule: number) => ({ flexGrow: 1, paddingBottom: capsule }),
   card: {
     marginHorizontal: theme.space[4],
     borderRadius: theme.radius.card,
