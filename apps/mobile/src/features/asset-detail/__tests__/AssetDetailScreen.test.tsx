@@ -177,6 +177,19 @@ describe('the detail screen', () => {
     expect(screen.getByLabelText('24-hour high, $191.00')).toBeOnTheScreen();
   });
 
+  it('reads the live price in the chart summary, though the chart stays still', async () => {
+    const setup = createTestMarket({ responses: responses() as Map<string, never> });
+    await mount(setup);
+    await wait(1000);
+    await act(async () =>
+      setup.market.store.apply([{ ...AAPL.quote, ts: Date.now() + 1, price: '188.00' }], 'frame'),
+    );
+    // The header's live price and 24-hour change, not the chart's last point.
+    expect(screen.getByRole('adjustable')).toHaveAccessibilityValue({
+      text: 'Started at $187.50, now $188.00, up 0.27%. Low $186.95, high $190.10.',
+    });
+  });
+
   it('opens Stocks for an id the cached list lacks', async () => {
     const setup = createTestMarket({ responses: responses() as Map<string, never> });
     await mount(setup, '/asset/NOPE');
@@ -269,12 +282,12 @@ describe('the detail screen', () => {
       text: 'Started at $187.50, now $189.23, up 0.92%. Low $186.95, high $190.10.',
     });
 
-    // From the live point, one step back lands on the point before it, and the header follows.
+    // From the latest point, one step back lands on the point before it, and the header follows.
     await act(async () =>
       fireEvent(chart, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } }),
     );
     expect(screen.getByRole('adjustable').props.accessibilityValue.text).toMatch(/^\S.*, \$/);
-    // The 3-point history fills to 240 points, so the step before the live point is the high.
+    // The 3-point history fills to 240 points, so the step before the latest point is the high.
     expect(screen.getByLabelText(/: Apple Inc\., Technology, /)).toHaveAccessibleName(
       '19:00: Apple Inc., Technology, $190.10, up 1.39%',
     );

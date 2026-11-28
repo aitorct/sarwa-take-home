@@ -25,6 +25,7 @@ import { formatPrice } from '@/lib/format';
 import { duration, easing } from '@/ui/motion';
 import { RangeSelector } from '@/ui/native';
 
+import { useRangeChange } from '../header/rangeChange';
 import { useRangeOptions } from '../rangeOptions';
 import { useDayRange } from '../stats/dayRange';
 import { useChartA11y } from './a11y';
@@ -224,7 +225,7 @@ export function ChartSection({
         scrub.set(null);
         return;
       }
-      // The values freeze as the scrub begins, so a tick or a refetch can't change them.
+      // The values freeze as the scrub begins, so a refetch or a new 5-minute point can't change them.
       scrub.set({ index, points: scrub.get()?.points ?? prepared, fromAdjustment: false });
     },
     [scrub],
@@ -237,6 +238,23 @@ export function ChartSection({
 
   const drawable =
     points && labels && (phase === 'ready' || phase === 'waiting' || phase === 'dimmed');
+  // The live price and its change over the drawn range, as the header shows them, for the spoken
+  // summary's "now": the chart is still, so its last point can trail the live price.
+  const liveChange = useRangeChange({
+    id,
+    range: range ?? view.selected,
+    base: range && range !== '1D' ? shown?.history.points[0]?.price : undefined,
+    precision,
+  });
+  const live =
+    headline && liveChange.spokenPercent
+      ? {
+          price: formatPrice(headline.price, { locale, precision }),
+          tone: liveChange.tone,
+          spokenPercent: liveChange.spokenPercent,
+        }
+      : undefined;
+
   // While a full-strength line is drawn, the chart is one adjustable element; while it's dimmed,
   // one that reads "Loading" (plan 007, Decision 12).
   const a11y = useChartA11y({
@@ -246,6 +264,7 @@ export function ChartSection({
     highPrice: labels?.highPrice ?? '',
     lowPrice: labels?.lowPrice ?? '',
     period: t(`common:periodSpoken.${range ?? view.selected}`),
+    live,
     stale,
     scrub,
   });

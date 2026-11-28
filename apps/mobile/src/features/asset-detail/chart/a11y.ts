@@ -1,12 +1,14 @@
 // The chart for screen readers, as plan 007, Decision 12, describes: one adjustable element whose
-// value sums the range up, and whose increments step through 12 points that include the high, the
-// low and the live point, scrubbing the header as a finger would, with no animation or haptic.
-// React Native reports no event when accessibility focus leaves an element, so the header returns
-// to live 3 seconds after the last adjustment, and at once when the adjustment reaches the live
-// point.
+// value sums the range up, with the live price the header shows, and whose increments step through
+// 12 points that include the high, the low and the latest point, scrubbing the header as a finger
+// would, with no animation or haptic. React Native reports no event when accessibility focus leaves
+// an element, so the header returns to live 3 seconds after the last adjustment, and at once when
+// the adjustment reaches the latest point.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AccessibilityActionEvent } from 'react-native';
+
+import type { Tone } from '@/lib/format';
 
 import { pickIndices } from './resample';
 import type { PreparedPoint } from './prepare';
@@ -26,6 +28,11 @@ export type ChartA11yInput = {
   lowPrice: string;
   /** The spoken period, such as "past 24 hours". */
   period: string;
+  /**
+   * The live price and its change over the range, as the header shows them. The chart is still, so
+   * its last point can trail the live price by up to a step; the summary's "now" reads the header's.
+   */
+  live: { price: string; tone: Tone; spokenPercent: string } | undefined;
   stale: boolean;
   scrub: ScrubStore;
 };
@@ -57,6 +64,7 @@ export function useChartA11y({
   highPrice,
   lowPrice,
   period,
+  live,
   stale,
   scrub,
 }: ChartA11yInput): ChartA11yProps | undefined {
@@ -82,7 +90,7 @@ export function useChartA11y({
   const first = points[0]!;
   const last = points[points.length - 1]!;
   const suffix = stale ? t('header.stale') : '';
-  const direction = (point: PreparedPoint) =>
+  const direction = (point: Pick<PreparedPoint, 'tone' | 'spokenPercent'>) =>
     t(`header.direction.${point.tone}`, { percent: point.spokenPercent });
 
   const at = step === null ? undefined : steps[step];
@@ -96,8 +104,8 @@ export function useChartA11y({
     : summary(
         t('chart.value', {
           start: first.price,
-          now: last.price,
-          direction: direction(last),
+          now: live?.price ?? last.price,
+          direction: live ? direction(live) : direction(last),
           low: lowPrice,
           high: highPrice,
         }),
@@ -107,7 +115,7 @@ export function useChartA11y({
   const moveTo = (next: number) => {
     const index = steps[next];
     if (index === undefined) return;
-    // The last step is the live point itself, so reaching it returns the header to live.
+    // The last step is the chart's latest point, so reaching it returns the header to live.
     if (next === steps.length - 1) {
       setStep(null);
       scrub.visible.set(0);
