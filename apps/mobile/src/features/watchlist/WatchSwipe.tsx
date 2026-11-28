@@ -47,7 +47,9 @@ export function WatchSwipe({
 
   // The haptic played on the UI thread; the store never plays one.
   const onCommit = () => {
-    markSwiped(id);
+    // The Watchlist's own row is frozen as it leaves, so a removal marks nothing: the Stocks row
+    // for the stock, mounted in the other tab, switches at once.
+    if (variant !== 'remove') markSwiped(id);
     const { add, remove } = watchlistStore.getState();
     if (removes) onLeave?.();
     if (removes) remove(id);
