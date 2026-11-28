@@ -20,7 +20,13 @@ const ICONS: Record<RowMenuIcon, number> = {
 const OPEN_RTL: number = require('./icons/north-west.xml');
 
 export function RowMenu({ anchor, direction, items, onDismiss }: RowMenuProps) {
+  // Read on every render, the closed ones included: Unistyles follows only the theme values a
+  // render reads, so a menu that rendered nothing through a theme change would open in the old one.
   const { theme, rt } = useUnistyles();
+  const scheme = rt.themeName;
+  const surface = theme.colors.surfaceElevated;
+  const label = theme.colors.textPrimary;
+  const icon = theme.colors.textSecondary;
   if (!anchor) return null;
   return (
     <View
@@ -29,10 +35,10 @@ export function RowMenu({ anchor, direction, items, onDismiss }: RowMenuProps) {
     >
       <Host
         style={RNStyleSheet.absoluteFill}
-        colorScheme={rt.themeName}
+        colorScheme={scheme}
         layoutDirection={direction === 'rtl' ? 'rightToLeft' : 'leftToRight'}
       >
-        <DropdownMenu expanded onDismissRequest={onDismiss} color={theme.colors.surfaceElevated}>
+        <DropdownMenu expanded onDismissRequest={onDismiss} color={surface}>
           <DropdownMenu.Trigger>
             <Text> </Text>
           </DropdownMenu.Trigger>
@@ -45,8 +51,8 @@ export function RowMenu({ anchor, direction, items, onDismiss }: RowMenuProps) {
                   onDismiss();
                 }}
                 elementColors={{
-                  textColor: theme.colors.textPrimary,
-                  leadingIconColor: theme.colors.textSecondary,
+                  textColor: label,
+                  leadingIconColor: icon,
                 }}
               >
                 <DropdownMenuItem.LeadingIcon>
@@ -55,11 +61,11 @@ export function RowMenu({ anchor, direction, items, onDismiss }: RowMenuProps) {
                       item.icon === 'open' && direction === 'rtl' ? OPEN_RTL : ICONS[item.icon]
                     }
                     size={24}
-                    tint={theme.colors.textSecondary}
+                    tint={icon}
                   />
                 </DropdownMenuItem.LeadingIcon>
                 <DropdownMenuItem.Text>
-                  <Text color={theme.colors.textPrimary}>{item.label}</Text>
+                  <Text color={label}>{item.label}</Text>
                 </DropdownMenuItem.Text>
               </DropdownMenuItem>
             ))}
