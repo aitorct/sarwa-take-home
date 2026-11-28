@@ -55,11 +55,11 @@ export function StatTiles({ id, precision, marketCap }: StatTilesProps) {
   ];
 
   return (
-    <View style={styles.grid}>
+    <View style={oneColumn.value ? styles.column : styles.grid}>
       {tiles.map((tile) => (
         <View
           key={tile.key}
-          style={styles.tile(oneColumn.value)}
+          style={oneColumn.value ? styles.tile : [styles.tile, styles.half]}
           accessible
           accessibilityLabel={t('tiles.spoken', { label: tile.label, value: tile.value })}
         >
@@ -134,16 +134,16 @@ const styles = StyleSheet.create((theme) => ({
     gap: GAP,
     paddingHorizontal: MARGIN,
   },
-  tile: (oneColumn: boolean) => ({
-    flexBasis: oneColumn ? '100%' : '45%',
-    flexGrow: 1,
+  tile: {
     padding: PADDING,
     paddingVertical: 12,
     gap: 2,
     borderRadius: theme.radius.tile,
     borderCurve: 'continuous',
     backgroundColor: theme.colors.surface,
-  }),
+  },
+  half: { flexBasis: '45%', flexGrow: 1 },
+  column: { gap: GAP, paddingHorizontal: MARGIN },
   label: { ...theme.typography.caption, color: theme.colors.textSecondary },
   value: { ...theme.typography.tileValue, color: theme.colors.textPrimary },
   measure: { position: 'absolute', opacity: 0, start: 0, top: 0, alignItems: 'flex-start' },
