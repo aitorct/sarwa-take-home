@@ -11,6 +11,7 @@
 //   from scrolling while a held press scrubs.
 import type { Range } from '@markets/contracts';
 import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, ScrollView, View } from 'react-native';
@@ -21,6 +22,7 @@ import { RequestError, useAssetDetail, useAssetList, useRefreshDetail } from '@/
 import { useQuoteSubscription, useReconnectNow } from '@/core/realtime';
 import { useFullScreenState, usePostNotice } from '@/core/status';
 import { retryFailedLogos } from '@/ui/logo';
+import { useScreenBottomInset } from '@/ui/overlay';
 import { StateView } from '@/ui/state';
 
 import { ChartSection } from './chart/ChartSection';
@@ -60,6 +62,14 @@ export function AssetDetailScreen() {
   // Everything failed while connected: the detail answered with an error and no cached list names
   // the stock.
   const failed = !asset && detail.isError && !notFound;
+  // The error view centers between the header and the tab bar. On iOS the scroll view runs under
+  // both, so it takes the scroll view's height less theirs, as the lists' empty views do; on Android
+  // the scroll view sits between them, and the view fills it.
+  const headerHeight = useHeaderHeight();
+  const tabBar = useScreenBottomInset();
+  const [viewport, setViewport] = useState<number>();
+  const errorHeight =
+    Platform.OS === 'ios' && viewport !== undefined ? viewport - headerHeight - tabBar : undefined;
   useFullScreenState(failed && isFocused);
 
   // Pull to refresh reconnects, then reloads the detail and the selected range once each.
@@ -116,7 +126,8 @@ export function AssetDetailScreen() {
           contentInsetAdjustmentBehavior="automatic"
           style={styles.screen}
           // Only the error view fills the screen; content keeps its own height.
-          contentContainerStyle={[styles.content, failed && styles.fill]}
+          contentContainerStyle={failed ? styles.error(errorHeight) : styles.content}
+          onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
           scrollEventThrottle={16}
           // Only Android's app bar changes color; iOS keeps the system's scroll-edge effect.
           onScroll={
@@ -178,7 +189,7 @@ export function AssetDetailScreen() {
               ) : null}
             </FadeFromSkeleton>
           )}
-          <View style={styles.bottom} />
+          {failed ? null : <View style={styles.bottom} />}
         </ScrollView>
       </GestureDetector>
     </>
@@ -190,7 +201,7 @@ const styles = StyleSheet.create((theme) => ({
   // No flex growth: on iOS the scroll view spans the whole screen under the bars, so growing would
   // add the screen's leftover height below About as empty space.
   content: { paddingTop: 16, gap: 24 },
-  // The full-screen error view centers in the screen.
-  fill: { flexGrow: 1 },
+  // The full-screen error view: the visible height on iOS, the scroll view's on Android.
+  error: (height: number | undefined) => (height === undefined ? { flexGrow: 1 } : { height }),
   bottom: { height: 32 },
 }));

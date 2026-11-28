@@ -9,7 +9,7 @@ import { Platform, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { useAppBarHeights } from '@/ui/navigation';
-import { useTabBarClearance } from '@/ui/overlay';
+import { useScreenBottomInset } from '@/ui/overlay';
 
 import { StateView } from './StateView';
 
@@ -30,7 +30,7 @@ export function RouteError({ error, retry, title, actionLabel, onError }: RouteE
   const headerHeight = useHeaderHeight();
   // Android's root screens draw the app bar over the screen, outside this view's route.
   const appBar = useAppBarHeights();
-  const tabBar = useTabBarClearance();
+  const tabBar = useScreenBottomInset();
 
   // Once per error: a re-render, or an effect run twice in development, doesn't report it again.
   const reported = useRef<Error | null>(null);

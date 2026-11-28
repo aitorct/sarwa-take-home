@@ -7,11 +7,11 @@ import { useState } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 
 import type { AppBarHeights } from '@/ui/native';
-import { useTabBarClearance } from '@/ui/overlay';
+import { useScreenBottomInset } from '@/ui/overlay';
 
 export function useEmptyHeight(appBar?: AppBarHeights) {
   const headerHeight = useHeaderHeight();
-  const tabBar = useTabBarClearance();
+  const tabBar = useScreenBottomInset();
   const [listHeight, setListHeight] = useState<number>();
   const onLayout = (event: LayoutChangeEvent) => setListHeight(event.nativeEvent.layout.height);
   let height: number | undefined;

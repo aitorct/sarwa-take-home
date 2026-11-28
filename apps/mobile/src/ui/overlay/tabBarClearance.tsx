@@ -35,7 +35,12 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The distance from the bottom of the window to the top of the tab bar. */
+/**
+ * The distance from the bottom of the window to the top of the tab bar, for views outside the
+ * tabs' screens, such as the capsule in the root overlay. A screen inside the tabs uses
+ * `useScreenBottomInset`: on iOS its safe area already includes the tab bar, so adding the bar's
+ * height again would count it twice.
+ */
 export function useTabBarClearance(): number {
   const fallback = useSafeAreaInsets().bottom + TAB_BAR_HEIGHT;
   const measured = useSyncExternalStore(subscribe, () => snapshot);
