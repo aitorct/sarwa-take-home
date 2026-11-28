@@ -29,9 +29,9 @@ describe('GET /assets', () => {
     for (const asset of assets) expect([72, 73]).toContain(asset.sparkline.points.length);
   });
 
-  it('answers with what the market says at that moment', async () => {
-    const response = await get('/assets');
-    expect(response.json()).toEqual({ assets: testMarket().list(TEST_NOW) });
+  it('answers with what the market says at that moment, adding each icon’s URL', async () => {
+    const { assets } = AssetListResponse.parse((await get('/assets')).json());
+    expect(assets.map(({ logoUrl: _, ...asset }) => asset)).toEqual(testMarket().list(TEST_NOW));
   });
 
   it('asks clients and proxies not to keep the response', async () => {

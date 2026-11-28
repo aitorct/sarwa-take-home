@@ -10,6 +10,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { targetsFor, type Switches } from './dev/switches.ts';
 import type { Market } from './engine/market.ts';
 import { apiError } from './errors.ts';
+import { logoUrl } from './logos.ts';
 
 export type RestOptions = {
   readonly market: Market;
@@ -18,6 +19,8 @@ export type RestOptions = {
   readonly latency: () => number;
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly switches: Switches;
+  /** Each asset's icon file in logos/, by id; an asset without one gets no `logoUrl`. */
+  readonly logoFiles: ReadonlyMap<string, string>;
 };
 
 /** The switch targets a request to one of the asset routes matches. */
@@ -41,8 +44,15 @@ function requestTargets(request: FastifyRequest): readonly string[] {
  */
 export function assetRoutes(
   app: FastifyInstance,
-  { market, clock, latency, sleep, switches }: RestOptions,
+  { market, clock, latency, sleep, switches, logoFiles }: RestOptions,
 ): void {
+  /** The asset with its icon's URL, built from the request's host, when it has an icon. */
+  const withLogo = <T extends { id: string }>(request: FastifyRequest, asset: T): T => {
+    const file = logoFiles.get(asset.id);
+    const url = file === undefined ? undefined : logoUrl(request, file);
+    return url === undefined ? asset : { ...asset, logoUrl: url };
+  };
+
   void app.register(async (scope) => {
     // Each response waits its latency plus any delay switched on for it, then fails if its
     // target is switched to fail.
@@ -65,11 +75,13 @@ export function assetRoutes(
     const knownId = (id: string): boolean =>
       AssetId.safeParse(id).success && market.has(id) && !switches.isHidden(id);
 
-    scope.get('/assets', async (): Promise<AssetListResponse> => ({
-      assets: market.list(
-        clock(),
-        market.ids.filter((id) => !switches.isHidden(id)),
-      ),
+    scope.get('/assets', async (request): Promise<AssetListResponse> => ({
+      assets: market
+        .list(
+          clock(),
+          market.ids.filter((id) => !switches.isHidden(id)),
+        )
+        .map((asset) => withLogo(request, asset)),
     }));
 
     scope.get<{ Params: { id: string } }>('/assets/:id', async (request, reply) => {
@@ -77,7 +89,7 @@ export function assetRoutes(
       if (!knownId(id)) {
         return reply.code(404).send(apiError('not_found', `No asset with the id ${id}`));
       }
-      const detail: AssetDetail = market.detail(id, clock());
+      const detail: AssetDetail = withLogo(request, market.detail(id, clock()));
       return detail;
     });
 

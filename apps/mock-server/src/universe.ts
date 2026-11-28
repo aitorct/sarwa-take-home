@@ -33,7 +33,21 @@ export type UniverseAsset = {
   readonly averageDailyVolume: number;
   /** One or two factual sentences, with no rankings or figures, so they don't go out of date. */
   readonly description: string;
+  /**
+   * The company's icon in logos/, named with the first 8 hex digits of its SHA-256, as record 0013
+   * describes; logos/SOURCES.md records where it came from.
+   */
+  readonly logo?: string;
 };
+
+/** Each asset's icon file, by id, for the assets that have one. */
+export function logoFilesOf(universe: readonly UniverseAsset[]): ReadonlyMap<string, string> {
+  const files = new Map<string, string>();
+  for (const asset of universe) {
+    if (asset.logo !== undefined) files.set(asset.id, asset.logo);
+  }
+  return files;
+}
 
 type StockDetails = Omit<UniverseAsset, 'symbol' | 'assetClass' | 'currency' | 'precision'> & {
   readonly symbol?: string;
@@ -53,6 +67,7 @@ function stock({ symbol, ...details }: StockDetails): UniverseAsset {
 export const UNIVERSE: readonly UniverseAsset[] = [
   stock({
     id: 'NVDA',
+    logo: 'NVDA-7c0de131.png',
     name: 'NVIDIA Corp.',
     sector: 'technology',
     sharesOutstanding: 24_300_000_000,
@@ -65,6 +80,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'AAPL',
+    logo: 'AAPL-59a36a82.png',
     name: 'Apple Inc.',
     sector: 'technology',
     sharesOutstanding: 14_800_000_000,
@@ -77,6 +93,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'MSFT',
+    logo: 'MSFT-f511aaca.png',
     name: 'Microsoft Corp.',
     sector: 'technology',
     sharesOutstanding: 7_430_000_000,
@@ -89,6 +106,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'GOOGL',
+    logo: 'GOOGL-5644cf70.png',
     name: 'Alphabet Inc.',
     sector: 'communication-services',
     sharesOutstanding: 12_100_000_000,
@@ -101,6 +119,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'AMZN',
+    logo: 'AMZN-a419c524.png',
     name: 'Amazon.com Inc.',
     sector: 'consumer-discretionary',
     sharesOutstanding: 10_700_000_000,
@@ -113,6 +132,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'AVGO',
+    logo: 'AVGO-c00c8f2e.png',
     name: 'Broadcom Inc.',
     sector: 'technology',
     sharesOutstanding: 4_720_000_000,
@@ -125,6 +145,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'META',
+    logo: 'META-4922e337.png',
     name: 'Meta Platforms Inc.',
     sector: 'communication-services',
     sharesOutstanding: 2_520_000_000,
@@ -137,6 +158,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'TSLA',
+    logo: 'TSLA-b21157b7.png',
     name: 'Tesla Inc.',
     sector: 'consumer-discretionary',
     sharesOutstanding: 3_220_000_000,
@@ -149,6 +171,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   stock({
     id: 'BRK-B',
     symbol: 'BRK.B',
+    logo: 'BRK-B-97ab49d2.png',
     name: 'Berkshire Hathaway Inc.',
     sector: 'financials',
     sharesOutstanding: 2_160_000_000,
@@ -161,6 +184,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'LLY',
+    logo: 'LLY-d793b450.png',
     name: 'Eli Lilly and Co.',
     sector: 'health-care',
     sharesOutstanding: 946_000_000,
@@ -173,6 +197,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'JPM',
+    logo: 'JPM-4bc29209.png',
     name: 'JPMorgan Chase & Co.',
     sector: 'financials',
     sharesOutstanding: 2_750_000_000,
@@ -185,6 +210,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'WMT',
+    logo: 'WMT-62268a34.png',
     name: 'Walmart Inc.',
     sector: 'consumer-staples',
     sharesOutstanding: 7_970_000_000,
@@ -197,6 +223,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'ORCL',
+    logo: 'ORCL-9bb748aa.png',
     name: 'Oracle Corp.',
     sector: 'technology',
     sharesOutstanding: 2_840_000_000,
@@ -208,6 +235,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'V',
+    logo: 'V-b58de635.png',
     name: 'Visa Inc.',
     sector: 'financials',
     sharesOutstanding: 1_940_000_000,
@@ -220,6 +248,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'MA',
+    logo: 'MA-92a0617e.png',
     name: 'Mastercard Inc.',
     sector: 'financials',
     sharesOutstanding: 905_000_000,
@@ -232,6 +261,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'XOM',
+    logo: 'XOM-af0eae4c.png',
     name: 'Exxon Mobil Corp.',
     sector: 'energy',
     sharesOutstanding: 4_260_000_000,
@@ -244,6 +274,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'NFLX',
+    logo: 'NFLX-d732fc6e.png',
     name: 'Netflix Inc.',
     sector: 'communication-services',
     sharesOutstanding: 4_240_000_000,
@@ -256,6 +287,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'JNJ',
+    logo: 'JNJ-ce2c2fd7.png',
     name: 'Johnson & Johnson',
     sector: 'health-care',
     sharesOutstanding: 2_410_000_000,
@@ -268,6 +300,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'COST',
+    logo: 'COST-c5e6be10.png',
     name: 'Costco Wholesale Corp.',
     sector: 'consumer-staples',
     sharesOutstanding: 443_000_000,
@@ -280,6 +313,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'AMD',
+    logo: 'AMD-32447760.png',
     name: 'Advanced Micro Devices',
     sector: 'technology',
     sharesOutstanding: 1_620_000_000,
@@ -291,6 +325,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'BAC',
+    logo: 'BAC-462d246e.png',
     name: 'Bank of America Corp.',
     sector: 'financials',
     sharesOutstanding: 7_400_000_000,
@@ -303,6 +338,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'HD',
+    logo: 'HD-e2dcccf9.png',
     name: 'The Home Depot Inc.',
     sector: 'consumer-discretionary',
     sharesOutstanding: 995_000_000,
@@ -315,6 +351,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'PG',
+    logo: 'PG-5e5fd1ca.png',
     name: 'Procter & Gamble Co.',
     sector: 'consumer-staples',
     sharesOutstanding: 2_340_000_000,
@@ -327,6 +364,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'CVX',
+    logo: 'CVX-bee8511a.png',
     name: 'Chevron Corp.',
     sector: 'energy',
     sharesOutstanding: 2_000_000_000,
@@ -339,6 +377,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'UNH',
+    logo: 'UNH-5d1fba07.png',
     name: 'UnitedHealth Group Inc.',
     sector: 'health-care',
     sharesOutstanding: 906_000_000,
@@ -351,6 +390,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'KO',
+    logo: 'KO-c756e6fc.png',
     name: 'The Coca-Cola Co.',
     sector: 'consumer-staples',
     sharesOutstanding: 4_300_000_000,
@@ -362,6 +402,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'CAT',
+    logo: 'CAT-1fc6db1d.png',
     name: 'Caterpillar Inc.',
     sector: 'industrials',
     sharesOutstanding: 468_000_000,
@@ -373,6 +414,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'CRM',
+    logo: 'CRM-61d88d6f.png',
     name: 'Salesforce Inc.',
     sector: 'technology',
     sharesOutstanding: 955_000_000,
@@ -385,6 +427,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'MCD',
+    logo: 'MCD-e4c74353.png',
     name: 'McDonald’s Corp.',
     sector: 'consumer-discretionary',
     sharesOutstanding: 714_000_000,
@@ -396,6 +439,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'MRK',
+    logo: 'MRK-90b36949.png',
     name: 'Merck & Co. Inc.',
     sector: 'health-care',
     sharesOutstanding: 2_500_000_000,
@@ -408,6 +452,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'DIS',
+    logo: 'DIS-055ca56a.png',
     name: 'The Walt Disney Co.',
     sector: 'communication-services',
     sharesOutstanding: 1_800_000_000,
@@ -420,6 +465,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'PEP',
+    logo: 'PEP-23ded0f6.png',
     name: 'PepsiCo Inc.',
     sector: 'consumer-staples',
     sharesOutstanding: 1_370_000_000,
@@ -431,6 +477,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'LIN',
+    logo: 'LIN-ccdf6c72.png',
     name: 'Linde plc',
     sector: 'materials',
     sharesOutstanding: 470_000_000,
@@ -443,6 +490,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'NEE',
+    logo: 'NEE-b8de4f29.png',
     name: 'NextEra Energy Inc.',
     sector: 'utilities',
     sharesOutstanding: 2_060_000_000,
@@ -455,6 +503,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'INTC',
+    logo: 'INTC-767513f2.png',
     name: 'Intel Corp.',
     sector: 'technology',
     sharesOutstanding: 4_370_000_000,
@@ -467,6 +516,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'BA',
+    logo: 'BA-f4e83c1b.png',
     name: 'The Boeing Co.',
     sector: 'industrials',
     sharesOutstanding: 760_000_000,
@@ -478,6 +528,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'PFE',
+    logo: 'PFE-468ebf58.png',
     name: 'Pfizer Inc.',
     sector: 'health-care',
     sharesOutstanding: 5_690_000_000,
@@ -490,6 +541,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'ADBE',
+    logo: 'ADBE-119219d8.png',
     name: 'Adobe Inc.',
     sector: 'technology',
     sharesOutstanding: 420_000_000,
@@ -502,6 +554,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'PLD',
+    logo: 'PLD-fb87869d.png',
     name: 'Prologis Inc.',
     sector: 'real-estate',
     sharesOutstanding: 928_000_000,
@@ -513,6 +566,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
   }),
   stock({
     id: 'NKE',
+    logo: 'NKE-9a015a90.png',
     name: 'Nike Inc.',
     sector: 'consumer-discretionary',
     sharesOutstanding: 1_480_000_000,

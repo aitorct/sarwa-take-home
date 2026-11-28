@@ -5,19 +5,22 @@ import { controlRoutes } from './dev/control.ts';
 import { targetsFor } from './dev/switches.ts';
 import { apiError } from './errors.ts';
 import type { Logger } from './log.ts';
+import { logoRoutes, type Logos } from './logos.ts';
 import { assetRoutes, type RestOptions } from './rest.ts';
 import { MAX_MESSAGE_BYTES, type StreamHub } from './stream.ts';
 
 export type AppOptions = RestOptions & {
   readonly log: Logger;
   readonly hub: StreamHub;
+  /** The icon files the logo route serves, loaded at startup. */
+  readonly logos: Logos;
 };
 
 /**
  * The server's routes and socket, for `main.ts` and for tests, which call it through Fastify's
  * `inject`.
  */
-export function buildApp({ log, hub, ...rest }: AppOptions): FastifyInstance {
+export function buildApp({ log, hub, logos, ...rest }: AppOptions): FastifyInstance {
   const { switches, sleep } = rest;
   const app = fastify({
     // Fastify's own JSON logger stays off; the server prints readable lines through `log`.
@@ -41,6 +44,7 @@ export function buildApp({ log, hub, ...rest }: AppOptions): FastifyInstance {
 
   app.get('/health', async () => ({ status: 'ok' }));
   assetRoutes(app, rest);
+  logoRoutes(app, { logos, switches, sleep });
 
   // The socket. A message over 64 KB closes the connection with code 1009, through ws's maxPayload.
   void app.register(fastifyWebsocket, { options: { maxPayload: MAX_MESSAGE_BYTES } });
