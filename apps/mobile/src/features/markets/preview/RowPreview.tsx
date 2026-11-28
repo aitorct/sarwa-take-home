@@ -2,8 +2,8 @@
 // row's sparkline is, beside the live price and the week's change, so the number and the line
 // always agree. The row already shows the day, so the preview shows the next range, 1W.
 //
-// - Its header is the row's own, the monogram and the symbol with the watched star over the name,
-//   so the bold word stays the same as the preview lifts out of the row.
+// - Its header is the row's own, the logo and the symbol with the watched star over the name, so
+//   the bold word stays the same as the preview lifts out of the row.
 // - Its layout, full or header only, is decided at press-in and kept while it shows, since iOS
 //   reads the preview's size once, as it opens. The line is 96 points tall, about 3.5:1, near the
 //   app's other charts, so a week isn't flattened.
@@ -32,7 +32,7 @@ import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { Icon, ICON_BOX_SCALE } from '@/ui/icons';
-import { Monogram } from '@/ui/logo';
+import { AssetLogo } from '@/ui/logo';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonBlock, SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
@@ -107,7 +107,7 @@ function skeletonPath(size: { w: number; h: number }) {
   return builder.build();
 }
 
-export type PreviewStock = Pick<ListedAsset, 'id' | 'name' | 'symbol' | 'precision'>;
+export type PreviewStock = Pick<ListedAsset, 'id' | 'name' | 'symbol' | 'precision' | 'logoUrl'>;
 
 export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: PreviewLayout }) {
   const { t } = useTranslation(['markets', 'common']);
@@ -171,7 +171,12 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
         accessibilityValue={value === undefined ? undefined : { text: value }}
       >
         <View style={styles.header}>
-          <Monogram id={asset.id} symbol={asset.symbol} scale={textScale} />
+          <AssetLogo
+            id={asset.id}
+            symbol={asset.symbol}
+            logoUrl={asset.logoUrl}
+            scale={textScale}
+          />
           <Identity id={asset.id} symbol={asset.symbol} name={asset.name} />
         </View>
         <View style={styles.priceLine}>

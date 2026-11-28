@@ -107,6 +107,7 @@ export function RowA11y({
   variant = 'row',
   tileLabel,
   onPressChange,
+  logoUrl,
   children,
 }: {
   id: string;
@@ -119,6 +120,8 @@ export function RowA11y({
   tileLabel?: string;
   /** Called as a press starts and ends, so a tile keeps its stock while pressed. */
   onPressChange?: (pressed: boolean) => void;
+  /** The company's logo, for the iOS preview's header. */
+  logoUrl: string | undefined;
   children: ReactNode;
 }) {
   const { t } = useTranslation(['markets', 'watchlist']);
@@ -247,7 +250,7 @@ export function RowA11y({
       ) : null}
       {Platform.OS === 'ios' ? (
         <Link.Preview style={previewSize(window, previewLayout)}>
-          <RowPreview asset={{ id, name, symbol, precision }} layout={previewLayout} />
+          <RowPreview asset={{ id, name, symbol, precision, logoUrl }} layout={previewLayout} />
         </Link.Preview>
       ) : null}
     </Link>

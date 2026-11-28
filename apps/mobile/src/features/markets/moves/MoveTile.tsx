@@ -300,6 +300,7 @@ export function MoveTile({
         name={asset.name}
         symbol={asset.symbol}
         precision={asset.precision}
+        logoUrl={asset.logoUrl}
         variant="tile"
         tileLabel={label}
         onPressChange={onPressChange}

@@ -38,8 +38,18 @@ export function Monogram({
   size?: number;
 }) {
   return (
-    <View style={styles.circle(monogramIndex(id), size * scale)}>
-      <Text style={styles.letter(size * LETTER_RATIO)} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
+    <View
+      style={styles.circle(monogramIndex(id), size * scale)}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {/* The letter is decoration: the symbol beside it already reads. */}
+      <Text
+        style={styles.letter(size * LETTER_RATIO)}
+        maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
+        accessible={false}
+        importantForAccessibility="no"
+      >
         {symbol.charAt(0)}
       </Text>
     </View>
