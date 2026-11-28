@@ -61,3 +61,32 @@ describe('the feedback map', () => {
     expect(nativePresetName('impactLight')).toBe('SystemImpactLight');
   });
 });
+
+describe('the played-haptics report', () => {
+  afterEach(() => {
+    jest.requireActual<typeof import('../feedback')>('../feedback').onFeedbackPlayed();
+  });
+
+  it('reports each haptic played in development, with its preset, until stopped', async () => {
+    const { feedback, onFeedbackPlayed } =
+      jest.requireActual<typeof import('../feedback')>('../feedback');
+    const played: unknown[] = [];
+    onFeedbackPlayed((entry) => played.push(entry));
+
+    feedback.toggleOn.play();
+    feedback.swipeThreshold.play();
+    // The system menu plays its own haptic on iOS, so the map plays none and reports none.
+    feedback.menuOpen.play();
+    // Reports reach the JavaScript thread through scheduleOnRN, which Jest runs as a microtask.
+    await Promise.resolve();
+    expect(played).toEqual([
+      { name: 'toggleOn', preset: 'impactLight' },
+      { name: 'swipeThreshold', preset: 'selection' },
+    ]);
+
+    onFeedbackPlayed();
+    feedback.toggleOff.play();
+    await Promise.resolve();
+    expect(played).toHaveLength(2);
+  });
+});

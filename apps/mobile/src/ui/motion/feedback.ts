@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { Presets, Settings } from 'react-native-pulsar';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import {
   FEEDBACK_MOTION,
@@ -27,6 +28,34 @@ const silent = () => {
   'worklet';
 };
 
+/** A haptic that played: the interaction and the system preset it played. */
+export type PlayedFeedback = { name: FeedbackName; preset: SystemPreset };
+
+let playedListener: ((played: PlayedFeedback) => void) | undefined;
+
+/**
+ * Hears every haptic played, in development builds only, for the gallery's log, which is how the
+ * iOS simulator's haptics are checked. Pass nothing to stop.
+ */
+export function onFeedbackPlayed(listener?: (played: PlayedFeedback) => void): void {
+  playedListener = listener;
+}
+
+function reportPlayed(name: FeedbackName, preset: SystemPreset) {
+  playedListener?.({ name, preset });
+}
+
+/** A preset's player, which in development also reports what it played, from either thread. */
+function player(name: FeedbackName, preset: SystemPreset): () => void {
+  const play = PLAYERS[preset];
+  if (!__DEV__) return play;
+  return () => {
+    'worklet';
+    play();
+    scheduleOnRN(reportPlayed, name, preset);
+  };
+}
+
 const PLATFORM = Platform.OS === 'android' ? 'android' : 'ios';
 const ANDROID_API_LEVEL = Platform.OS === 'android' ? Number(Platform.Version) : 0;
 
@@ -48,7 +77,7 @@ export type Feedback = {
 export const feedback = Object.fromEntries(
   (Object.keys(PRESETS) as FeedbackName[]).map((name) => {
     const preset = PRESETS[name];
-    return [name, { motion: FEEDBACK_MOTION[name], play: preset ? PLAYERS[preset] : silent }];
+    return [name, { motion: FEEDBACK_MOTION[name], play: preset ? player(name, preset) : silent }];
   }),
 ) as Record<FeedbackName, Feedback>;
 

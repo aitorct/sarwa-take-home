@@ -1,4 +1,4 @@
-export { feedback, type Feedback } from './feedback';
+export { feedback, onFeedbackPlayed, type Feedback, type PlayedFeedback } from './feedback';
 export { type FeedbackName } from './feedbackMap';
 export { diffSlots, rollSteps, type RollMode, type Slot } from './diffSlots';
 export { reducedMotion, useMotionPreference } from './preference';
