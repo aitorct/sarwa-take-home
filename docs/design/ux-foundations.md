@@ -102,7 +102,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 
 | Layer | iOS | Android |
 |---|---|---|
-| Header | Standard navigation bar with the glass back button, the symbol as the inline title, shown at all times, and the star as the trailing item. Content scrolls under the bar's scroll-edge effect. | Top app bar with the back arrow, which mirrors in right-to-left layouts, the symbol as the title, and the star as an action |
+| Header | Standard navigation bar with the glass back button, the symbol as the inline title, shown at all times, and the star as the trailing item. Content scrolls under the bar's scroll-edge effect. | Top app bar with the back arrow, which mirrors in right-to-left layouts, the symbol as the title, and the star as an action. It takes `app-bar-scrolled` once the content scrolls under it, as on Stocks, and `bg` again at the top. |
 | Identity line | "Apple Inc. · Technology", small, with the name in the primary tone | Same |
 | Price | Display-size number, about 40 points, with rolling digits | Same |
 | Change line | "▲ +$2.31 (+1.25%)" in its tone, then the context label | Same |
