@@ -20,8 +20,8 @@ The Markets design tokens, generated from [`tokens.json`](tokens.json), exported
 | `up` | `#08703C` | `#3DD68C` | A rise: change text, sparklines. Reserved for performance, and always paired with a sign and an arrow. |
 | `down` | `#C0262D` | `#FF6B6B` | A fall: change text, sparklines. Reserved for performance, and always paired with a sign and an arrow. |
 | `neutral` | `{text-secondary}` | `{text-secondary}` | An unchanged value, 0.00%, shown without an arrow. |
-| `stale` | `{text-tertiary}` | `{text-tertiary}` | Prices and changes that may be out of date, always with a clock glyph, and the chart's line and live dot while stale. |
-| `chart-line` | `{accent}` | `{accent}` | The detail chart's line and live dot. |
+| `stale` | `{text-tertiary}` | `{text-tertiary}` | Prices and changes that may be out of date, always with a clock glyph, and the chart's line while stale. |
+| `chart-line` | `{accent}` | `{accent}` | The detail chart's line. |
 | `chart-fill` | `#2E4BFF29` | `#6E86FF3D` | Top stop of the chart's gradient, fading to clear at the base. |
 | `chart-reference` | `{text-tertiary}` | `{text-tertiary}` | The dotted line at the range's start price. |
 | `skeleton` | `#ECEEF1` | `#252A33` | Skeleton blocks while content loads. |

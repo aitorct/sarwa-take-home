@@ -28,7 +28,7 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps |
 | `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out, the capsule leaving, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
-| `duration.pulseLive` / `duration.pulseReconnect` | 1600 / 1200 ms | One loop of the live dot's halo and of the connecting and reconnecting dot |
+| `duration.pulseReconnect` | 1200 ms | One loop of the connecting and reconnecting dot |
 | `duration.shimmer` | 1300 ms | One skeleton sweep |
 | `delay.dimLoading` | 300 ms | Wait before a slow load shows: dimming the old line, switching the header to the new period, and starting the shimmer |
 | `delay.starPop` | 120 ms | Wait before the row's watched star pops in or out, so it lands as the row settles |
@@ -46,9 +46,9 @@ Curves use Reanimated's `Easing` functions, passed to `withTiming` ([docs](https
 |---|---|---|---|
 | `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering and leaving; small swaps at `duration.fast` |
 | `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph and the capsule leaving. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
-| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, reduced-motion cross-fades. A scrub's start and end use it over `duration.fast`. Opacity has no mass, and a linear fade reads as an even dissolve. |
+| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the chart's line turning gray, reduced-motion cross-fades. A scrub's start and end use it over `duration.fast`. Opacity has no mass, and a linear fade reads as an even dissolve. |
 | `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The connecting and reconnecting dot's pulse |
-| `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer and the halo |
+| `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer |
 
 No token uses an ease-in curve, because it delays the moment the user is watching. The pulse eases both ways because it loops, so there's no moment to delay.
 
@@ -181,13 +181,12 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 4. **Choreography:**
    - **Different point counts:** Skia can only morph paths with the same number of points, so every range is resampled to the same count. The resampler keeps the true high and low points, so the chart, its labels and the boundary haptic agree.
    - **The curve:** the line uses monotone cubic interpolation, so it's smooth and never overshoots the real high or low. Both shapes of a morph use the same curve, so the morph stays smooth throughout.
-   - **Live ticks never trigger a morph.** The hook animates only while a range switch is in flight, and a tick redraws the last point directly, which meets the fourth check in the [charts record](../decisions/0004-charts.md): no whole-line wobble.
+   - **Live ticks never move the chart** (4.7). The hook animates only while a range switch is in flight; a refetch that keeps the body but brings a new last point redraws that point directly, so the line never wobbles as a whole, which meets the fourth check in the [charts record](../decisions/0004-charts.md).
    - **A second switch before the first settles** starts from the shape currently drawn: the hook snapshots the interpolated path as the new start. This is the charts record's fallback, chosen now.
    - **A late response** for a range the user has already left is ignored.
    - **Returning from the background:** the refetched line replaces the old one in one cross-fade over `duration.standard` with `easing.fade`, never a morph, so the time away doesn't animate as a change.
    - **Cross-fades** of every kind, a refetched line, the return from the background and reduced motion's switch, change the two shapes' opacities. Where the lines cross, they lighten to about 75% of their color halfway through the 200 ms fade. Adding the new shapes to the old with `plus` blending would hold the resting color, but its offscreen layers draw on every frame, morphs and scrubs included, and cost 14 late frames in plan 007's frame check on the Android emulator, so it waits for a way to draw them only during a fade. Identical data doesn't fade.
    - **The high and low labels** fade out over `duration.fast` as the morph starts, and the new range's labels fade in over the morph's last `duration.fast`, so they never ride the moving line. Under reduced motion they cross-fade with the lines over `duration.standard`.
-   - **The live dot** sits on the drawn line's end through the morph. Leaving 1D, it fades out over `duration.fast`; arriving on 1D, it fades in over the morph's last `duration.fast`.
    - **The header:** the change and the context label keep the previous range until the new range's data arrives or `delay.dimLoading` passes, whichever comes first, so a fast load never flashes "—". When the data comes first, both cross-fade over `duration.fast` as the morph starts; otherwise 4.5 applies.
 5. **Haptic:** `selection`, once per committed change, and none when the selected range is tapped again.
 6. **Reduced motion:** the old and new lines cross-fade over `duration.standard` with `easing.fade`, as two paths in one canvas.
@@ -217,7 +216,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** holding on the chart for `delay.scrubHold`, through the app's own `Gesture.Pan().activateAfterLongPress`, passed to Victory Native as a custom gesture. Victory's own press state isn't used: it resets whenever the chart's data changes, which every tick does.
 2. **Purpose:** lets the user read the past directly.
 3. **Motion:**
-   - **Entry:** the scrub dissolves in over `duration.fast` with `easing.fade`, everything on one value: the cursor line and dot and the time chip fade in, the line after the cursor dims and its fill drops, and the high and low labels fade out, as does the live dot on 1D, since the scrubbed point isn't the current price. A linear fade spreads the change evenly across the frames, where an ease-out did most of it in the first one and read as a snap. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing.
+   - **Entry:** the scrub dissolves in over `duration.fast` with `easing.fade`, everything on one value: the cursor line and dot and the time chip fade in, the line after the cursor dims and its fill drops, and the high and low labels fade out. A linear fade spreads the change evenly across the frames, where an ease-out did most of it in the first one and read as a snap. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing.
    - **The line shows where the reader is:** up to the cursor, the line and its fill stay in the accent; after it, the line dims to about 30% and the fill drops. The split moves with the cursor every frame, and it cross-fades in and out with the cursor.
    - **The cursor** is a 1-point line in the tertiary tone that fades out toward the baseline, starting just below the time chip. The dot is the accent with a ring in the card's color and a soft halo.
    - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
@@ -242,19 +241,21 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - The React profiler shows the header and the time chip re-rendering at most once per change of the matched point during a scrub, and the rest of the screen only as the scrub starts and ends.
    - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. The header returns to live 3 seconds after the last adjustment, or at once when an adjustment reaches the live point, since React Native reports no event when focus leaves the chart.
 
-### 4.7 Live dot on 1D
+### 4.7 The chart stays still
 
-1. **Trigger:** 1D is shown and the stream is live.
-2. **Purpose:** marks "now" and shows that the line is still moving.
-3. **Motion:** a halo grows from 1 to 2.5 times the dot's size while fading from 0.35 to 0, over `duration.pulseLive`, linear and repeating. Skia draws it from shared values.
+1. **Trigger:** any range is shown while prices tick.
+2. **Purpose:** the chart shows history at the range's step and the header shows the live price, as finance apps do, so the line is calm to read and to scrub. A pulsing live dot moving with every tick belongs to a LIVE range, a nice-to-have, which would bring one back.
+3. **Motion:** none on a tick. The line changes only when its data does:
+   - **1D** gains a point when the stream's tail adds its 5-minute point, and refetches when its 24-hour reference moves, about every 5 minutes; each new body cross-fades, as 4.4 describes.
+   - **Other ranges** refetch once per step while shown, every 30 minutes on 1W, and the new data cross-fades the same way, or redraws only the last point when the body is unchanged.
+   - The line's end is the range's latest point: on 1D the tail's last point, otherwise the price when the range was fetched. It can trail the header by up to one step.
 4. **Choreography:**
-   - The dot sits on the drawn line's end, read from the path on the UI thread, so it follows ticks and morphs alike. The pulse keeps its own rhythm, independent of ticks, so it stays calm.
-   - **While scrubbing,** the dot and its halo fade out with the scrub's entry, over `duration.fast`, since the header then shows the scrubbed point rather than the current price, and the cursor's dot is the only one on the chart. On release they fade back in as the cursor fades out, and the loop restarts at scale 1, where the dot covers the halo.
-   - **When stale,** the dot turns gray over `duration.standard` with `easing.fade`, and the halo finishes its fade and stops.
-   - **Between ranges,** see 4.4.
+   - **While scrubbing,** nothing can change under the finger: new data waits for the release.
+   - **When stale,** the line turns gray over `duration.standard` with `easing.fade`.
+   - **The 1D high and low labels** read the 24-hour tiles, so they agree with them; when the price has set a new high or low and moved off it, 1D refetches so the line catches up.
 5. **Haptic:** none.
-6. **Reduced motion:** a static dot that turns gray at once when stale.
-7. **Acceptance criteria:** neither the live dot nor its halo shows once the scrub's entry, `duration.fast`, has ended, and the pulse restarts at scale 1 on release; it stops within one loop of going stale, leaving no ring, and starts again on the first live tick.
+6. **Reduced motion:** the same, since nothing moves; the line turns gray at once when stale.
+7. **Acceptance criteria:** over 10 seconds of ticks, the header changes and the chart's pixels don't; the React profiler shows no render of `PriceChart` or its layers on a tick.
 
 ### 4.8 Skeletons and the cross-fade into content
 
@@ -347,7 +348,7 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] Each preset's feel. On Android 14 and later compared with the AndroidX fallback presets below Android 14, on an Android 12 emulator, and that nothing plays with touch feedback off.
 - [ ] Silence with System Haptics off on iOS.
 - [ ] First-play latency with and without preloading, and that Pulsar's audio stand-in is off in release builds.
-- [ ] The cadence of both pulses, and the gray when stale.
+- [ ] The cadence of the connecting pulse, and the chart's gray when stale.
 - [ ] The capsule: the glass entering next to the tab bar, the snackbar's feel on Android, the minimum dwell, how long "Live" shows, and any jump when the padding shrinks at the end of a list.
 - [ ] The animated star inside the detail header on both platforms, with no double press response from the native glass toolbar item.
 - [ ] The shimmer's speed, its highlight in both themes, and flashes when loading is fast.
@@ -363,7 +364,7 @@ Static screens can't show motion, so the Design System artifact's Motion card ha
 - rolling digits on ticks up and down;
 - the header star's press and pop, and a row swipe with its threshold;
 - the range morph, on paths with equal point counts;
-- the live dot's pulse, and the dot going stale;
+- the live dot's pulse, and the dot going stale, kept for a LIVE range, since the app's chart is still (4.7);
 - the skeleton shimmer and its fade into content;
 - the capsule stepping through its states.
 

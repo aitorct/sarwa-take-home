@@ -10,7 +10,7 @@ Motion and haptics are specified in [`motion.md`](motion.md), and tokens in [`to
 - **Failures stay local.** A state replaces only the part that failed, and data the user already has is never cleared.
 - **App-wide problems use the status capsule.** Full-screen states appear only when there is nothing to show, and the capsule hides while one is on screen, so the app never says the same thing twice.
 - **Connection problems recover on their own.** No connection state has a button: the stream reconnects with backoff, and data that failed to load refetches once the connection is back. Content that can't load while the connection is down shows its skeleton, not a message, because the status capsule already says why. A manual "Try again" appears only when a request fails while the app is connected, after its automatic retries.
-- **Live but calm.** In lists, prices update in place on every tick with no flash, and tabular figures keep the digits from shifting; the sparkline shows the shape of the day. The detail screen's price rolls its digits, the one expressive moment for a single number.
+- **Live but calm.** In lists, prices update in place on every tick with no flash, and tabular figures keep the digits from shifting; the sparkline shows the shape of the day. The detail screen's price rolls its digits, the one expressive moment for a single number, while its chart stays still: it shows history at the range's step, and only the header follows each tick.
 - **Native chrome, one brand.** Navigation, menus and controls follow each platform. The brand lives in color, numeric typography, the row and the chart.
 
 ## 2. Stocks
@@ -106,7 +106,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 | Identity line | "Apple Inc. · Technology", small, with the name in the primary tone | Same |
 | Price | Display-size number, about 40 points, with rolling digits | Same |
 | Change line | "▲ +$2.31 (+1.25%)" in its tone, then the context label | Same |
-| Chart | Chart-first: edge-to-edge and tall, about a third of the screen, with high and low labels at their points, a dotted reference line at the range's start price, and a live dot on 1D | Same |
+| Chart | Chart-first: tall, about a third of the screen, running in from the left edge and ending at the screen margin on the right, with high and low labels at their points and a dotted reference line at the range's start price. Still as prices tick: 1D gains a point every 5 minutes, and other ranges refresh once per step | Same |
 | Range selector | Native segmented control, full width | Material 3's connected button group, full width |
 | Stat tiles | A 2 × 2 grid: 24-hour low, 24-hour high, market cap, 24-hour volume | Same |
 | About, footnote | An "About" section title over the full description in a card, then "Simulated market data · Prices in USD" | Same |
@@ -150,7 +150,7 @@ The sector sits in the identity line.
 | Nothing cached, connection down | Skeletons, holding still, with the capsule | Skeleton | Skeleton |
 | Everything failed while connected | A full-screen error with Try again, only when no cached list names the stock. Back still works. | | |
 | Unknown id from a deep link | No message: the Stocks tab opens at its root instead | | |
-| Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Frozen at the last point; the live dot turns gray | Unchanged |
+| Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Unchanged, with the line gray | Unchanged |
 
 The header's title never shows a placeholder. It stays empty until the stock's symbol is known, such as on a cold deep link with nothing cached, then shows it. It doesn't change while stale or scrubbing. The star waits for the stock the same way, from the list cache or the detail, so it can never watch an id that doesn't exist.
 
@@ -159,7 +159,7 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 ### Interactions
 
 - **Range switch:** the selection haptic, and the chart morphs. The change and the context label update with it. Every range is prefetched once 1D loads, so switches feel instant.
-- **Scrub:** press and hold starts it, and scrolling locks. The cursor follows the finger, a tick plays on crossing the range's high or low, and the header shows the scrubbed price, its change from the range start and its time. On release, the header returns to the live price. Ticks that arrive during a scrub update the chart's last point but not the header.
+- **Scrub:** press and hold starts it, and scrolling locks. The cursor follows the finger, a tick plays on crossing the range's high or low, and the header shows the scrubbed price, its change from the range start and its time. On release, the header returns to the live price. Ticks never move the chart, so the line holds still under the finger, and during a scrub they don't update the header.
 - **Star:** the header item adds or removes the stock, with the star's spring and the toggle haptic.
 - **Pull to refresh:** refetches the detail and the selected range, and reconnects at once if the stream is down. Scrubbing starts only on press-and-hold, so vertical drags still scroll and refresh.
 - **Back:** native, with the edge swipe on iOS and the system back gesture on Android. Going back resets the range.
@@ -172,8 +172,8 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 - **The chart** is one adjustable element.
   - **Label:** "Price chart, past 24 hours".
   - **Value:** "Started at $185.11, now $187.42, up 1.25%. Low $184.90, high $188.02.", adding ", may be out of date" before the closing period while stale.
-  - **Adjusting:** swiping up or down steps through 12 points, evenly spaced and including the high, the low and the live point. Each step reads its time, price and change, such as "2:00 PM, $186.20, up 0.59%", adding ", high" or ", low" where it applies, and the header updates as if scrubbed, reading "2:00 PM: Apple Inc., Technology, $186.20, up 0.59%".
-  - **Returning to live:** 3 seconds after the last adjustment, or at once when an adjustment reaches the live point, the header shows the live price and the period again. React Native reports no event when accessibility focus leaves an element, so the time stands in for it.
+  - **Adjusting:** swiping up or down steps through 12 points, evenly spaced and including the high, the low and the latest point. Each step reads its time, price and change, such as "2:00 PM, $186.20, up 0.59%", adding ", high" or ", low" where it applies, and the header updates as if scrubbed, reading "2:00 PM: Apple Inc., Technology, $186.20, up 0.59%".
+  - **Returning to live:** 3 seconds after the last adjustment, or at once when an adjustment reaches the latest point, the header shows the live price and the period again. React Native reports no event when accessibility focus leaves an element, so the time stands in for it.
   - **Other states:** while the chart dims or shows its skeleton, it's one element that reads "Loading". After an error it isn't adjustable: its message is text, and Try again is its own button.
 - **Range segments** read as full words, such as "1 week" and "1 semana", never "1W".
 - **The star** reads "Add Apple Inc. to Watchlist" or "Remove Apple Inc. from Watchlist".
@@ -201,7 +201,7 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 
 - Opened from a row, the header shows the row's price on the first frame. With 1D selected, its percent equals the row's change.
 - Opened from a row, the header's title shows the symbol on the first frame on both platforms, and keeps showing it while the screen scrolls.
-- Each range updates the change and its label, and every chart ends at the live price.
+- Each range updates the change and its label. The chart stays still as prices tick: 1D gains a point every 5 minutes, and other ranges refresh once per step while shown.
 - Once 1D has loaded and 2 seconds have passed at the default latency, switching to any range shows no dim and no skeleton.
 - While scrubbing, the header shows the scrubbed price, its change and its time. On release, it shows the live price and the period again.
 - With the mock server's history failure switched on for 1W, the header and stats still show, the chart offers Try again, and the other ranges keep working.
@@ -288,7 +288,7 @@ The status capsule is rendered once at app level and floats above the tab bar on
 | Reconnecting | The stream has been down or silent for 3 seconds after being live | "Reconnecting…" with a pulsing gray dot |
 | Offline | The stream is down past the grace period, and the device reports no network | "You're offline" with a Wi-Fi-slash glyph |
 | Can't reach the market | The stream has been down for about 10 seconds while the device has a network | "Can't reach the market" with the same glyph |
-| Back to live | The stream connects again after the capsule showed a problem | "Live" with a solid accent dot, the same as the chart's live dot, for a moment; then the capsule leaves |
+| Back to live | The stream connects again after the capsule showed a problem | "Live" with a solid accent dot for a moment; then the capsule leaves |
 | Refresh failed | A pull to refresh failed while the stream was live and data stays on screen | "Couldn't refresh" with a static gray dot, for a few seconds |
 
 The stream counts as connected once it sends the latest prices the app asked for, or, when the app needs no prices, as on an empty Watchlist, its first heartbeat. A problem that was showing when the app left stays until the stream is connected again.
@@ -300,7 +300,7 @@ The stream counts as connected once it sends the latest prices the app asked for
 - **Nothing moves:** rows and headers stay in place, and the list's bottom padding grows by the capsule's height while it shows.
 - **Stale means "this is the last price we received, and it may have moved since."** While the capsule shows a problem, every price is marked stale:
   - rows switch the price, change and sparkline to the tertiary tone and add a clock glyph at the price's start, so the mark doesn't rely on color;
-  - the detail screen switches the price and change to the tertiary tone and shows "Last updated 2:31 PM", and the chart's line and live dot turn gray;
+  - the detail screen switches the price and change to the tertiary tone and shows "Last updated 2:31 PM", and the chart's line turns gray;
   - screen readers add "may be out of date".
   - The marks clear when the capsule shows "Live".
 - **Skeletons** shimmer while a request is in flight and the capsule shows no problem, and hold still once it shows one.
@@ -349,7 +349,7 @@ The stream counts as connected once it sends the latest prices the app asked for
 | Header star | Off: an outline in `text-primary`. On: filled in the accent. The shape carries the state, not only the color. Both share the same outer edge, so the star doesn't change size when it fills: SF Symbols' `star` and `star.fill` are drawn to match, and any custom star gives its filled version the same stroke as the outline. | A 44-point or 48 dp target | iOS: `Stack.Toolbar.Button` with SF Symbols. Android: React Native with Reanimated, hosted through `Stack.Toolbar.View` |
 | Stat tile | A label above a value, on a grouped-card surface | Two per row, one per row at the largest text sizes | React Native |
 | Range selector | Six text segments, never disabled. iOS: a capsule track with a capsule thumb. iOS keeps the system's 32-point height, below the 44-point target, because its next native size, 49 points, looks too large. Android: Material 3's connected button group. The selected button morphs into a full pill in the accent, and the others keep the group's rounded outer ends and 8 dp inner corners, 2 dp apart, with no checkmark. Plan 003 settled it after trying `SegmentedButton`, whose checkmark suits filters rather than a choice of range. | Full width | `ui/native`: SwiftUI's segmented picker through Expo UI on iOS; on Android, Material's `ToggleButton`s with `ButtonGroupDefaults`' connected shapes, from a local Expo module hosted in Expo UI's `Host`, because Expo UI 58 doesn't expose them |
-| Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels set above the high and below the low and kept 16 points inside the edges, live dot. While scrubbing: the line dims to 30% after the cursor, with no fill there; a 1-point cursor in `text-tertiary`, fading toward the baseline, with a haloed dot; the high and low labels fade out; and a time chip, a capsule on `surface-elevated` with a hairline `separator` border and its text in `chart-label`, centered on the cursor and clamped 8 points inside the chart. Variants: loading, dimmed, skeleton, inline error while connected (the still skeleton line with a glyph, the message and a bordered Try again), stale, scrubbing. | A 240-point plot, the line's travel from the high to the low, with a band above and below for the labels and the chip, each the chip's height: 284 points in all at the default text size, growing at most 8 points as chart text follows the system's size up to 1.3 times. Full-bleed: the line and fill reach the screen edge; on 1D the line ends at the live dot, inset by the halo's radius, 10 points, so the pulse is never cut. | Victory Native and Skia, with the labels and the chip as React Native text over the canvas |
+| Chart card | A smooth line drawn with monotone cubic interpolation, so it never overshoots the real high or low, a soft gradient, a dotted reference line, high and low labels set above the high and below the low and kept 16 points inside the edges. No live dot: the chart is still, and the header carries the live price. While scrubbing: the line dims to 30% after the cursor, with no fill there; a 1-point cursor in `text-tertiary`, fading toward the baseline, with a haloed dot; the high and low labels fade out; and a time chip, a capsule on `surface-elevated` with a hairline `separator` border and its text in `chart-label`, centered on the cursor and clamped 8 points inside the chart. Variants: loading, dimmed, skeleton, inline error while connected (the still skeleton line with a glyph, the message and a bordered Try again), stale, scrubbing. | A 240-point plot, the line's travel from the high to the low, with a band above and below for the labels and the chip, each the chip's height: 284 points in all at the default text size, growing at most 8 points as chart text follows the system's size up to 1.3 times. The line and fill run in from the left screen edge, and they and the reference line end at the 16-point screen margin on the right, where the header, the range selector and the tiles end, so the latest point never runs into the edge. | Victory Native and Skia, with the labels and the chip as React Native text over the canvas |
 | Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (connecting, reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | About 40 points tall on iOS; at least 48 dp on Android | React Native, with `expo-glass-effect` on iOS |
 | Stale mark | Price, change and sparkline in the tertiary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
 | Skeletons | The same shapes as the final layout, with one shared shimmer per screen while something is loading. They hold still while the connection is down, since nothing is loading, and under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |

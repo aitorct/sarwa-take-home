@@ -66,7 +66,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 | `cover` | The mark and three rows |
 | `stock-row` | Live, watched, neutral, swiping, stale, loading and the largest text size |
 | `long-press` | The iOS context menu with its preview, and the Android menu anchored to the row |
-| `chart` | Live 1D with the live dot, scrubbing, a range loading, failed while connected, connection down, and stale |
+| `chart` | Live 1D with the live dot, scrubbing, a range loading, failed while connected, connection down, and stale. The app's chart is still, with no live dot, and ends at the screen margin ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)) |
 | `price-header` | The context label's three states: the period, scrubbing and stale |
 | `range-selector` | The iOS segmented control, Android's connected button group, and the Spanish labels |
 | `stat-tiles` | The stat tiles, About and the footnote, in English and Spanish |
@@ -92,3 +92,4 @@ Some decision records were written before this spec. Accepted records aren't rew
 | [0005 Styling](../decisions/0005-styling.md) | Tone variants for the change pill and the price tint, and Reanimated helpers that animate colors for the tint | The change is colored text and rows have no tint, so the tone variants serve the change text, and the color-animation helpers aren't needed |
 | [0006 Localization](../decisions/0006-localization.md) | FormatJS's `PluralRules` polyfill loads with its built-in detection, only where Hermes lacks support | Number formatting uses FormatJS's `NumberFormat` polyfill on both platforms, because Hermes on iOS has no `formatToParts`, compact notation or sign display; [record 0009](../decisions/0009-number-formatting.md) records it, and 0006's header links it |
 | [0008 Testing](../decisions/0008-testing.md) | Expo SDK 58 bundles jest-expo 58.0.15 | SDK 58.1.0 bundles jest-expo ~58.0.16, and plan 003 installed 58.0.16 |
+| [0010 Market API](../decisions/0010-market-api.md) | Lists among the app's needs that every chart ends at the live price | Every chart is still: ticks move the header, 1D gains the tail's 5-minute points, and other ranges refetch once per step ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)). The API is unchanged |
