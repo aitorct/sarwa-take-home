@@ -9,6 +9,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { LiveDataSection } from './sections/LiveDataSection';
 import { RangeSelectorSection } from './sections/RangeSelectorSection';
 import { RollingNumberSection } from './sections/RollingNumberSection';
+import { StatesSection } from './sections/StatesSection';
 
 export function GalleryScreen() {
   const { t } = useTranslation('gallery');
@@ -22,6 +23,7 @@ export function GalleryScreen() {
       <RollingNumberSection />
       <RangeSelectorSection />
       <LiveDataSection />
+      <StatesSection />
     </ScrollView>
   );
 }

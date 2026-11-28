@@ -83,5 +83,9 @@
     "notice": "Simular un fallo al actualizar",
     "fullScreenOn": "Activar el estado de pantalla completa",
     "fullScreenOff": "Desactivar el estado de pantalla completa"
+  },
+  "states": {
+    "title": "Estados",
+    "fail": "Hacer fallar esta pantalla"
   }
 }

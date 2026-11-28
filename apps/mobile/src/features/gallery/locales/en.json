@@ -83,5 +83,9 @@
     "notice": "Post a failed refresh",
     "fullScreenOn": "Full-screen state on",
     "fullScreenOff": "Full-screen state off"
+  },
+  "states": {
+    "title": "States",
+    "fail": "Fail this screen"
   }
 }

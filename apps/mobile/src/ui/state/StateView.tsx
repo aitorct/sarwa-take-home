@@ -1,6 +1,6 @@
 // A full-screen state, such as an error or an empty market, as docs/design/ux-foundations.md,
-// section 6, describes: a 48-point symbol in the tertiary tone, a title, a short body and at most
-// one action, 16, 8 and 24 points apart, at most about 300 points wide, in balanced lines. It
+// section 6, describes: a 48-point symbol in the tertiary tone, a title, a short body when there is
+// one, and at most one action, 16, 8 and 24 points apart, at most about 300 points wide, in balanced lines. It
 // fades in over `duration.standard`, under reduced motion too, since it's an opacity change. Its
 // text arrives translated, as every `ui` component's does.
 import { Text, View } from 'react-native';
@@ -18,7 +18,8 @@ const ENTER = FadeIn.duration(duration.standard)
 export type StateViewProps = {
   icon: IconName;
   title: string;
-  body: string;
+  /** What happened and what to do, when the title alone doesn't say it. */
+  body?: string;
   /** The one visible action, such as "Try again". */
   action?: { label: string; onPress: () => void };
   /** An action only for screen readers, such as "Check again" where pulling is the visible way. */
@@ -32,7 +33,9 @@ export function StateView({ icon, title, body, action, accessibilityAction }: St
       <View
         style={styles.content}
         accessible={accessibilityAction !== undefined}
-        accessibilityLabel={accessibilityAction ? `${title}. ${body}` : undefined}
+        accessibilityLabel={
+          accessibilityAction ? [title, body].filter(Boolean).join('. ') : undefined
+        }
         accessibilityActions={
           accessibilityAction ? [{ name: 'activate', label: accessibilityAction.label }] : undefined
         }
@@ -45,9 +48,11 @@ export function StateView({ icon, title, body, action, accessibilityAction }: St
           <Text style={styles.title} accessibilityRole="header" textBreakStrategy="balanced">
             {title}
           </Text>
-          <Text style={styles.body} textBreakStrategy="balanced">
-            {body}
-          </Text>
+          {body ? (
+            <Text style={styles.body} textBreakStrategy="balanced">
+              {body}
+            </Text>
+          ) : null}
         </View>
         {action ? (
           <View style={styles.action}>

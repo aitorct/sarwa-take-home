@@ -9,3 +9,4 @@ export {
   type LogRecord,
   type LogSink,
 } from './logger';
+export { reportRenderError } from './renderError';

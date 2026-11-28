@@ -15,5 +15,6 @@
     "liveAgain": "Los precios vuelven a estar en vivo"
   },
   "loading": "Cargando",
-  "tryAgain": "Reintentar"
+  "tryAgain": "Reintentar",
+  "routeError": "Algo salió mal"
 }

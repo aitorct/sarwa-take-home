@@ -15,5 +15,6 @@
     "liveAgain": "Prices are live again"
   },
   "loading": "Loading",
-  "tryAgain": "Try again"
+  "tryAgain": "Try again",
+  "routeError": "Something went wrong"
 }
