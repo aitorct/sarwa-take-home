@@ -1,12 +1,14 @@
 // A stock's monogram: its symbol's first letter on one of four circles, picked from a hash of its
-// id so a stock keeps its color everywhere. docs/design/tokens.md lists the circles. It fills a
-// logo's circle while the logo loads, after it fails, and where a company has none. The circle and
-// its letter grow with the text, up to the row's cap, and the letter keeps the same share of the
-// circle at every size: 15 points in a row's 36-point circle, 10 in a 24-point one.
+// id so a stock keeps its color everywhere. docs/design/tokens.md lists the circles. It's the
+// fallback: it fills a logo's circle after the logo fails and where a company has none, while a
+// logo still loading shows its empty circle. The circle and its letter grow by the caller's scale,
+// and the letter keeps the same share of the circle at every size: 15 points in a row's 36-point
+// circle, 10 in a 24-point one. The letter ignores the system's text size itself, since the scale
+// already carries it, capped where each caller caps it.
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP } from '../theme';
+import { MONOGRAM_SIZE } from '../theme';
 
 const CIRCLES = ['monogram1', 'monogram2', 'monogram3', 'monogram4'] as const;
 
@@ -32,7 +34,7 @@ export function Monogram({
 }: {
   id: string;
   symbol: string;
-  /** The row's text scale, capped at `ROW_TEXT_SCALE_CAP`. */
+  /** The text scale, as the caller caps it: the row's 1.3, or the iOS bar title's 21/17. */
   scale: number;
   /** The circle's size before the text scale, in points. */
   size?: number;
@@ -45,8 +47,8 @@ export function Monogram({
     >
       {/* The letter is decoration: the symbol beside it already reads. */}
       <Text
-        style={styles.letter(size * LETTER_RATIO)}
-        maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
+        style={styles.letter(size * scale * LETTER_RATIO)}
+        allowFontScaling={false}
         accessible={false}
         importantForAccessibility="no"
       >
