@@ -30,7 +30,14 @@ The Watchlist renders its rows in one card inside a Reanimated scroll view, with
 
 ## Validation
 
-- **Plan 008's check,** on 2026-11-28, on the iOS 27.2 simulator (iPhone 18 Pro) and the Pixel_10_Pro emulator (API 37), with development builds: a middle row removed by swipe. Legend List's layout animation opened the gaps above; the card in a scroll view kept the slot filled, with nothing above moving and no gap. Plan 008 then measures every removal path and position frame by frame, and profiles release builds; its results are added here.
+- **Plan 008's check,** on 2026-11-28, on the iOS 27.2 simulator (iPhone 18 Pro) and the Pixel_10_Pro emulator (API 37), with development builds: a middle row removed by swipe. Legend List's layout animation opened the gaps above; the card in a scroll view kept the slot filled, with nothing above moving and no gap. Plan 008 then measures every removal path and position frame by frame, and profiles release builds; its results follow.
+- **The removals, frame by frame,** on development builds, from simulator recordings for geometry and the emulator's 60 fps recordings for timing:
+  - iOS by swipe: the first, a middle and the last row, and the last row of a scrolled list. Nothing above the slot moved (0.00 to 0.33 points, the corner's anti-aliasing aside), the rows below and the card's edge stayed within 0.17 points of the slot, no background showed inside the card, and every step was monotonic.
+  - Android by swipe and from the menu: the rows below within 0.75 dp of the slot and the card's edge within 1.11 dp, the collapse within 1.8 dp of `easing.move`.
+  - The menus: the slide starts 2 frames after the menu's last frame on iOS, and the waits follow the motion setting, as `motion.md` 4.11 records; under reduced motion the row and its slot go in one frame, 2 frames after the menu has closed.
+  - The only row, by swipe and from the menu: the card and the caption fade while the empty state fades in, in its own place.
+- **The release profile,** with all 40 stocks watched, ten removals beginning with the first row: no hang on iOS. On Android the first run had 14 late frames, up to 44 ms, against 1 for ten swipes that return home. Every mounted sparkline queued an extra synchronous redraw on each tick, through Skia's Reanimated mapper. Once sparklines passed shared values only while fading, the same ten removals had no late frame, against 1 of 17 ms for the returns, on the same build.
+- **The cold start** on the Android release build: 104 to 117 ms with all 40 stocks watched and 89 to 132 ms with 30, within plan 006's 131 to 148 ms, so the Watchlist renders its rows at mount.
 - **If a check fails** on the full matrix or the release profile, the work stops and Aitor chooses between another approach, a relaxed criterion or closing the gap at once.
 
 ## Alternatives considered
@@ -42,7 +49,7 @@ The Watchlist renders its rows in one card inside a Reanimated scroll view, with
 
 ## Consequences
 
-- **Every watched row mounts with the Watchlist,** and native tabs mount both tabs at launch, so up to 40 rows with their Skia sparklines mount at startup and re-render on their own ticks behind Stocks. Plan 008 profiles the cold start and the ticks with every stock watched; if the cost shows, the card renders its rows only once the tab is first focused.
+- **Every watched row mounts with the Watchlist,** and native tabs mount both tabs at launch, so up to 40 rows with their Skia sparklines mount at startup and re-render on their own ticks behind Stocks. Plan 008 profiled the cold start and the ticks with every stock watched and found no cost that shows, so the rows mount with the screen. Each mounted row's sparkline must stay cheap on a tick, as the release profile showed.
 - **Two list components** share the same row: `StockList` on Legend List and `WatchlistList` on a scroll view. The row, its swipe and its menus stay one implementation, and the rows' shared layout is measured from the whole market in both.
 - **The removal runs on the UI thread from one call,** with no React state updates and no layout events during it, since a React commit in flight delays Reanimated's own commits.
 
