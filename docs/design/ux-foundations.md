@@ -185,8 +185,8 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 - The header's title is drawn by the system: on iOS it grows a few steps and then caps, as in Apple's own apps, and on Android it follows font scaling. A symbol is far shorter than the 15 characters Apple suggests for a title, so it never truncates.
 - The identity line wraps rather than truncating the name.
 - The price scales up to about 1.3 times its size and stays on one line.
-- The context label wraps onto its own line.
-- The stat tiles become one column.
+- The context label sits beside the change while the longest label it can show fits there, every period, a scrubbed time and "Last updated", and on its own line otherwise. The line is decided once per language, text size and price width, so the label never moves between ranges or during a scrub.
+- The stat tiles become one column when fixed samples, the longest label and the widest price and compact value the language can show, don't fit two to a row. The layout is decided once per language and text size, so it never changes with the stock.
 - The chart keeps its height.
 - The native selector is checked at the largest iOS size and at 200% on Android; six two-character labels are its best case.
 
