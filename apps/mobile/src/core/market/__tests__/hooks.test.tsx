@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 import { useAssetList, useQueriesOnline, useRefreshAssetList } from '@/core/api/hooks';
 import { RequestError } from '@/core/api/client';
 import {
+  useBiggestMoves,
   useDayChange,
   useLiveQuote,
   useQuoteSubscription,
@@ -36,6 +37,11 @@ function Price({ id, label }: { id: string; label: string }) {
 function Change({ id }: { id: string }) {
   const day = useDayChange(id);
   return <Text accessibilityLabel="change">{day?.change ?? '—'}</Text>;
+}
+
+function Moves({ ids, active = true }: { ids: string[]; active?: boolean }) {
+  const { rise, fall } = useBiggestMoves(ids, { active, holdMs: 5000 });
+  return <Text accessibilityLabel="moves">{`${rise?.id ?? '—'} ${fall?.id ?? '—'}`}</Text>;
 }
 
 function Stale() {
@@ -131,6 +137,28 @@ describe('the market’s hooks', () => {
     // that keeps Jest from exiting.
     await cleanup();
     jest.useRealTimers();
+  });
+
+  it('picks the biggest moves, holding every id while active and re-rendering only when a tile changes', async () => {
+    const ids = ['AAPL', 'MSFT', 'TSLA'];
+    const at = (id: string, price: string, ts = Date.now()) =>
+      quote({ id, price, ts, reference24h: '100.00' });
+    const { market, commits, rerender } = await mount(<Moves ids={ids} />);
+    await act(async () =>
+      market.store.apply(
+        [at('AAPL', '103.15'), at('MSFT', '101.20'), at('TSLA', '97.92')],
+        'snapshot',
+      ),
+    );
+    expect(text('moves')).toBe('AAPL TSLA');
+    expect(market.store.heldIds()).toEqual(expect.arrayContaining(ids));
+
+    const before = commits.length;
+    await act(async () => market.store.apply([at('MSFT', '101.30', Date.now() + 1)], 'frame'));
+    expect(commits.length).toBe(before);
+
+    await act(async () => rerender(<Moves ids={ids} active={false} />));
+    expect(market.store.heldIds()).toEqual([]);
   });
 
   it('re-renders a reader on a price change, and not on a volume-only tick', async () => {

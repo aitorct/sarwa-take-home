@@ -1,1 +1,8 @@
-export { change, changeRatio, direction, midpoint, type Direction } from './decimal';
+export {
+  change,
+  changeRatio,
+  direction,
+  midpoint,
+  percentHundredths,
+  type Direction,
+} from './decimal';
