@@ -169,7 +169,8 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - No frame shows the action's icon or label cut off by the row, while it opens or returns.
    - The action's icon grows with the offset and doesn't change size on the frame the swipe arms.
    - The row never travels 20 points or more past the action's width, however far the finger moves.
-   - On Android, the header star's scale goes above 1.0 once and settles at 1.0; its touch target is at least 44 points on iOS and 48 dp on Android, and on iOS its glass item matches the back button's.
+   - On iOS, the header star's glass item matches the back button's, with a 44-point target.
+   - On Android, the header star's scale goes above 1.0 once and settles at 1.0, with a 48 dp target.
    - Vertical scrolling never opens a swipe, and a recycled row never shows another stock's offset.
    - Screen readers get "Add to Watchlist" or "Remove from Watchlist" as an action on every row, so the swipe is never the only way.
 
@@ -213,7 +214,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ### 4.6 Scrubbing
 
-1. **Trigger:** holding on the chart for `delay.scrubHold`, through the app's own `Gesture.Pan().activateAfterLongPress`, passed to Victory Native as a custom gesture. Victory's own press state isn't used: it resets whenever the chart's data changes, which every tick does.
+1. **Trigger:** holding on the chart for `delay.scrubHold`, through the app's own `Gesture.Pan().activateAfterLongPress`, passed to Victory Native as a custom gesture. Victory's own press state isn't used: it resets whenever the chart's data changes, which a refetch or a new 5-minute point does.
 2. **Purpose:** lets the user read the past directly.
 3. **Motion:**
    - **Entry:** the scrub dissolves in over `duration.fast` with `easing.fade`, everything on one value: the cursor line and dot and the time chip fade in, the line after the cursor dims and its fill drops, and the high and low labels fade out. A linear fade spreads the change evenly across the frames, where an ease-out did most of it in the first one and read as a snap. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing.
@@ -239,7 +240,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 7. **Acceptance criteria:**
    - A pure `boundaryCrossed(prevIndex, nextIndex, highIndex, lowIndex, armed)` function has tests for jumps, ties, flat series and the 2-point re-arm.
    - The React profiler shows the header and the time chip re-rendering at most once per change of the matched point during a scrub, and the rest of the screen only as the scrub starts and ends.
-   - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. The header returns to live 3 seconds after the last adjustment, or at once when an adjustment reaches the live point, since React Native reports no event when focus leaves the chart.
+   - With a screen reader, each adjustment of the chart moves the cursor without animation and announces the time, price, change and, where it applies, "High" or "Low", with no haptic. The header returns to live 3 seconds after the last adjustment, or at once when an adjustment reaches the latest point, since React Native reports no event when focus leaves the chart.
 
 ### 4.7 The chart stays still
 
@@ -262,9 +263,9 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** data isn't on hand when a screen first renders.
 2. **Purpose:** avoids layout jumps while loading.
 3. **Motion:** one shared clock per screen sweeps a band from `skeleton` to `skeleton-highlight` and back, from start to end over `duration.shimmer`, linear, flipping direction in right-to-left layouts. The blocks show on the first frame, but the shimmer starts only once loading has lasted `delay.dimLoading`, the same rule as the range dim, so a fast load goes from still blocks straight into the fade.
-   - **Into content:** the content mounts underneath at full opacity and is never faded. The skeleton sits on top as an opaque layer, its own surface behind the blocks, covering exactly the content's frame, with `pointerEvents="none"` and hidden from screen readers once the fade starts. It fades from 1 to 0 over `duration.standard` with `easing.fade`, then unmounts. Because the top layer is opaque, this is a true cross-fade, and the list, its recycled cells and live ticks never carry opacity.
+   - **Into content:** the content mounts underneath at full opacity and is never faded, except the detail chart, below. The skeleton sits on top as an opaque layer, its own surface behind the blocks, covering exactly the content's frame, with `pointerEvents="none"` and hidden from screen readers once the fade starts. It fades from 1 to 0 over `duration.standard` with `easing.fade`, then unmounts. Because the top layer is opaque, this is a true cross-fade, and the list, its recycled cells and live ticks never carry opacity.
    - **During the fade** the shimmer holds its frame, so only opacity changes. On Android the overlay sets `needsOffscreenAlphaCompositing` and `renderToHardwareTextureAndroid` for those 200 ms, so the blocks and their surface fade as one layer.
-   - **The chart** fades its skeleton line and the real line with complementary linear opacities, in one Skia canvas.
+   - **The chart** fades in itself. A chart that arrives after the screen opened, such as a stock's first history landing during the push, fades in over `duration.standard` with `easing.fade` while its placeholder fades out, so it never appears in one frame. A chart on hand when the screen opens draws on the first frame and slides in with the screen. Fading the chart is safe where fading the list isn't: it isn't recycled, and it's still as prices tick (4.7).
    - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. The recommended way is an opaque overlay inside each cell, over the rows that replace the placeholder rows, sharing one shimmer value, so it inherits the inset, scrolling and pull to refresh; a sibling laid over the list would have to track the content inset. Plan 006 confirms it.
 4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again. Placeholders returning after the error or empty view, as after Try again, fade in over `duration.standard` while that view goes at once: what appears fades in, and what it replaces goes.
 5. **Haptic:** none.
@@ -350,7 +351,7 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] First-play latency with and without preloading, and that Pulsar's audio stand-in is off in release builds.
 - [ ] The cadence of the connecting pulse, and the chart's gray when stale.
 - [ ] The capsule: the glass entering next to the tab bar, the snackbar's feel on Android, the minimum dwell, how long "Live" shows, and any jump when the padding shrinks at the end of a list.
-- [ ] The animated star inside the detail header on both platforms, with no double press response from the native glass toolbar item.
+- [ ] The animated star's press-in and pop in Android's top app bar.
 - [ ] The shimmer's speed, its highlight in both themes, and flashes when loading is fast.
 - [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android. If it still reads as a cut, raise it to 250 ms and keep the curve.
 - [ ] Reduced motion switched on in the middle of a session, on both platforms.

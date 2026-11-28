@@ -160,7 +160,7 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 
 - **Range switch:** the selection haptic, and the chart morphs. The change and the context label update with it. Every range is prefetched once 1D loads, so switches feel instant.
 - **Scrub:** press and hold starts it, and scrolling locks. The cursor follows the finger, a tick plays on crossing the range's high or low, and the header shows the scrubbed price, its change from the range start and its time. On release, the header returns to the live price. Ticks never move the chart, so the line holds still under the finger, and during a scrub they don't update the header.
-- **Star:** the header item adds or removes the stock, with the star's spring and the toggle haptic.
+- **Star:** the header item adds or removes the stock, with the toggle haptic: on iOS, the system's symbol swap; on Android, the star's spring.
 - **Pull to refresh:** refetches the detail and the selected range, and reconnects at once if the stream is down. Scrubbing starts only on press-and-hold, so vertical drags still scroll and refresh.
 - **Back:** native, with the edge swipe on iOS and the system back gesture on Android. Going back resets the range.
 - **Offline:** starring works, and cached ranges still switch.
