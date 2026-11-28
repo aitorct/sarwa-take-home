@@ -25,9 +25,6 @@
   "menu": {
     "open": "Open"
   },
-  "period": {
-    "1W": "Past week"
-  },
   "preview": {
     "value": {
       "up": "{{price}}, up {{percent}} over the past week",

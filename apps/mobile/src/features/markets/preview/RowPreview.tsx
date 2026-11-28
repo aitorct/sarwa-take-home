@@ -110,7 +110,7 @@ function skeletonPath(size: { w: number; h: number }) {
 export type PreviewStock = Pick<ListedAsset, 'id' | 'name' | 'symbol' | 'precision'>;
 
 export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: PreviewLayout }) {
-  const { t } = useTranslation('markets');
+  const { t } = useTranslation(['markets', 'common']);
   // The monogram grows with the text up to the row's cap, as in the row.
   const textScale = rowTextScale(useWindowDimensions().fontScale);
   const { theme } = useUnistyles();
@@ -219,7 +219,7 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
                 ) : null}
               </View>
               <Text style={styles.period} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-                {t('period.1W')}
+                {t('common:period.1W')}
               </Text>
             </View>
             <View style={styles.line} onLayout={onLineLayout}>

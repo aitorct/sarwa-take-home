@@ -25,9 +25,6 @@
   "menu": {
     "open": "Abrir"
   },
-  "period": {
-    "1W": "Última semana"
-  },
   "preview": {
     "value": {
       "up": "{{price}}, sube un {{percent}} en la última semana",
