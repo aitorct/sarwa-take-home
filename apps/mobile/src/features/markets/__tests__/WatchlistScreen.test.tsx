@@ -1,9 +1,9 @@
 import type { AssetListItem, Quote } from '@markets/contracts';
 import * as fixtures from '@markets/contracts/fixtures';
-import { Stack } from 'expo-router';
+import { router, Stack, Tabs } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, Platform, View, type HostInstance } from 'react-native';
+import { AccessibilityInfo, Platform, Text, View, type HostInstance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
@@ -188,6 +188,41 @@ describe('WatchlistScreen', () => {
     expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
     expect(screen.queryByLabelText('Loading')).toBeNull();
     expect(screen.queryByText('Couldn’t load the market')).toBeNull();
+  });
+
+  it('opens the Stocks list itself from the empty state, dismissing a detail left open there', async () => {
+    watchlistStore.setState({ ids: [] });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <GestureHandlerRootView>
+        <MarketProvider market={setup.market}>{children}</MarketProvider>
+      </GestureHandlerRootView>
+    );
+    // The app's tabs, each with its own stack, and a stock's detail open over Stocks.
+    const app = await renderRouter(
+      {
+        _layout: () => (
+          <Tabs>
+            <Tabs.Screen name="(stocks)" />
+            <Tabs.Screen name="(watchlist)" />
+          </Tabs>
+        ),
+        '(stocks)/_layout': () => <Stack />,
+        '(stocks)/index': () => <Text>Stocks list</Text>,
+        '(stocks)/asset/[id]': () => <Text>Detail</Text>,
+        '(watchlist)/_layout': () => <Stack />,
+        '(watchlist)/watchlist': WatchlistScreen,
+      },
+      { initialUrl: '/', wrapper },
+    );
+    await act(async () => router.push('/asset/AAPL'));
+    await act(async () => router.navigate('/watchlist'));
+    await wait(100);
+
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Browse Stocks' })));
+    expect(screen).toHavePathname('/');
+    const tabs = app.getRouterState()?.routes[0]?.state;
+    const stocks = tabs?.routes.find((route) => route.name === '(stocks)')?.state;
+    expect(stocks?.routes.map((route) => route.name)).toEqual(['index']);
   });
 
   it('shows placeholders while the list loads, then the rows', async () => {

@@ -15,6 +15,7 @@
 //   holding still while the capsule shows a problem; the error view with Try again for a failure
 //   while connected; pull to refresh while there are rows; and the Android app bar's color.
 import { router, useIsFocused, useNavigation } from 'expo-router';
+import { StackActions } from 'expo-router/react-navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -214,12 +215,22 @@ export function WatchlistScreen() {
     },
   };
 
+  // Opens the Stocks list itself. A detail left open in that tab is dismissed first, as the tab bar
+  // does when its selected tab is tapped: navigating alone would push a second list over it, and
+  // `dismissTo` doesn't cross tabs.
+  const browseStocks = () => {
+    const tabs = navigation.getParent();
+    const stocks = tabs?.getState()?.routes.find((route) => route.name === '(stocks)')?.state;
+    if (stocks?.key) tabs?.dispatch({ ...StackActions.popToTop(), target: stocks.key });
+    router.navigate('/');
+  };
+
   const emptyView = empty ? (
     <StateView
       icon="watchlistEmpty"
       title={t('watchlist:empty.title')}
       body={t('watchlist:empty.body')}
-      action={{ label: t('watchlist:empty.action'), onPress: () => router.navigate('/') }}
+      action={{ label: t('watchlist:empty.action'), onPress: browseStocks }}
       // On the first frame when the screen opened empty; otherwise it replaces content, and as
       // the last row leaves it fades in while the card fades out.
       // Under reduced motion it replaces the card in one commit.
