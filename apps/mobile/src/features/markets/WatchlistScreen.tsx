@@ -29,7 +29,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useAssetList, type ListedAsset } from '@/core/api';
 import { useCapsule, useFullScreenState } from '@/core/status';
 import { useWatchedIds, watchlistStore } from '@/features/watchlist';
-import { duration } from '@/ui/motion';
+import { duration, useMotionPreference } from '@/ui/motion';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
@@ -44,13 +44,20 @@ import { WatchlistList } from './watchlist/WatchlistList';
 /**
  * How long each platform's menu takes to close after its action, before the row slides out, so
  * the row never moves under the closing menu (plan 008, Decision 6). Measured on device from the
- * action to the menu's last frame, plus a frame: about 116 ms for Compose's menu on Android, and
- * about 150 to 200 ms for iOS's context menu with its preview.
+ * action to the last frame showing the menu, its preview or its dimming, plus a frame. With motion
+ * on: about 232 ms for iOS's context menu with its preview, and 116 ms for Compose's menu. With
+ * Reduce Motion, iOS cross-fades the menu, its dimming within 2 levels of the background after
+ * 315 to 340 ms (its last 1% fades over another 80 ms), and Android's "Remove animations" closes
+ * it in the next frame, so the row goes at once.
  */
-export const MENU_CLOSE_MS = Platform.OS === 'ios' ? 250 : 130;
+export function menuCloseMs(reduced: boolean): number {
+  if (Platform.OS === 'ios') return reduced ? 330 : 250;
+  return reduced ? 0 : 130;
+}
 
-/** The longest a removal takes: the menu's wait, the slide's fade and the slot closing. */
-const REMOVAL_MS = MENU_CLOSE_MS + duration.fast + duration.standard;
+/** The longest a removal takes: the longest menu wait, the slide's fade and the slot closing. */
+const REMOVAL_MS =
+  Math.max(menuCloseMs(false), menuCloseMs(true)) + duration.fast + duration.standard;
 /** An entry that hasn't reported gone by then is dropped, so no row stays on screen for good. */
 export const LEAVING_TIMEOUT_MS = 2 * REMOVAL_MS;
 
@@ -70,6 +77,7 @@ export function WatchlistScreen() {
   const list = useAssetList();
   const ids = useWatchedIds();
   const isFocused = useIsFocused();
+  const reduced = useMotionPreference();
   const { message } = useCapsule();
   const { leaving, begin, exitAfter, end } = useLeaving({
     focused: isFocused,
@@ -178,7 +186,7 @@ export function WatchlistScreen() {
       if (isFocused && via === 'menu') {
         // The row stays at rest while the menu closes, then slides out.
         begin(id, 'waiting');
-        exitAfter(id, MENU_CLOSE_MS);
+        exitAfter(id, menuCloseMs(reduced));
       } else if (isFocused) {
         begin(id, 'exiting');
         focusAfter.current = {

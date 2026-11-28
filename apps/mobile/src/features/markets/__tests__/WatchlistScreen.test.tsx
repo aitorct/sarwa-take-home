@@ -14,7 +14,7 @@ import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
 import { SWIPE } from '@/ui/gestures';
 
 import { marketsCatalogs } from '../index';
-import { WatchlistScreen } from '../WatchlistScreen';
+import { menuCloseMs, WatchlistScreen } from '../WatchlistScreen';
 
 initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
 
@@ -215,6 +215,12 @@ describe('WatchlistScreen', () => {
     expect(focus).toHaveBeenCalledTimes(1);
     expect(focus.mock.calls[0]?.[1]).toBe('focus');
     jest.restoreAllMocks();
+  });
+
+  it('waits for iOS’s context menu to close, longer while it cross-fades under Reduce Motion', () => {
+    // Measured on device from the action to the menu's last frame, plus a frame.
+    expect(menuCloseMs(false)).toBe(250);
+    expect(menuCloseMs(true)).toBe(330);
   });
 
   it('hides a starred stock the market no longer lists, keeping it saved', async () => {
