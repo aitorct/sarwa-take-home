@@ -13,7 +13,8 @@
 //   doing; when the last row leaves, it fades in as the card fades out.
 // - Otherwise the states follow Stocks': placeholders while the list loads, one per starred stock,
 //   holding still while the capsule shows a problem; the error view with Try again for a failure
-//   while connected; pull to refresh while there are rows; and the Android app bar's color.
+//   while connected; and pull to refresh while there are rows. On Android the large flexible app
+//   bar, in the stack's header, follows the list on its own.
 import { router, useIsFocused, useNavigation } from 'expo-router';
 import { StackActions } from 'expo-router/react-navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -21,8 +22,8 @@ import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
   Platform,
-  Text,
   useWindowDimensions,
+  View,
   type HostInstance,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -31,6 +32,7 @@ import { useAssetList, type ListedAsset } from '@/core/api';
 import { showsProblem, useCapsule, useFullScreenState } from '@/core/status';
 import { useWatchedIds, watchlistStore } from '@/features/watchlist';
 import { duration, useMotionPreference } from '@/ui/motion';
+import { RootAppBar } from '@/ui/navigation';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
@@ -113,14 +115,6 @@ export function WatchlistScreen() {
     setRetrying(true);
     void list.refetch().finally(() => setRetrying(false));
   };
-
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    navigation.setOptions({
-      headerStyle: { backgroundColor: scrolled ? theme.colors.appBarScrolled : theme.colors.bg },
-    });
-  }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
 
   // A screen reader's removal moves focus once the row has gone and, on iOS, once the
   // confirmation has been spoken (plan 008, Decision 8).
@@ -247,41 +241,38 @@ export function WatchlistScreen() {
     />
   ) : undefined;
 
+  // On Android the list starts below the app bar from its first frame.
   return (
-    <RemovalContext value={removal}>
-      <RowFocusContext value={rowFocus}>
-        <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>
-          <WatchlistList
-            assets={empty ? rows : loading ? undefined : failed ? [] : rows}
-            placeholders={placeholders}
-            market={list.data ?? []}
-            leaving={leaving}
-            // The last row's card keeps its caption while both fade out.
-            header={
-              rows.length > 0 || (loading && !empty) ? (
-                <Text style={styles.caption}>{t('markets:caption')}</Text>
-              ) : undefined
-            }
-            emptyView={emptyView}
-            shimmer={shimmer}
-            refreshing={pull.refreshing}
-            focused={isFocused}
-            onRefresh={offersRefresh ? pull.onRefresh : undefined}
-            onScrolledChange={setScrolled}
-            onLeave={onLeave}
-            onClosed={onClosed}
-          />
-        </RowMenuProvider>
-      </RowFocusContext>
-    </RemovalContext>
+    <RootAppBar>
+      <RemovalContext value={removal}>
+        <RowFocusContext value={rowFocus}>
+          <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>
+            <WatchlistList
+              assets={empty ? rows : loading ? undefined : failed ? [] : rows}
+              placeholders={placeholders}
+              market={list.data ?? []}
+              leaving={leaving}
+              // The rows start 8 points below iOS's large-title row, and at Android's app bar.
+              header={
+                rows.length > 0 || (loading && !empty) ? (
+                  <View style={styles.top} testID="watchlist-top" />
+                ) : undefined
+              }
+              emptyView={emptyView}
+              shimmer={shimmer}
+              refreshing={pull.refreshing}
+              focused={isFocused}
+              onRefresh={offersRefresh ? pull.onRefresh : undefined}
+              onLeave={onLeave}
+              onClosed={onClosed}
+            />
+          </RowMenuProvider>
+        </RowFocusContext>
+      </RemovalContext>
+    </RootAppBar>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  caption: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-    paddingHorizontal: theme.space[4],
-    paddingBottom: theme.space[3],
-  },
+  top: { height: Platform.OS === 'ios' ? theme.space[2] : 0 },
 }));

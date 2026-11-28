@@ -41,7 +41,7 @@ const ENTER = FadeIn.duration(duration.standard)
   .reduceMotion(ReduceMotion.Never);
 
 /** A slot: the text it would hold, invisible, with a block drawn inside its line box. */
-function Slot({ text, style }: { text: string; style: TextStyle }) {
+export function Slot({ text, style }: { text: string; style: TextStyle }) {
   return (
     <View>
       <Text style={[style, styles.invisible]} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>

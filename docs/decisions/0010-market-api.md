@@ -6,6 +6,7 @@
 | Date | 2026-11-27 |
 | Decided in | [004 Contracts and mock server](../../plans/004-contracts-mock-server.md) |
 | Validated by | The protocol tests and the device probe in plan 004 |
+| Extended by | [0013](0013-company-logos.md), for each asset's logo |
 
 ## Context
 

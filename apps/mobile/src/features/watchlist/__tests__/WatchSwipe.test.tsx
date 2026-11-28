@@ -79,6 +79,41 @@ describe('WatchSwipe', () => {
     expect(onExited).toHaveBeenCalledTimes(1);
   });
 
+  it('marks a watch for the swiped row’s star only, not the same stock’s star elsewhere', async () => {
+    resetSwipeMarks();
+    watchlistStore.setState({ ids: [] });
+    const inside: boolean[] = [];
+    const elsewhere: boolean[] = [];
+    function Inside() {
+      inside.push(useSwipeMark('AAPL'));
+      return null;
+    }
+    // The same stock's row in the hidden Watchlist, in another row's scope.
+    function Elsewhere() {
+      elsewhere.push(useSwipeMark('AAPL'));
+      return null;
+    }
+    await render(
+      <GestureHandlerRootView>
+        <Elsewhere />
+        <WatchSwipe id="AAPL" testID="AAPL">
+          <Inside />
+        </WatchSwipe>
+      </GestureHandlerRootView>,
+    );
+    const pan = createGestureController('AAPL');
+    await act(async () => {
+      pan.begin({ translationX: 0 });
+      pan.activate({ translationX: SWIPE.activation });
+      pan.update({ translationX: SWIPE.activation + 100 });
+      pan.end({ translationX: SWIPE.activation + 100, velocityX: 0 });
+      jest.advanceTimersByTime(16);
+    });
+    expect(watchlistStore.getState().ids).toEqual(['AAPL']);
+    expect(inside).toContain(true);
+    expect(elsewhere).not.toContain(true);
+  });
+
   it('marks a watch or unwatch for the star to pop, but not a removal from the Watchlist', async () => {
     resetSwipeMarks();
     watchlistStore.getState().add('AAPL');

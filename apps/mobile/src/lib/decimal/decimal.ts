@@ -60,3 +60,13 @@ export function direction(previous: DecimalString, next: DecimalString): Directi
   const comparison = new Exact(next).cmp(previous);
   return comparison > 0 ? 'up' : comparison < 0 ? 'down' : 'none';
 }
+
+/**
+ * A change ratio as the whole hundredths of a percent it's displayed with, such as 315 for
+ * "0.031499" (+3.15%) or -1 for "-0.00005" (-0.01%), rounding half away from zero as the shown
+ * percentage does. Comparing these, rather than exact ratios, compares what the user sees.
+ */
+export function percentHundredths(ratio: DecimalString): number {
+  // `|| 0` turns big.js's negative zero, as for "-0.00004", into 0.
+  return Number(new Exact(ratio).times('10000').round(0, Exact.roundHalfUp).toFixed(0)) || 0;
+}

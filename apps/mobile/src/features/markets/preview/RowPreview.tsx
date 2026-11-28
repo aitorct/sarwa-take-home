@@ -2,8 +2,8 @@
 // row's sparkline is, beside the live price and the week's change, so the number and the line
 // always agree. The row already shows the day, so the preview shows the next range, 1W.
 //
-// - Its header is the row's own, the monogram and the symbol with the watched star over the name,
-//   so the bold word stays the same as the preview lifts out of the row.
+// - Its header is the row's own, the logo and the symbol with the watched star over the name, so
+//   the bold word stays the same as the preview lifts out of the row.
 // - Its layout, full or header only, is decided at press-in and kept while it shows, since iOS
 //   reads the preview's size once, as it opens. The line is 96 points tall, about 3.5:1, near the
 //   app's other charts, so a week isn't flattened.
@@ -11,15 +11,16 @@
 //   over the content, which fades once the week has laid out (motion.md 4.8). The change's block
 //   covers a hidden placeholder, a one-digit change, so "Past week" sits where it will stay: digits
 //   are tabular, so the usual week arrives without moving it. The block shimmers after
-//   `delay.dimLoading`. A cached week shows with no skeleton. A request that fails while open keeps
-//   the size and the still line, with "—" for the change.
+//   `delay.dimLoading`, and so does the line, with the same band drawn along it (plan 009). A cached
+//   week shows with no skeleton. A request that fails while open keeps the size and the still line,
+//   with "—" for the change.
 // - While prices may be out of date, the price, change and line take the stale tone, and a clock
 //   marks the price, as the row marks its own, in both layouts. It sits after the price, on the
 //   side the start-aligned price leaves free, as the row's sits before its end-aligned price, at
 //   0.8 of the price's size, the row's ratio. The price always leaves the clock's slot free, so a
 //   change of state while the preview is open neither moves nor resizes it.
 // - Screen readers get one element: the name and symbol, then the price and the week's change.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -32,13 +33,19 @@ import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { Icon, ICON_BOX_SCALE } from '@/ui/icons';
+import { AssetLogo } from '@/ui/logo';
 import { duration, timing } from '@/ui/motion';
-import { SkeletonBlock, SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
+import {
+  SkeletonBlock,
+  SkeletonProvider,
+  SkeletonSheen,
+  useSkeletonSheen,
+  type ShimmerState,
+} from '@/ui/skeleton';
 
 import { ARROWS } from '../row/ChangeLabel';
 import { ROW_TEXT_SCALE_CAP, rowTextScale } from '../row/layout';
 import { Identity } from '../row/Identity';
-import { Monogram } from '../row/Monogram';
 import { drawSparkline } from '../sparkline/path';
 import type { SparkPoint } from '../sparkline/series';
 import { weekLine } from './weekLine';
@@ -91,7 +98,7 @@ function weekPath(points: readonly SparkPoint[], size: { w: number; h: number })
   return builder.build();
 }
 
-/** A still line standing in for the week while it loads. */
+/** A line standing in for the week while it loads. */
 function skeletonPath(size: { w: number; h: number }) {
   const builder = Skia.PathBuilder.Make();
   const mid = size.h / 2;
@@ -107,7 +114,33 @@ function skeletonPath(size: { w: number; h: number }) {
   return builder.build();
 }
 
-export type PreviewStock = Pick<ListedAsset, 'id' | 'name' | 'symbol' | 'precision'>;
+/** The week's skeleton line, swept by the screen's band at its own place on screen. */
+function SkeletonLine({ size }: { size: { w: number; h: number } }) {
+  const { theme } = useUnistyles();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  const originX = useSharedValue(0);
+  const sheen = useSkeletonSheen(originX);
+  const path = skeletonPath(size);
+  return (
+    <View
+      ref={ref}
+      onLayout={() => ref.current?.measureInWindow((left: number) => originX.set(left))}
+    >
+      <Canvas style={styles.canvas(size)} pointerEvents="none">
+        <Path
+          path={path}
+          style="stroke"
+          strokeWidth={STROKE * 2}
+          strokeCap="round"
+          color={theme.colors.skeletonElevated}
+        />
+        {sheen ? <SkeletonSheen sheen={sheen} path={path} strokeWidth={STROKE * 2} /> : null}
+      </Canvas>
+    </View>
+  );
+}
+
+export type PreviewStock = Pick<ListedAsset, 'id' | 'name' | 'symbol' | 'precision' | 'logoUrl'>;
 
 export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: PreviewLayout }) {
   const { t } = useTranslation(['markets', 'common']);
@@ -171,7 +204,12 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
         accessibilityValue={value === undefined ? undefined : { text: value }}
       >
         <View style={styles.header}>
-          <Monogram id={asset.id} symbol={asset.symbol} scale={textScale} />
+          <AssetLogo
+            id={asset.id}
+            symbol={asset.symbol}
+            logoUrl={asset.logoUrl}
+            scale={textScale}
+          />
           <Identity id={asset.id} symbol={asset.symbol} name={asset.name} />
         </View>
         <View style={styles.priceLine}>
@@ -237,15 +275,7 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
               ) : null}
               {skeleton && size ? (
                 <Animated.View style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}>
-                  <Canvas style={styles.canvas(size)} pointerEvents="none">
-                    <Path
-                      path={skeletonPath(size)}
-                      style="stroke"
-                      strokeWidth={STROKE * 2}
-                      strokeCap="round"
-                      color={theme.colors.skeletonElevated}
-                    />
-                  </Canvas>
+                  <SkeletonLine size={size} />
                 </Animated.View>
               ) : null}
             </View>

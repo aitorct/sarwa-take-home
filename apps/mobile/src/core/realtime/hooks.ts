@@ -1,12 +1,13 @@
 // Thin adapters from React to QuoteStore and MarketStream, as the realtime rule requires. Reading a
 // price and holding a subscription are separate, as plan 005, Decision 1, decides: reads have no
 // side effects, and `useQuoteSubscription` holds ids on the stream while it's mounted and active.
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { useMarket } from '@/core/market/context';
 import { change, changeRatio } from '@/lib/decimal';
 
 import type { StreamStatus } from './MarketStream';
+import { MovesTracker, type Leaders } from './moves';
 import type { Headline, Stats, Tail } from './QuoteStore';
 
 /** An asset's price, its last move and its 24-hour reference. Undefined until a quote arrives. */
@@ -106,6 +107,26 @@ export function useMaxPriceDigits(ids: readonly string[]): number {
     }
     return max;
   });
+}
+
+/**
+ * The Biggest moves card's leaders among `ids`: the largest displayed 24-hour rise and fall, each
+ * keeping its tile for `holdMs` and then losing it only to a stock that beats it by a margin. It
+ * holds every id on the stream while `active`, beyond the visible rows a list holds, and re-renders
+ * only when a tile's stock changes.
+ */
+export function useBiggestMoves(
+  ids: readonly string[],
+  { active, holdMs }: { active: boolean; holdMs: number },
+): Leaders {
+  const { store } = useMarket();
+  useQuoteSubscription(ids, active);
+  const key = ids.join('\n');
+  const tracker = useMemo(
+    () => new MovesTracker(store, key ? key.split('\n') : [], holdMs),
+    [store, key, holdMs],
+  );
+  return useSyncExternalStore(tracker.subscribe, tracker.getSnapshot);
 }
 
 /** The stream's state, for diagnostics such as the gallery. */

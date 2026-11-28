@@ -1,4 +1,12 @@
-import { formatChange, formatPercent, formatPriceParts } from '../numbers';
+import {
+  formatChange,
+  formatCompactCurrency,
+  formatNumber,
+  formatPercent,
+  formatPrice,
+  formatPriceParts,
+  MINUS,
+} from '../numbers';
 import { FORMAT_CASES, normalizeSpaces } from '../__fixtures__/cases';
 
 describe('the Intl polyfill', () => {
@@ -37,6 +45,35 @@ describe('tone', () => {
     const { parts, tone } = formatChange('-2.31', { locale: 'es-ES', precision: 2 });
     expect(parts.some((part) => part.type === 'minusSign')).toBe(true);
     expect(tone).toBe('down');
+  });
+});
+
+describe('the minus sign', () => {
+  it('writes every negative with the true minus, U+2212', () => {
+    expect(MINUS).toBe('\u2212');
+    expect(formatChange('-2.31', { locale: 'en-US', precision: 2 }).text).toBe('\u2212$2.31');
+    expect(normalizeSpaces(formatChange('-2.31', { locale: 'es-ES', precision: 2 }).text)).toBe(
+      '\u22122,31 US$',
+    );
+    expect(formatPercent('-0.0125', { locale: 'en-US' }).text).toBe('\u22121.25%');
+    expect(normalizeSpaces(formatPercent('-0.1234', { locale: 'es-ES' }).text)).toBe(
+      '\u221212,34 %',
+    );
+    expect(formatPrice('-1.5', { locale: 'en-US', precision: 2 })).toBe('\u2212$1.50');
+    expect(formatCompactCurrency('-2950000000000', { locale: 'en-US' })).toBe('\u2212$2.95T');
+    expect(formatNumber(-2.5, { locale: 'en-US', fractionDigits: 1 })).toBe('\u22122.5');
+  });
+
+  it('keeps the minus sign as its own part, so the tone still reads it', () => {
+    const { parts, tone } = formatChange('-2.31', { locale: 'en-US', precision: 2 });
+    expect(parts.find((part) => part.type === 'minusSign')?.value).toBe(MINUS);
+    expect(parts.map((part) => part.value).join('')).not.toContain('-');
+    expect(tone).toBe('down');
+  });
+
+  it('shows no sign on a value that rounds to zero', () => {
+    expect(formatPercent('-0.00001', { locale: 'en-US' }).text).toBe('0.00%');
+    expect(formatChange('-0.001', { locale: 'en-US', precision: 2 }).text).toBe('$0.00');
   });
 });
 

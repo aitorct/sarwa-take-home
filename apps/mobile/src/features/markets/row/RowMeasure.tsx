@@ -9,22 +9,28 @@ import { ROW_TEXT_SCALE_CAP, type RowMeasures } from './layout';
 // About eight characters of a name, in the row's name style. Not shown to anyone.
 const NAME_REFERENCE = 'Alphabet';
 
-type Key = keyof RowMeasures;
+/** The change is measured as a rise and as a fall, and the wider one counts. */
+type Widths = Partial<RowMeasures & { fall: number }>;
+type Key = keyof Widths;
 
 export function RowMeasure({
   price,
   spare,
   change,
+  fall,
   symbols,
   onMeasure,
 }: {
   price: string;
   spare: string;
+  /** The widest rise. */
   change: string;
+  /** The widest fall. */
+  fall: string;
   symbols: readonly string[];
   onMeasure: (measures: RowMeasures) => void;
 }) {
-  const [widths, setWidths] = useState<Partial<RowMeasures>>({});
+  const [widths, setWidths] = useState<Widths>({});
   const report = (key: Key) => (event: LayoutChangeEvent) => {
     const width = event.nativeEvent.layout.width;
     setWidths((current) => (current[key] === width ? current : { ...current, [key]: width }));
@@ -32,15 +38,16 @@ export function RowMeasure({
 
   // Reports once every width is known, and again whenever one changes.
   useEffect(() => {
-    const { price: p, spare: sp, change: c, symbol: s, name: n } = widths;
+    const { price: p, spare: sp, change: c, fall: f, symbol: s, name: n } = widths;
     if (
       p !== undefined &&
       sp !== undefined &&
       c !== undefined &&
+      f !== undefined &&
       s !== undefined &&
       n !== undefined
     ) {
-      onMeasure({ price: p, spare: sp, change: c, symbol: s, name: n });
+      onMeasure({ price: p, spare: sp, change: Math.max(c, f), symbol: s, name: n });
     }
   }, [widths, onMeasure]);
 
@@ -48,6 +55,7 @@ export function RowMeasure({
   const onPrice = report('price');
   const onSpare = report('spare');
   const onChange = report('change');
+  const onFall = report('fall');
   const onName = report('name');
   const onSymbols = report('symbol');
 
@@ -66,6 +74,9 @@ export function RowMeasure({
       </Text>
       <Text style={styles.change} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP} onLayout={onChange}>
         {change}
+      </Text>
+      <Text style={styles.change} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP} onLayout={onFall}>
+        {fall}
       </Text>
       <Text style={styles.name} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP} onLayout={onName}>
         {NAME_REFERENCE}

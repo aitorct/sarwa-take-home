@@ -1,8 +1,8 @@
 // Type tokens, converted once from docs/design/tokens.json. System faces throughout: SF Pro on
 // iOS and Roboto on Android, so Dynamic Type and font scaling apply. Android uses the same sizes
-// in sp, except the large title, which follows Material 3's Title Large, and segment labels,
-// which follow the native control. Numbers always use tabular figures.
-// Left out: `nav-title`, because both platforms draw the navigation title natively.
+// in sp, except the large title, which follows Material 3's Display Small in the large flexible app
+// bar, the navigation title, which follows Title Large, and segment labels, which follow the
+// native control. Numbers always use tabular figures.
 import { Platform, type TextStyle } from 'react-native';
 
 export type TypeStyle = Pick<
@@ -13,15 +13,24 @@ export type TypeStyle = Pick<
 const tabular: TextStyle['fontVariant'] = ['tabular-nums'];
 
 export const typography = {
-  /** iOS large title (Large Title); Android uses the top app bar's Title Large. */
+  /** The large title on Stocks and the Watchlist: iOS's Large Title; Android's Display Small in the large flexible app bar. */
   largeTitle: Platform.select<TypeStyle>({
     ios: { fontSize: 34, lineHeight: 41, fontWeight: '700' },
-    default: { fontSize: 22, lineHeight: 28, fontWeight: '400' },
+    default: { fontSize: 36, lineHeight: 44, fontWeight: '500' },
   }),
+  /** The navigation bar's title (Headline), such as the detail screen's symbol; Android's Title Large at 500. */
+  navTitle: Platform.select<TypeStyle>({
+    ios: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+    default: { fontSize: 22, lineHeight: 28, fontWeight: '500' },
+  }),
+  /** The Biggest moves card's title. */
+  cardTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   /** Section titles on the detail screen, such as About, above their card (Title 3). */
   sectionTitle: { fontSize: 20, lineHeight: 25, fontWeight: '600' },
   /** Empty and error state titles (Title 3). */
   emptyTitle: { fontSize: 20, lineHeight: 25, fontWeight: '700' },
+  /** An inline error's message, such as the chart's above its Try again. */
+  inlineMessage: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   /** The detail screen's identity line, "Apple Inc. · Technology" (Footnote); the name at 600. */
   identity: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
   /** The detail screen's context label: the period, the scrubbed time or "Last updated". */
@@ -43,7 +52,7 @@ export const typography = {
   capsule: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   /** The company name in a row (Caption 1). */
   rowName: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
-  /** List caption, footnote and tile labels (Caption 1). */
+  /** Tile labels and the Biggest moves card's period (Caption 1). */
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
   /** The detail price, with rolling digits. */
   priceDisplay: {

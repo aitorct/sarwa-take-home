@@ -3,6 +3,10 @@
 // are fixed when the menu opens, so a label never changes while the menu closes, and the row stays
 // pressed while its menu is open. A menu closed with no choice returns a screen reader's focus to
 // its row. On iOS each row carries its own Link.Menu, and the provider renders nothing of its own.
+//
+// A Biggest moves tile opens the same menu at its start edge, so the menu hangs under the tile
+// rather than past it, and only the element that opened the menu stays pressed, not the same
+// stock's row in the list (plan 009).
 import { useRouter } from 'expo-router';
 import {
   createContext,
@@ -26,12 +30,17 @@ import { RowMenu, type RowMenuProps } from '@/ui/native';
 type RowMenuAnchor = NonNullable<RowMenuProps['anchor']>;
 type RowMenuItem = RowMenuProps['items'][number];
 
+/** Which edge of the long-pressed element the menu hangs from: a row's end, or a tile's start. */
+export type RowMenuEdge = 'start' | 'end';
+
 type RowMenuApi = {
-  /** Opens the menu for a stock, at the row the ref points to. */
-  open: (id: string, row: RefObject<HostInstance | null>) => void;
+  /** Opens the menu for a stock, at the edge of the element the ref points to. */
+  open: (id: string, row: RefObject<HostInstance | null>, edge?: RowMenuEdge) => void;
   /** Follows which stock's menu is open, so only the rows it concerns re-render. */
   subscribe: (listener: () => void) => () => void;
   openId: () => string | undefined;
+  /** The element the open menu belongs to. */
+  openRow: () => RefObject<HostInstance | null> | undefined;
 };
 
 const RowMenuContext = createContext<RowMenuApi | null>(null);
@@ -43,10 +52,13 @@ export function useRowMenu(): RowMenuApi | null {
 
 const NONE = () => () => {};
 
-/** Whether this stock's menu is open. */
-export function useIsMenuOpen(id: string): boolean {
+/** Whether this stock's menu is open, and, given the element, whether that element opened it. */
+export function useIsMenuOpen(id: string, row?: RefObject<HostInstance | null>): boolean {
   const menu = use(RowMenuContext);
-  return useSyncExternalStore(menu?.subscribe ?? NONE, () => menu?.openId() === id);
+  return useSyncExternalStore(
+    menu?.subscribe ?? NONE,
+    () => menu?.openId() === id && (row === undefined || menu.openRow() === row),
+  );
 }
 
 type Open = {
@@ -76,29 +88,32 @@ export function RowMenuProvider({
   const chosen = useRef(false);
   // The open stock for rows, outside React state, so opening the menu re-renders only its row.
   const openId = useRef<string | undefined>(undefined);
+  const openRow = useRef<RefObject<HostInstance | null> | undefined>(undefined);
   const listeners = useRef(new Set<() => void>());
   const show = (next: Open | null) => {
     openId.current = next?.id;
+    openRow.current = next?.row;
     setOpen(next);
     listeners.current.forEach((listener) => listener());
   };
 
   const api = useMemo<RowMenuApi>(
     () => ({
-      open: (id, row) => {
+      open: (id, row, edge = 'end') => {
         const screen = root.current;
         const target = row.current;
         if (!screen || !target) return;
         screen.measureInWindow((sx, sy, sw) => {
           target.measureInWindow((x, y, width, height) => {
-            // The row's end edge, as a distance from the screen's start edge.
+            // The element's start or end edge, as a distance from the screen's start edge.
+            const start = rtl ? sx + sw - (x + width) : x - sx;
             const end = rtl ? sx + sw - x : x + width - sx;
             feedback.menuOpen.play();
             chosen.current = false;
             show({
               id,
               watched: watchlistStore.getState().ids.includes(id),
-              anchor: { x: end, y: y - sy, height },
+              anchor: { x: edge === 'start' ? start : end, y: y - sy, height },
               row,
             });
           });
@@ -109,6 +124,7 @@ export function RowMenuProvider({
         return () => listeners.current.delete(listener);
       },
       openId: () => openId.current,
+      openRow: () => openRow.current,
     }),
     // The api reads refs and the layout direction; `show` only sets state and calls listeners.
     [rtl],

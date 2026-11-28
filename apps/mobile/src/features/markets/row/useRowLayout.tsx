@@ -45,8 +45,10 @@ export function useRowLayout(
   const integerDigits = digits > 0 ? digits : PLACEHOLDER_PRICE_DIGITS;
   const priceTemplate = template(integerDigits);
   const spareTemplate = template(integerDigits + 1);
-  // A rise: its plus sign is wider than the hyphen-minus of a fall, so the column fits either.
+  // The widest rise and the widest fall: the true minus is drawn as wide as the plus sign, and
+  // the column fits whichever measures wider.
   const changeTemplate = `${ARROWS.up}${formatPercent('0.8888', { locale }).text}`;
+  const fallTemplate = `${ARROWS.down}${formatPercent('-0.8888', { locale }).text}`;
   const symbols = [...new Set(assets.map((asset) => asset.symbol))];
   // Known before anything is measured, so placeholders draw their price column from the first frame.
   const templates: PlaceholderTexts = {
@@ -60,6 +62,7 @@ export function useRowLayout(
       price={priceTemplate}
       spare={spareTemplate}
       change={changeTemplate}
+      fall={fallTemplate}
       symbols={symbols}
       onMeasure={setMeasures}
     />

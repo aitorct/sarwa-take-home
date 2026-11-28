@@ -1,7 +1,8 @@
-import { act, cleanup, render, screen } from '@testing-library/react-native';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
-import { SkeletonBlock, SkeletonProvider, type ShimmerState } from '../Skeleton';
+import { SkeletonBlock, SkeletonProvider, useSkeletonBand, type ShimmerState } from '../Skeleton';
 
 // The reduced-motion setting, which a test turns on.
 let mockReduced = false;
@@ -86,5 +87,23 @@ describe('the skeleton shimmer', () => {
     await render(<Blocks state="stopped" />);
     await wait(2000);
     expect(band()).toBe(0);
+  });
+  it('gives a self-drawn placeholder the same band, sweeping across the screen once running', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <SkeletonProvider state="running">{children}</SkeletonProvider>
+    );
+    const { result } = await renderHook(() => useSkeletonBand(), { wrapper });
+    const sweep = result.current!;
+    // Before it runs, the band waits beyond the start edge, unseen.
+    expect(sweep.start.get()).toBeLessThanOrEqual(-sweep.width + 1);
+    expect(sweep.shown.get()).toBe(0);
+    await wait(700);
+    expect(sweep.shown.get()).toBe(1);
+    expect(sweep.start.get()).toBeGreaterThan(-sweep.width);
+  });
+
+  it('gives no band outside a provider, so nothing shimmers there', async () => {
+    const { result } = await renderHook(() => useSkeletonBand());
+    expect(result.current).toBeNull();
   });
 });

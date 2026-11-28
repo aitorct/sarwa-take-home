@@ -19,24 +19,28 @@ require('./src/core/logging').setLogSink(null);
 
 // Skia's own mock needs CanvasKit from its Node test environment, which jest-expo doesn't load.
 // Components get a canvas that draws nothing, with one test-ID view per path, so tests can count
-// the lines a canvas holds; the sparkline's path is tested through a recorder.
+// the lines a canvas holds; the sparkline's path is tested through a recorder. A built path keeps
+// the commands that made it, and each path's view carries its path and color, so a test can tell
+// whether two places draw the same line.
 jest.mock('react-native-skia', () => {
   const { View } = require('react-native');
   const builder = () => {
+    const commands = [];
     const self = {
-      moveTo: () => self,
-      lineTo: () => self,
-      cubicTo: () => self,
-      close: () => self,
-      build: () => ({}),
-      detach: () => ({}),
+      moveTo: (...args) => (commands.push(['M', ...args]), self),
+      lineTo: (...args) => (commands.push(['L', ...args]), self),
+      cubicTo: (...args) => (commands.push(['C', ...args]), self),
+      close: () => (commands.push(['Z']), self),
+      build: () => ({ commands: [...commands] }),
+      detach: () => ({ commands: [...commands] }),
     };
     return self;
   };
   const passThrough = ({ children }) => require('react').createElement(View, null, children);
   return {
     Canvas: View,
-    Path: ({ opacity }) => require('react').createElement(View, { testID: 'skia-path', opacity }),
+    Path: ({ opacity, path, color }) =>
+      require('react').createElement(View, { testID: 'skia-path', opacity, path, color }),
     Group: passThrough,
     Circle: () => null,
     Line: passThrough,

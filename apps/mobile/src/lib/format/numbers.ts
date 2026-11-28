@@ -52,6 +52,26 @@ function currencyOptions({
   };
 }
 
+/**
+ * The true minus sign, U+2212, which every negative number shows in place of the hyphen-minus Intl
+ * writes. It's as wide as the plus sign in SF Pro and Roboto, so a value keeps its width when its
+ * sign flips, and it's the typographically correct sign.
+ */
+export const MINUS = '\u2212';
+
+/** Parts with each minus sign written as the true minus. */
+function withTrueMinus(parts: NumberPart[]): NumberPart[] {
+  return parts.map((part) => (part.type === 'minusSign' ? { ...part, value: MINUS } : part));
+}
+
+/** Formatted text with its minus sign, if any, written as the true minus. */
+function format(formatter: Intl.NumberFormat, value: Intl.StringNumericLiteral | number): string {
+  return formatter
+    .formatToParts(value)
+    .map((part) => (part.type === 'minusSign' ? MINUS : part.value))
+    .join('');
+}
+
 /** The tone of a formatted signed value, from its sign. A value that rounds to zero is neutral. */
 export function toneOf(parts: NumberPart[]): Tone {
   if (parts.some((part) => part.type === 'minusSign')) return 'down';
@@ -60,18 +80,20 @@ export function toneOf(parts: NumberPart[]): Tone {
 }
 
 function signed(formatter: Intl.NumberFormat, value: DecimalString): SignedText {
-  const parts = formatter.formatToParts(asDecimal(value));
+  const parts = withTrueMinus(formatter.formatToParts(asDecimal(value)));
   return { text: parts.map((part) => part.value).join(''), parts, tone: toneOf(parts) };
 }
 
 /** A price at the asset's precision, such as "$189.23" or "189,23 US$". */
 export function formatPrice(value: DecimalString, options: CurrencyOptions): string {
-  return numberFormat(options.locale, currencyOptions(options)).format(asDecimal(value));
+  return format(numberFormat(options.locale, currencyOptions(options)), asDecimal(value));
 }
 
 /** A price in parts, for the rolling digits. */
 export function formatPriceParts(value: DecimalString, options: CurrencyOptions): NumberPart[] {
-  return numberFormat(options.locale, currencyOptions(options)).formatToParts(asDecimal(value));
+  return withTrueMinus(
+    numberFormat(options.locale, currencyOptions(options)).formatToParts(asDecimal(value)),
+  );
 }
 
 /** A change in money with its sign, such as "+$2.31", and its tone. */
@@ -125,7 +147,7 @@ export function formatCompactCurrency(
     notation: 'compact',
     maximumSignificantDigits: 3,
   });
-  return formatter.format(asDecimal(value));
+  return format(formatter, asDecimal(value));
 }
 
 /** A large count in compact form, such as a volume: "48.2M". */
@@ -134,7 +156,7 @@ export function formatCompactNumber(
   { locale }: { locale: FormattingLocale },
 ): string {
   const formatter = numberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });
-  return formatter.format(typeof value === 'number' ? value : asDecimal(value));
+  return format(formatter, typeof value === 'number' ? value : asDecimal(value));
 }
 
 /** A plain number with a fixed number of decimals, such as an age in seconds: "2.5" or "2,5". */
@@ -146,5 +168,5 @@ export function formatNumber(
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   });
-  return formatter.format(value);
+  return format(formatter, value);
 }

@@ -242,7 +242,9 @@ function useSpokenLabel({
 }): string {
   const { t } = useTranslation(['asset-detail', 'common']);
   const { formattingLocale: locale } = getDeviceSettings();
-  const identity = asset.sector ? `${asset.name}, ${asset.sector}` : asset.name;
+  const identity = asset.sector
+    ? t('header.identity', { name: asset.name, sector: asset.sector })
+    : asset.name;
   const price =
     priceText === undefined ? '' : formatPrice(priceText, { locale, precision: asset.precision });
   const suffix = stale ? t('header.stale') : '';
@@ -308,15 +310,22 @@ function useLabelPlacement(
       percent: formatPercent('0.8888', { locale }).text,
       tone: 'up',
     }),
+    fall: changeText({
+      change: formatChange(`-${amount}`, { locale, precision }).text,
+      percent: formatPercent('-0.8888', { locale }).text,
+      tone: 'down',
+    }),
     ...Object.fromEntries(labels.map((label, index) => [`label${index}`, label])),
   };
   const complete = Object.keys(candidates).every((part) => widths[part] !== undefined);
   const widestLabel = Math.max(
     ...Object.entries(widths)
-      .filter(([part]) => part !== 'change')
+      .filter(([part]) => part !== 'change' && part !== 'fall')
       .map(([, labelWidth]) => labelWidth),
   );
-  const fits = complete ? widths.change! + 8 + widestLabel <= width - 32 : undefined;
+  const fits = complete
+    ? Math.max(widths.change!, widths.fall!) + 8 + widestLabel <= width - 32
+    : undefined;
   if (fits !== undefined && remembered !== fits) placements.set(key, fits);
   // Measured once per session for each key; until then, on the change's line, the common case.
   const value = fits ?? remembered ?? true;

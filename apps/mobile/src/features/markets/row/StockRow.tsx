@@ -7,12 +7,12 @@ import { View } from 'react-native';
 
 import type { ListedAsset } from '@/core/api';
 import { WatchSwipe } from '@/features/watchlist';
+import { AssetLogo } from '@/ui/logo';
 
 import { SkeletonFadeContext, SkeletonOverlay } from '../skeleton/SkeletonRow';
 import { Sparkline } from '../sparkline/Sparkline';
 import { Identity } from './Identity';
 import { COLUMN_GAP, type RowLayout } from './layout';
-import { Monogram } from './Monogram';
 import { PriceColumn } from './PriceColumn';
 import { RowA11y } from './RowA11y';
 import { RowCell, RowContent, sparklineGapStyle, type RowPosition } from './RowFrame';
@@ -57,9 +57,20 @@ export function StockRow({
         exit={exit}
         testID={swipeTestID}
       >
-        <RowA11y id={asset.id} name={asset.name} symbol={asset.symbol} precision={asset.precision}>
+        <RowA11y
+          id={asset.id}
+          name={asset.name}
+          symbol={asset.symbol}
+          precision={asset.precision}
+          logoUrl={asset.logoUrl}
+        >
           <RowContent first={position.first} textScale={textScale}>
-            <Monogram id={asset.id} symbol={asset.symbol} scale={textScale} />
+            <AssetLogo
+              id={asset.id}
+              symbol={asset.symbol}
+              logoUrl={asset.logoUrl}
+              scale={textScale}
+            />
             <Identity id={asset.id} symbol={asset.symbol} name={asset.name} />
             {sparkline.visible ? (
               <View style={sparklineGapStyle(sparkline.gapAfter)}>

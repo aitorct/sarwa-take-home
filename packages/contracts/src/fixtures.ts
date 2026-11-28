@@ -30,6 +30,7 @@ const asset: MarketAsset = {
   precision: 2,
   sector: 'technology',
   marketCap: '2808173200000',
+  logoUrl: 'http://localhost:4000/logos/AAPL-1a2b3c4d.png',
 };
 
 export const quote: Quote = {

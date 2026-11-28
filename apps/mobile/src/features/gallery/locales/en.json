@@ -108,6 +108,21 @@
     "points": "{{value}} pt",
     "rtl": "Right to left"
   },
+  "moves": {
+    "title": "Biggest moves",
+    "note": "The card on the gallery's market, with no hold, so a new leader takes its tile at once: the old stock fades out, then the new one fades in. Press and hold a tile for its menu; stars use the real watchlist.",
+    "live": "Live",
+    "swap": "Swap leaders",
+    "noRises": "No rises",
+    "noFalls": "No falls",
+    "bothEmpty": "Both empty",
+    "loading": "Loading",
+    "stale": "Stale",
+    "width": "Window width: {{value}}",
+    "device": "Device",
+    "points": "{{value}} pt",
+    "rtl": "Right to left"
+  },
   "sparkline": {
     "title": "Sparkline",
     "up": "Up",
@@ -181,5 +196,27 @@
     "header": "The header alone, as when nothing is cached while offline.",
     "rtl": "Right to left",
     "reload": "Load again"
+  },
+  "logo": {
+    "title": "Company logo",
+    "note": "Real logos from the market, at the bar’s size and the row’s. Clear the caches with DELAY=logos:3000 to watch them load and fade in, or with FAIL=logos to see their monograms instead.",
+    "icon": "Mark on white",
+    "brand": "Brand color",
+    "wordmark": "Wordmark",
+    "failed": "Failed",
+    "missing": "No logo",
+    "clear": "Clear the caches",
+    "replay": "Replay the fade",
+    "largest": "At the largest text",
+    "rtl": "Right to left",
+    "otherTheme": "In the other theme"
+  },
+  "barTitle": {
+    "title": "Bar title",
+    "note": "The detail screen’s title in a real navigation bar, in each logo state and as a cold link’s empty title.",
+    "open": "Open the bar title",
+    "screenNote": "The bar shows the detail screen’s title. Change the text size or the theme on the device with the title shown.",
+    "showing": "Showing: {{value}}",
+    "cold": "Cold link"
   }
 }

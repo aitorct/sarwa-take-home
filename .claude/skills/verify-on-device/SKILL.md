@@ -21,13 +21,14 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
   - `metro_not_running`: start Metro in the background from `apps/mobile` with `pnpm exec expo start`. Never set `CI=1` for Metro, because it turns off file watching.
 - After adding or removing a dependency, restart Metro with `--clear`, linking a workspace package such as `@markets/contracts` included. pnpm's folder names change, and a running Metro neither sees the new link nor drops the old names, so the app shows "Unable to resolve module".
 - The development client reopens the Metro address it last loaded: the Mac's network address, or `localhost:8081` on Android through `adb reverse`. To switch, open `markets://expo-development-client/?url=<encoded address>`, then `restart-app`: switching inside the running app can stop with Reanimated's "runtime not ready" error.
+- **For a clean start, open that link on a stopped app,** which loads the bundle once. Launching the app and then opening the link a moment later makes the client swap a runtime that's still starting, and development builds show a red "React Native Runtime is shutting down" screen until the new bundle loads. It comes from the client, not the app.
 
 ## 3. Mock server
 
 The app's data comes from the mock server in `apps/mock-server`. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
 
 - **Start it** if `curl -sf http://localhost:4000/health` fails: from the repository root, run `pnpm server` in the background, with its output in a new log file in the session's scratchpad for each start, so a restart doesn't overwrite the last one. Wait for it with `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health`, which retries until the server answers. Its banner names every switch that's on, flags from the shell or `apps/mock-server/.env` included.
-- **Stop it** with `pkill -INT -f "node --watch src/main.ts"`. Switches changed at runtime don't survive a stop or a reload after a file change: the server starts again from its flags.
+- **Stop it** with `pkill -INT -f "node --watch src/main.ts"`, or, while another worktree runs its own server, stop only this one's `node --watch` process, the parent of the one listening on its port: `kill -INT $(ps -o ppid= -p $(lsof -ti tcp:4000 -sTCP:LISTEN))`. Switches changed at runtime don't survive a stop or a reload after a file change: the server starts again from its flags.
 - **Each device reaches it** without setup, as plan 004's probe found:
 
   | Device | Host | Note |
@@ -50,6 +51,8 @@ The app's data comes from the mock server in `apps/mock-server`. Its [README](..
   - `pnpm market disconnect` drops every socket, as a lost network would;
   - `pnpm market tail AAPL --seconds 10` prints what the socket sends, then sums it up, and says when nothing arrived or the socket was refused;
   - stopping the server reaches the reconnecting and "Can't reach the market" states, and starting it again returns to live.
+- **Logos:** clear the app's image caches with the gallery's Logo section, then `pnpm market switches '{"delay":{"logos":3000}}'` shows each logo's empty circle and its dissolve. `{"fail":["logos"]}` shows the monograms; after `pnpm market reset`, the logos return once prices are live again or on a pull.
+- **Parallel sessions in other worktrees** each take their own devices and ports, so they never share Metro, the server or a device with the main checkout: a second simulator and AVD, Metro on `pnpm exec expo start --port 808N`, the server on `PORT=400N pnpm server`, and `apps/mobile/.env.local` with `EXPO_PUBLIC_API_URL=http://localhost:400N`. On Android, reverse both ports with `adb -s <serial> reverse tcp:400N tcp:400N` and `tcp:808N tcp:808N`; `expo run:android` reverses 8081 itself, so reverse the worktree's Metro port again after each build. Open the development client on `http://localhost:808N`, and stop that worktree's server by its own process, as above.
 - **When done,** follow the end of step 6.
 
 ## 4. Build or reload
@@ -83,6 +86,7 @@ Open screens with `open-url` rather than by tapping through the app. A link that
 | `markets://asset/<id>` | Detail, in the tab that's open; a cold start opens it in Stocks |
 | `markets://asset/<id>?fail=chart` | Detail with its chart failing to render, in development builds, to check the route error; it fails once per app run, so Try again restores it |
 | `markets://gallery` | The component gallery, in development builds: each shared component in all its states |
+| `markets://gallery-title` | The detail screen's bar title in each logo state, in its own navigation bar, in development builds |
 
 Each plan that adds a route adds its link here.
 

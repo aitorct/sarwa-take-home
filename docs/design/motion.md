@@ -24,9 +24,9 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 
 | Token | Value | Use |
 |---|---|---|
-| `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion |
-| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes |
-| `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out and its slot closing, the empty Watchlist fading in, the capsule leaving, reduced-motion cross-fades |
+| `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion; in the Biggest moves card's fade-through variant, the outgoing stock fading out |
+| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes; a logo dissolving in over its empty circle (4.12) |
+| `duration.standard` | 200 ms | Skeleton to content cross-fade, the splash screen's exit, the loading dim, a committed Watchlist row sliding out and its slot closing, the empty Watchlist fading in, the capsule leaving, a Biggest moves tile changing stock, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
 | `duration.pulseReconnect` | 1200 ms | One loop of the connecting and reconnecting dot |
 | `duration.shimmer` | 1300 ms | One skeleton sweep |
@@ -36,6 +36,7 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | `delay.liveConfirm` | 1500 ms | How long "Live" shows |
 | `delay.refreshNotice` | 3000 ms | How long "Couldn't refresh" shows |
 | `delay.capsuleMinDwell` | 1000 ms | The shortest time a connection state stays in the capsule |
+| `delay.leaderHold` | 5000 ms | How long a stock keeps a Biggest moves tile before another can take it |
 | `interval.hapticMin` | 80 ms | The shortest time between two scrub haptics |
 
 ### Curves
@@ -90,6 +91,8 @@ Each interaction pairs a motion token with a haptic under one semantic name, so 
   - ticks, snapshots and entrance animations never fire one;
   - if a native SwiftUI or Compose control already plays a haptic, the app doesn't add its own;
   - every haptic comes with a visual change that works on its own.
+- **Android's app bar plays none:** it collapses and settles as part of scrolling, which has no haptic (4.14).
+- **Logos play none:** a logo arriving isn't the user's doing (4.12).
 - **Latency:** the app preloads every preset in the feedback map once at startup with `Settings.preloadPresets`, by its native name, such as `'SystemSelection'` or `'SystemClockTick'` ([source](https://unpkg.com/react-native-pulsar@1.7.0/src/Presets.ts)). Preloading also turns on Pulsar's cache; without it, each play builds a new preset, and on iOS a new feedback generator.
 
 ## 4. Moments
@@ -221,7 +224,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **The line shows where the reader is:** up to the cursor, the line and its fill stay in the accent; after it, the line dims to about 30% and the fill drops. The split moves with the cursor every frame, and it cross-fades in and out with the cursor.
    - **The cursor** is a 1-point line in the tertiary tone that fades out toward the baseline, starting just below the time chip. The dot is the accent with a ring in the card's color and a soft halo.
    - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
-   - **Exit:** on lift or cancel, the scrub dissolves out the same way, over `duration.fast` with `easing.fade`, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
+   - **Exit:** on lift or cancel, the scrub dissolves out the same way, over `duration.fast` with `easing.fade`, the time chip keeping its last time until it's gone, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
 4. **Choreography:**
    - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan blocks it with `blocksExternalGesture`. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)). Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis ([43.1.0 source](https://unpkg.com/victory-native@43.1.0/src/cartesian/utils/applyChartPressPanConfig.ts)), and 43.1.0 is the current release ([npm](https://registry.npmjs.org/victory-native/latest)).
    - **The header** jumps to the scrubbed point's price and change, with no roll, and the context label shows the point's time. The label on the chart shows only the time.
@@ -265,13 +268,16 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 3. **Motion:** one shared clock per screen sweeps a band from `skeleton` to `skeleton-highlight` and back, from start to end over `duration.shimmer`, linear, flipping direction in right-to-left layouts. The blocks show on the first frame, but the shimmer starts only once loading has lasted `delay.dimLoading`, the same rule as the range dim, so a fast load goes from still blocks straight into the fade.
    - **Into content:** the content mounts underneath at full opacity and is never faded, except the detail chart, below. The skeleton sits on top as an opaque layer, its own surface behind the blocks, covering exactly the content's frame, with `pointerEvents="none"` and hidden from screen readers once the fade starts. It fades from 1 to 0 over `duration.standard` with `easing.fade`, then unmounts. Because the top layer is opaque, this is a true cross-fade, and the list, its recycled cells and live ticks never carry opacity.
    - **During the fade** the shimmer holds its frame, so only opacity changes. On Android the overlay sets `needsOffscreenAlphaCompositing` and `renderToHardwareTextureAndroid` for those 200 ms, so the blocks and their surface fade as one layer.
+   - **From the splash screen:** a cold launch cross-fades from the splash screen into the app's first frame, Stocks with its skeleton or its content, over `duration.standard`: iOS with a cross-dissolve, Android with `expo-splash-screen`'s accelerating fade. Neither curve can be set, so both share the duration.
    - **The chart** fades in itself. A chart that arrives after the screen opened, such as a stock's first history landing during the push, fades in over `duration.standard` with `easing.fade` while its placeholder fades out, so it never appears in one frame. A chart on hand when the screen opens draws on the first frame and slides in with the screen. Fading the chart is safe where fading the list isn't: it isn't recycled, and it's still as prices tick (4.7).
-   - **The iOS preview's week** uses the same opaque layer over its change and its line: a block over the change's place, which holds a hidden one-digit change so "Past week" sits where it stays, and a still skeleton line, both in `skeleton-elevated`, since `skeleton` nearly vanishes on `surface-elevated` in dark. Only the block shimmers, on the preview's own clock. The layer fades once the week has laid out. A request that fails while the preview is open leaves the line still and shows "—" for the change.
+   - **A cold deep link's detail screen** fades the same way. When the detail arrives on a screen that opened with nothing cached, its skeleton, About's title and card included, moves over the content, opaque: the same skeleton, so its chart line stays drawn while the content's first renders run. It fades from 1 to 0 over `duration.standard` with `easing.fade` once the content's layout has held for a frame, after the header's label line and the tiles' columns have settled. It takes no touches and stays out of the accessibility tree, and a fade whose end never reports drops it after twice its length. Plan 009 built it.
+   - **The chart's skeleton line** shimmers with the screen's other skeletons: the same band, drawn along the line as a gradient, so it lines up with the blocks' sheen, under the same rules, after `delay.dimLoading` while the range loads, still while the capsule explains an outage and behind the chart's error. Plan 009 added it; plan 007 had kept the line still, leaving the chart the one still thing on a loading screen.
+   - **The iOS preview's week** uses the same opaque layer over its change and its line: a block over the change's place, which holds a hidden one-digit change so "Past week" sits where it stays, and a skeleton line, both in `skeleton-elevated`, since `skeleton` nearly vanishes on `surface-elevated` in dark. Both shimmer on the preview's own clock, the line with the band drawn along it as the chart's does; plan 009 added the line's sheen. The layer fades once the week has laid out. A request that fails while the preview is open leaves the line still and shows "—" for the change.
    - **Alignment:** the overlay sits in the rows' coordinate space, including the iOS large-title inset. The recommended way is an opaque overlay inside each cell, over the rows that replace the placeholder rows, sharing one shimmer value, so it inherits the inset, scrolling and pull to refresh; a sibling laid over the list would have to track the content inset. Plan 006 confirms it.
-4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts on the first frame the content has laid out underneath, not when the request resolves, so it never fades onto an empty card. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again. Placeholders returning after the error or empty view, as after Try again, fade in over `duration.standard` while that view goes at once: what appears fades in, and what it replaces goes.
+4. **Choreography:** the skeleton blocks match the final layout, so nothing moves when content arrives. Rows don't stagger in. The fade starts once the content has laid out underneath and frames flow again, not when the request resolves, so it never fades onto an empty card. The list's arrival mounts its rows, the Biggest moves card, the logos and the sparklines, which held the UI thread for about 150 ms on an Android release build; a fade started at the first layout spent most of its 200 ms without a frame. It waits for two frames in a row within 25 ms of each other, which covers 60 and 120 Hz screens, or 300 ms at most, so the whole fade shows. Plan 009 added the wait. Cached data shows with no skeleton. While the connection is down nothing is loading, so the skeleton holds still and the status capsule explains why; the shimmer resumes when a request is in flight again. Placeholders returning after the error or empty view, as after Try again, fade in over `duration.standard` while that view goes at once: what appears fades in, and what it replaces goes.
 5. **Haptic:** none.
-6. **Reduced motion:** static blocks. The cross-fade stays, with `ReduceMotion.Never`.
-7. **Acceptance criteria:** a run with the server delayed shows no layout jump. The fade starts on the first frame with content laid out beneath it, and no frame shows an empty card. The skeleton is at 50% ± 5% opacity 100 ms into the fade. A tap during the fade reaches the row.
+6. **Reduced motion:** static blocks. The cross-fade stays, with `ReduceMotion.Never`. The splash screen's fade stays on iOS; on Android it follows the animator duration scale, so Remove animations hides it at once.
+7. **Acceptance criteria:** a run with the server delayed shows no layout jump. The fade starts once content is laid out beneath it and frames flow, and no frame shows an empty card. The skeleton is at 50% ± 5% opacity 100 ms into the fade. A tap during the fade reaches the row. On a cold launch, the splash screen fades out over `duration.standard` ± 1 frame from the app's first frame, on both platforms.
 
 ### 4.9 Status capsule
 
@@ -311,7 +317,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** a long-press on a row.
 2. **Purpose:** offers the row's actions, and on iOS a preview of the stock, without leaving the list.
 3. **Motion:** the system's own. On iOS the context menu lifts the preview; on Android the dropdown opens with Compose's menu motion, hanging from the row's end edge, after the native ripple, and the row stays pressed while its menu is open.
-4. **Choreography:** the preview's price and the week's change update in place, as in 4.1, and the week's line ends at the live price, so its end follows ticks as a sparkline's does; a new weekly high or low rescales the line at once. Its size is fixed when it opens. In the Watchlist, a removal from the menu waits for the menu to close (4.11).
+4. **Choreography:** the preview's price and the week's change update in place, as in 4.1, and the week's line ends at the live price, so its end follows ticks as a sparkline's does; a new weekly high or low rescales the line at once. Its logo is the row's, from memory, so it shows as the preview lifts, with no fade (4.12). Its size is fixed when it opens. In the Watchlist, a removal from the menu waits for the menu to close (4.11).
 5. **Haptic:** none from the app on iOS, where the system context menu plays its own; `menuOpen` on Android when the menu opens.
 6. **Reduced motion:** the system handles it on both platforms.
 7. **Acceptance criterion:** each menu opening on Android fires one `menuOpen`, and iOS plays only the system's feedback.
@@ -325,25 +331,86 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **150 ms:** the content has faded. The slot's height closes from its laid-out height to 0 over `duration.standard` with `easing.move`, clipping the accent band from its bottom edge. The rows below and the card's bottom edge follow in the same frames.
    - **200 ms:** the slide ends, out of sight.
    - **350 ms:** the slot reaches 0, and the row unmounts, which changes no pixel.
-   - **The only row** has nothing below it, so it gets no collapse: at 150 ms the card and the caption fade out over `duration.standard` with `easing.fade` while the empty state fades in over the same 200 ms, in its own place.
+   - **The only row** has nothing below it, so it gets no collapse: at 150 ms the card fades out over `duration.standard` with `easing.fade` while the empty state fades in over the same 200 ms, in its own place.
 4. **Choreography:**
    - The store updates at the commit, so every other instance switches at once (4.3). The Watchlist keeps the leaving row, as it was and watched, until its slot has closed, and the row takes no touches meanwhile.
    - One UI-thread call starts the slide, the fade and the delayed collapse. The slot's start height is measured on the UI thread, and only the end goes back to JavaScript, to unmount the row. No `setState` and no `onLayout` run during the motion. Live ticks keep updating every other row.
    - One view draws the card's surface and corners and clips its rows, so its corners never change while a row remains.
-   - **At the end of a scrolled list,** a spacer after the card grows by what the content loses below the offset, in the same frame, so the rows above and the offset stay put and space opens below the card. It only shrinks afterward, as the user scrolls away from the end, and resets when the screen blurs or refreshes.
+   - **At the end of a scrolled list,** a spacer after the card grows by what the content loses below the offset, in the same frame, so the rows above and the offset stay put and space opens below the card, even when the rows left no longer fill the screen; Android's app bar keeps its collapse with the offset (4.14). It only shrinks afterward, as the user scrolls away from the end, and resets when the screen blurs or refreshes.
    - **Rapid removals** run independently, and the rows below move by the sum of the collapses above them.
    - **From the menu,** the row stays at rest until the menu, its preview and its dimming have gone, then slides from rest. Neither platform reports when its menu has closed, so each waits a constant measured on device, from the action to the last frame showing any of them, plus a frame: on iOS 250 ms, or 330 ms under Reduce Motion, where the menu cross-fades; on Android 130 ms, or none with Remove animations on, where the menu closes in the next frame.
    - **From a screen reader,** the slide starts at once. Once the row has unmounted, and on iOS once the queued "Removed from Watchlist" has been spoken, focus moves to the row that took its place, to the row above when the last row went, or to the empty state's title once its fade has ended.
 5. **Haptic:** `toggleOff` in the swipe's release frame, from its worklet, and at the menu's action. None for the screen-reader action, the slide, the collapse or the empty state.
-6. **Reduced motion:** the row, its slot and the accent go in one frame: within two frames of the release, of the menu's close, or with the screen reader's action. The rows below are in place in that frame; for the only row, the card and the caption go and the empty state shows in it; at the end of a scrolled list, the spacer is set in that frame. Nothing moves afterward.
+6. **Reduced motion:** the row, its slot and the accent go in one frame: within two frames of the release, of the menu's close, or with the screen reader's action. The rows below are in place in that frame; for the only row, the card goes and the empty state shows in it; at the end of a scrolled list, the spacer is set in that frame. Nothing moves afterward.
 7. **Acceptance criteria,** from 60 fps recordings measured on their own frame times:
    - Nothing above the slot moves, and no frame shows background inside the card's outline, an overlap, or a row moving back.
    - The rows below and the card's bottom edge share one displacement within 1 px on every frame, which never decreases, stays within 3 points of `easing.move` and is final at 350 ms ± 1 frame.
    - The action's icon and label are gone by 150 ms ± 1 frame and show no pixel once the rows below move.
    - From the menu, the slide starts 1 to 3 frames after the last frame showing the menu, its preview or its dimming.
-   - The only row's card and caption are at 50% ± 10% opacity 100 ms into their fade, and the empty state lands at its first-frame position.
+   - The only row's card is at 50% ± 10% opacity 100 ms into its fade, and the empty state lands at its first-frame position.
    - Under reduced motion the slot goes between two consecutive frames.
    - One `toggleOff` per swipe or menu removal, and none for the screen-reader path.
+
+### 4.12 Logos
+
+1. **Trigger:** a company's logo arrives for a row, the iOS preview or the detail bar, from the network or from disk.
+2. **Purpose:** brings in the company's own mark without a pop, from a circle in the placeholder's color, while a logo already in memory shows at once, so scrolling and pushes never flicker.
+3. **Motion:** `expo-image`'s cross-dissolve from the empty circle to the logo over `duration.fast` with `easing.fade`. A memory hit shows with no fade, through `skipOnCacheHit: 'memory'`.
+4. **Choreography:**
+   - While the logo loads, the circle is filled with `skeleton`, the color the list's placeholder showed there, and the logo dissolves in over it, in place. A logo that arrives after the list's fade comes in from what looks like the placeholder, never from a letter: plan 009 moved the monogram to the fallback after a failure or for a company without a logo. The ring is drawn over both, so the edge never changes, and nothing around the logo moves or resizes.
+   - **Recycled rows** key their image by the stock's id, so a row reused for another stock never shows the previous stock's logo, even for a frame: it shows the empty circle until its logo is ready, or the logo at once from memory.
+   - **Prefetch:** when the list arrives, every logo it names is prefetched, into memory and onto disk on iOS, and onto disk on Android, so rows further down load from the cache rather than the network. On iOS a row scrolled into view shows its logo at once. On Android, where Glide's memory cache is keyed by the image's size, a row seen for the first time since launch loads its logo from disk, and it dissolves in like any load that isn't a memory hit; from then on it shows at once.
+   - **The detail bar** reuses the row's decoded image, so opened from a row its logo is in place on the push's first frame on both platforms: iOS caches each image by its address, and on Android the bar's image is laid out at the row's size and scaled down, which keeps Glide's size-keyed memory cache hitting.
+   - **A failure** keeps the monogram, with no motion. A retry that succeeds dissolves in like a first load.
+5. **Haptic:** none.
+6. **Reduced motion:** the same cross-dissolve. It changes only opacity, with no movement, as 4.8's cross-fade keeps.
+7. **Acceptance criteria:**
+   - With the caches cleared and `DELAY=logos:3000`, the empty circle shows, then the logo dissolves in, 50% ± 10% of the way at 75 ms ± 1 frame and opaque at 150 ms ± 1 frame, in Android's 60 fps recording; the ring and the slot move 0 px.
+   - Opened from a row, the iOS bar title's logo reports a memory hit and never shows its empty circle.
+   - On a cold start after one launch, every visible logo is opaque by the end of the list's skeleton fade, and none starts fading after it.
+   - Over ten flings through Stocks, no frame shows another stock's logo in a row. On iOS no row shows its empty circle or fades; on Android, rows seen for the first time since launch dissolve in on the first pass, and no row fades after it.
+
+### 4.13 The Biggest moves card
+
+1. **Trigger:** the card's leaders change, its stocks tick, or the list it heads loads.
+2. **Purpose:** shows which stock now leads a tile without a flash at the most prominent spot on Stocks, and keeps the card as calm as the rows under it.
+3. **Motion:**
+   - **A tick** in a tile has none: the change and the sparkline's end update in place, in the row's commit, as 4.1 describes for rows.
+   - **A new leader from a tick** fades through, after the stock has held the tile for `delay.leaderHold`: the outgoing stock fades out over `duration.press`, then the incoming, on an opaque `surface` layer, fades in over `duration.standard`, both with `easing.fade`. Two symbols and changes never blend, as they did in the cross-fade built beside it and set aside on the simulator: a new leader is another stock taking the slot, not a new value for the same one. Only the layers' opacity animates, never the sparkline's shared values, and the tile's frame, label and height move 0 px.
+   - **A new leader from a snapshot,** at launch, on a reconnect, back from another screen or a new 24-hour reference, shows at once, as prices update on a snapshot with no roll.
+4. **Choreography:**
+   - **First load:** the card's placeholder shows its real header and tile labels, with blocks only for each stock's logo, symbol, change and sparkline, on the rows' shimmer. As the list arrives, each tile's stock wears an opaque overlay that fades with the rows' overlays, on the same progress (4.8).
+   - **A pressed tile,** or one whose Android menu is open, keeps its stock until it's let go, so a tap opens the stock the user saw; a press also finishes a running fade.
+   - **A fade whose end never reports,** as when the app goes to the background mid-fade, drops its outgoing layer after twice its length.
+   - **A tile with no stock on its side** shows "No rises" or "No falls" at once, at the same height.
+5. **Haptic:** none. A leader change isn't the user's doing, and pressing a tile plays nothing, as pressing a row doesn't.
+6. **Reduced motion:** the blocks hold still, and the fades stay, with `ReduceMotion.Never`, as the app's other cross-fades do.
+7. **Acceptance criteria:**
+   - Over 5 minutes at `TICK_RATE=20`, no tile changes stock twice within `delay.leaderHold`.
+   - With the leaders changed through the gallery, the outgoing stock is gone 100 ms ± 1 frame into the fade and the incoming at 50% ± 5% opacity at 200 ms ± 1 frame, and the tile's frame, label and height move 0 px.
+   - After press-in, a leader change doesn't change the tile, and the tap opens the stock that was pressed.
+   - On the first load, the card's overlays and the first row's stay within 2% of each other's opacity on every frame.
+
+### 4.14 Android's app bar collapsing and settling
+
+1. **Trigger:** Stocks' or the Watchlist's list scrolls on Android: a drag, a fling, a re-tap of the selected tab, which scrolls to the top, or a Watchlist removal that changes the offset.
+2. **Purpose:** keeps the title large while the list is at its top, and gives the rows the room once the user scrolls, shrinking the header into a bar that reads as the same title.
+3. **Motion:**
+   - **Following:** the bar's collapse equals the distance scrolled, up to its full collapse, 56 dp at the default text size, in the frame the list draws at that position. The large title fades and clips and the small title fades in on Compose's own curves, and the color blends from `bg` to `app-bar-scrolled` with Compose's `FastOutLinearInEasing` over the collapse, reaching `app-bar-scrolled` at full collapse.
+   - **Settling:** when the list comes to rest with the bar part-way, the list scrolls to the nearer end, collapsed from halfway on, on Compose's snap spring: the motion scheme's default effects spring, critically damped at stiffness 1600, about 165 ms. A release with no fling settles on the next frame; a fling settles once the list has held still for two frames.
+   - **At the top,** a flick into the edge stretches the content while the bar stays expanded.
+4. **Choreography:**
+   - The local `large-app-bar` module reads the list's native scroll position in Kotlin and sets the bar's offset on the UI thread, so no JavaScript runs per frame, and the bar can't be dragged on its own.
+   - A touch on the list stops the settle, and a touch that ends without a drag lets it settle again; anything else that scrolls the list, such as a tab re-tap, takes over.
+   - The list's top inset, the refresh indicator and the empty and error views follow the bar's measured heights, so they stay right at every text size. The list starts below the bar on its first frame, with the default heights until the bar has measured, though the stack mounts the bar a commit later. A list that scrolls less than the collapse gets bottom room to scroll all of it, and one that can't scroll keeps the bar expanded.
+   - The bar keeps its state through pull to refresh, a tab switch, a push and pop and a theme switch.
+5. **Haptic:** none.
+6. **Reduced motion:** following is unchanged, since the bar moves with the finger. The settle reads the system's animator duration scale, so with Remove animations on it reaches the nearer end in one frame, as Compose's own snap would.
+7. **Acceptance criteria,** from 60 fps recordings measured on their own frame times:
+   - On a slow drag, the bar's bottom edge equals the expanded height minus the distance scrolled within 1 px on every frame; on a fling it's never more than a frame behind, with no visible gap.
+   - Released part-way, it reaches the nearer end within 250 ms of the last movement, stepping on every frame.
+   - A flick into the top edge leaves it expanded, and the refresh indicator shows below it.
+   - A Watchlist removal at the end of a scrolled list leaves the bar where it was.
 
 ## 5. Reduced motion and haptics settings
 
@@ -355,7 +422,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
   - It stays current through `AccessibilityInfo.addEventListener('reduceMotionChanged')`, and mirrors the value into a shared value so worklets can read it.
   - Every token helper passes `reduceMotion` explicitly: `ReduceMotion.Never` for the fallback fades, and the fallback configuration otherwise. That includes `withDelay`, `withRepeat`, `withSequence`, layout transitions through `.reduceMotion()`, and the chart's timing configuration. Nothing relies on the default `ReduceMotion.System`, which jumps straight to the end value and skips steps inside `withSequence` ([docs](https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/)).
   - The app-wide `ReducedMotionConfig` isn't used ([docs](https://docs.swmansion.com/react-native-reanimated/docs/device/ReducedMotionConfig/)).
-- **Fallbacks:** listed in point 6 of each moment. Native controls and screen transitions follow the system on their own.
+- **Fallbacks:** listed in point 6 of each moment. Native controls and screen transitions follow the system on their own. Android's app bar keeps following the list, and its settle reads the animator duration scale, so Remove animations makes it jump (4.14).
 - **Haptics under reduced motion:** unchanged. Reduce Motion is about visual motion, and each platform has its own switch for haptics.
 - **Haptics switched off:**
   - iOS plays feedback only while the system Haptics setting is on, and Apple advises letting the system decide rather than checking the setting ([HIG: Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)).
@@ -364,7 +431,24 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ## 6. Tuned by feel on a physical device
 
-A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid-range and a high-end Android phone:
+Plan 009 tuned the motion with Aitor on release builds on the iOS 27.2 simulator and the Android API 37 emulator, since no physical phone was available and the app is reviewed there, as [plan 000, section 8.1](../../plans/000-approach.md#81-performance-goals) records. Section 6.1 lists what that pass settled, timed from Android's 60 fps recordings and the frame times of the simulator's, and 6.2 what a pass on phones would add. The pass changed no token value.
+
+### 6.1 Settled in plan 009
+
+- **The skeleton fade on a fast load** (4.8): on the Android release build it lost most of its 200 ms to the first render, which held the UI thread, and showed two in-between frames. It now starts once frames flow again and shows about eight, with its duration and curve unchanged. Raising it to 250 ms wouldn't have helped, since the lost part was its start.
+- **The Biggest moves card's placeholder** fades with the rows' (4.13), within 0.6 to 3.2% of the first row's opacity on every frame of an Android release recording, with its header still.
+- **A new leader** fades out, then in (4.13), chosen by Aitor over a cross-fade from simulator recordings in real time and slowed five times. With `TICK_RATE=20` over 5 minutes, one tile changed stock once.
+- **The cold link's skeleton** fades over the content as one opaque layer (4.8), on the linear 200 ms line in a recording of the Android development build, apart from a two-frame hitch while the screen's first renders ran.
+- **The skeleton shimmer** runs along the chart's and the iOS preview's skeleton lines too (4.8), Aitor's call, since the still line was the only thing that didn't move.
+- **The time chip** keeps its time while it fades out after a scrub (4.6), from Aitor's recording of an empty chip.
+- **The splash screen** cross-fades into the app over `duration.standard` on both platforms (4.8), Aitor's call, where iOS had cut.
+- **Android's app bar** follows the list on every frame and settles in 155 to 233 ms (4.14).
+- **Logos** load from a circle in the placeholder's color, never from the monogram (4.12), Aitor's call after a monogram flashed during the list's fade.
+- **`scrubStart` stays,** and **120 Hz stays off** on iOS ([plan 009, Decision 12](../../plans/009-brand-platform-polish.md#12-checks-run-on-the-simulator-and-the-emulator)).
+
+### 6.2 What a pass on phones adds
+
+On a release build, on a ProMotion iPhone and on a mid-range and a high-end Android phone:
 
 - [ ] The swipe: the action's width as its threshold, the 8-point hysteresis, how the resistance past it feels, its activation distance against vertical scrolling, the threshold haptic, and whether the toggle haptic right after the threshold tick feels doubled.
 - [ ] The overshoot of `spring.pop` on each platform, `delay.starPop` against the row settling, and whether the springs feel native next to the system controls.
@@ -372,19 +456,20 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] Whether `duration.morph` feels instant, `easing.move` during rapid range switching, and the 300 ms dim with 800 ms of latency.
 - [ ] `delay.scrubHold` against scrolling, how closely the cursor follows the finger, and the haptic timing at the high and low.
 - [ ] Whether `scrubStart` helps or nags.
-- [ ] Each preset's feel. On Android 14 and later compared with the AndroidX fallback presets below Android 14, on an Android 12 emulator, and that nothing plays with touch feedback off.
+- [ ] Each preset's feel on Android 14 and later, against the AndroidX fallback presets below Android 14 on an Android 12 phone or emulator, and that nothing plays with touch feedback off.
 - [ ] Silence with System Haptics off on iOS.
 - [ ] First-play latency with and without preloading, and that Pulsar's audio stand-in is off in release builds.
 - [ ] The cadence of the connecting pulse, and the chart's gray when stale.
 - [ ] The capsule: the glass entering next to the tab bar, the snackbar's feel on Android, the minimum dwell, how long "Live" shows, and any jump when the padding shrinks at the end of a list.
 - [ ] The animated star's press-in and pop in Android's top app bar.
 - [ ] The shimmer's speed, its highlight in both themes, and flashes when loading is fast.
-- [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android. If it still reads as a cut, raise it to 250 ms and keep the curve.
+- [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android.
 - [ ] Reduced motion switched on in the middle of a session, on both platforms.
 - [ ] The Watchlist's removal: whether the 150 ms overlap of the slide and the collapse reads as one motion, the collapse's `easing.move` on a 120 Hz iPhone, and the space opening below the card at the end of a scrolled list, against the native behavior where the rows above move down.
-- [ ] Each menu's wait before a Watchlist row slides out, with Reduce Motion off and on, on a physical device.
+- [ ] Each menu's wait before a Watchlist row slides out, with Reduce Motion off and on.
 - [ ] No double haptic from the native range selector.
-- [ ] Whether to unlock 120 Hz on iOS through `CADisableMinimumFrameDurationOnPhone`. It's a plan 009 decision, weighed against plan 000's 60 fps target and its battery cost.
+- [ ] VoiceOver through the rows, the Biggest moves card, the chart and the bar title, including the rolling digits and the hidden layers that Argent's tree lists on the simulator.
+- [ ] "You're offline" on an iPhone in airplane mode, and reaching the mock server from a phone.
 
 ## 7. Showing motion in the design system
 

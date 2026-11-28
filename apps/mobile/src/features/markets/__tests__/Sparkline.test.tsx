@@ -1,6 +1,7 @@
 import type { Quote, SampledSeries } from '@markets/contracts';
 import * as fixtures from '@markets/contracts/fixtures';
 import { act, cleanup, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
 import { initI18n } from '@/core/i18n';
@@ -127,6 +128,25 @@ describe('the sparkline', () => {
     expect(lines()).toHaveLength(1);
     await finishFade();
     expect(lines()).toHaveLength(1);
+  });
+
+  it('draws the same line larger for a stacked tile, in a canvas scaled to match', async () => {
+    const { market } = createTestMarket();
+    await render(
+      <MarketProvider market={market}>
+        <Sparkline id="AAPL" series={SERIES} scale={1.3} />
+      </MarketProvider>,
+    );
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+    expect(lines()).toHaveLength(1);
+    // The Skia mock draws the canvas as a view: the line's nearest ancestor with a size.
+    let canvas = lines()[0]!.parent;
+    while (canvas && StyleSheet.flatten(canvas.props.style)?.width === undefined) {
+      canvas = canvas.parent;
+    }
+    const style = StyleSheet.flatten(canvas!.props.style);
+    expect(style.width).toBeCloseTo(46 * 1.3);
+    expect(style.height).toBeCloseTo(24 * 1.3);
   });
 
   it('draws nothing before the stock’s first quote', async () => {

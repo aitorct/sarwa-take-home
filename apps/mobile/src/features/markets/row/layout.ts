@@ -5,13 +5,13 @@
 // takes the spare room; the column grows only by what the spare room can't hold, in every row at
 // once, so prices stay aligned.
 import { ICON_BOX_SCALE } from '@/ui/icons';
-import { ROW_TEXT_SCALE_CAP, STAR_SIZE } from '@/ui/theme';
+import { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP, STAR_SIZE } from '@/ui/theme';
 
+import { tileLayout, type TileLayout } from '../moves/tileLayout';
 import { SPARKLINE_WIDTH } from '../sparkline/Sparkline';
 
-export { ROW_TEXT_SCALE_CAP, STAR_SIZE };
+export { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP, STAR_SIZE };
 
-export const MONOGRAM_SIZE = 36;
 export const CLOCK_SIZE = 12;
 
 /** The card's margin on each side of the screen. */
@@ -30,7 +30,7 @@ export type RowMeasures = {
   price: number;
   /** The widest price in the list with one more digit, and its grouping separator if it adds one. */
   spare: number;
-  /** The widest change, such as "▼ -88.88%". */
+  /** The widest change, rise or fall, such as "▼ −88.88%". */
   change: number;
   /** The widest symbol in the list. */
   symbol: number;
@@ -55,6 +55,8 @@ export type RowLayout = {
   /** The price column's width while prices are live, and while they're stale, with the clock. */
   priceWidth: { live: number; stale: number };
   sparkline: { visible: boolean; gapAfter: number };
+  /** How the Biggest moves card lays out its tiles, from the same measures. */
+  tiles: TileLayout;
 };
 
 /** The capped text scale for a system font scale. */
@@ -101,5 +103,6 @@ export function rowLayout({
     placeholder,
     priceWidth,
     sparkline: { visible: identityWithSparkline >= identityMin, gapAfter },
+    tiles: tileLayout({ windowWidth, textScale, symbol: measures.symbol, change: measures.change }),
   };
 }

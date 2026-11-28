@@ -6,13 +6,13 @@ import { z } from 'zod';
 
 /**
  * What a switch can aim at: `list`, `detail`, `history` (every range), `history:<range>` (one),
- * `stream` (the socket's upgrade) or `*` (everything).
+ * `stream` (the socket's upgrade), `logos` (the company icons) or `*` (everything).
  */
 export const Target = z
   .string()
   .regex(
-    new RegExp(`^(\\*|list|detail|stream|history(:(${RANGE_IDS.join('|')}))?)$`),
-    'A target is list, detail, history, history:<range>, stream or *',
+    new RegExp(`^(\\*|list|detail|stream|logos|history(:(${RANGE_IDS.join('|')}))?)$`),
+    'A target is list, detail, history, history:<range>, stream, logos or *',
   );
 export type Target = z.infer<typeof Target>;
 
@@ -76,7 +76,7 @@ export function switchesFromFlags(flags: {
 
 /** The targets a request matches, from the most general to the most specific. */
 export function targetsFor(
-  route: 'list' | 'detail' | 'history' | 'stream',
+  route: 'list' | 'detail' | 'history' | 'stream' | 'logos',
   range?: Range,
 ): readonly string[] {
   const targets = ['*', route];

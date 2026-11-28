@@ -21,6 +21,10 @@ The banner lists the addresses to reach the server, the Android emulator's `10.0
 
 Each price is a function of the seed and the time, anchored at 2026-11-01, so a restart or a reload shows the same prices and history for the same moment. Every machine with the same seed shows the same market. Each stock ticks at irregular times, about every 0.4 seconds for the largest and every 1.5 seconds for the smallest. Each range of history samples one series per stock, so overlapping ranges agree, and every range ends at the live price.
 
+## Logos
+
+Each stock's `logoUrl` points to its company's icon in [`logos/`](logos/): one square, opaque 256-pixel PNG per company: the company's own icon, or its published logo where its website serves no usable icon, as [record 0013](../../docs/decisions/0013-company-logos.md) describes. [`logos/SOURCES.md`](logos/SOURCES.md) records where each was found and when. The logos identify the companies and belong to their owners; the prices beside them are simulated. Each file is named with its content's hash, so a changed icon reaches the app under a new URL while caches keep the current one.
+
 ## Flags
 
 Set them in the shell, such as `FAIL=history:1W pnpm server`, or in `apps/mock-server/.env`, which git ignores. Flags set in the shell win.
@@ -32,9 +36,9 @@ Set them in the shell, such as `FAIL=history:1W pnpm server`, or in `apps/mock-s
 | `LOG_LEVEL` | `info` | `debug` adds a line for every request |
 | `SEED` | `105` | Another seed gives another market |
 | `TICK_RATE` | `1` | Multiplies how often prices tick, up to 20; history doesn't change |
-| `LATENCY_MS` | `150` | Each REST response waits between half and one and a half times this |
-| `FAIL` | | Targets that answer 503: `list`, `detail`, `history`, `history:<range>`, `stream` or `*`, comma-separated |
-| `DELAY` | | Milliseconds added to a target's latency, such as `list:5000,history:1D:3000` |
+| `LATENCY_MS` | `150` | Each REST response waits between half and one and a half times this; logos don't wait |
+| `FAIL` | | Targets that answer 503: `list`, `detail`, `history`, `history:<range>`, `stream`, `logos` or `*`, comma-separated |
+| `DELAY` | | Milliseconds added to a target's latency, such as `list:5000,history:1D:3000` or `logos:3000` |
 | `HIDE` | | Asset ids that disappear from the market, or `*` for all of them |
 | `STALL` | `0` | `1` keeps every socket open but sends nothing, heartbeats included |
 | `CHAOS` | `0` | `1` drops connections now and then, and loses some quote frames |
@@ -85,6 +89,8 @@ How to reach every server-dependent state in [`ux-foundations.md`](../../docs/de
 | Unknown id | `markets://asset/ZZZZ` |
 | A starred stock missing from the list | `HIDE=<its id>` |
 | A live price extending the 24-hour high or low | Not reachable on demand; plan 007 covers it with a component test |
+| Logos loading: the empty circle, then the logo dissolving in | `DELAY=logos:3000`, after clearing the app's image cache from the gallery's Logo section |
+| Logos failing: the monogram shows, and the logos arrive once live again or on a pull | `FAIL=logos`, then reset it and pull to refresh |
 
 ## Endpoints
 
@@ -93,6 +99,7 @@ How to reach every server-dependent state in [`ux-foundations.md`](../../docs/de
 | `GET /assets` | Every asset with its quote and 1D sparkline, ordered by market cap |
 | `GET /assets/:id` | One asset with its description and quote |
 | `GET /assets/:id/history?range=1D` | A range's points, ending at the current price; ranges are `1D`, `1W`, `1M`, `3M`, `1Y` and `5Y` |
+| `GET /logos/:file` | A company's icon, the file its asset's `logoUrl` names, built from the request's host; [`logos/SOURCES.md`](logos/SOURCES.md) records where each came from |
 | `GET /stream` | The WebSocket: subscribe and unsubscribe, snapshots, quote frames and heartbeats |
 | `GET /health` | `200` once the server is up |
 | `/dev/switches`, `/dev/disconnect` | The control routes above |

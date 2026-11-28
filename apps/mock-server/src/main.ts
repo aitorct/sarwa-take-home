@@ -10,8 +10,9 @@ import { Market } from './engine/market.ts';
 import { Random, streamFor } from './engine/random.ts';
 import { createLatency } from './latency.ts';
 import { banner, createLogger, networkAddresses } from './log.ts';
+import { loadLogos } from './logos.ts';
 import { startHub, StreamHub } from './stream.ts';
-import { ANCHOR, UNIVERSE } from './universe.ts';
+import { ANCHOR, logoFilesOf, UNIVERSE } from './universe.ts';
 
 function loadConfig(): Config {
   loadLocalEnv();
@@ -41,6 +42,7 @@ const market = new Market({
 log.debug(`Market ready in ${Math.round(performance.now() - started)} ms`);
 
 const switches = new Switches(config.switches);
+const logoFiles = logoFilesOf(UNIVERSE);
 // The hub's frames move the market forward, so its storage stays bounded.
 const hub = new StreamHub({
   market,
@@ -64,6 +66,8 @@ const app = buildApp({
   switches,
   latency: createLatency(config.latencyMs, config.seed),
   sleep: (milliseconds) => sleep(milliseconds),
+  logoFiles,
+  logos: loadLogos(logoFiles.values()),
 });
 
 try {

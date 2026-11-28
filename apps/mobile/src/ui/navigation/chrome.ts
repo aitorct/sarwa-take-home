@@ -1,6 +1,7 @@
 // The native chrome's colors and header options, from the theme tokens. Native navigation takes
 // colors as props, so these read the theme through useUnistyles(). Colors are set explicitly on
 // Android, where dynamic color would otherwise replace the brand.
+import { createElement } from 'react';
 import {
   DarkTheme,
   DefaultTheme,
@@ -11,6 +12,7 @@ import { DynamicColorIOS, Platform } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { darkTheme, lightTheme } from '../theme';
+import { AppBarHeader } from './appBar';
 
 /** The navigation theme for the stacks, so screens and pushes use the app's background. */
 export function useNavigationTheme(): Theme {
@@ -48,7 +50,26 @@ export function useStackScreenOptions(): NativeStackNavigationOptions {
     headerShadowVisible: false,
     headerStyle: { backgroundColor: theme.colors.bg },
     headerTintColor: theme.colors.textPrimary,
+    // Title Large at 500, the emphasized style, as on the root screens' bar.
+    headerTitleStyle: {
+      fontSize: theme.typography.navTitle.fontSize,
+      fontWeight: theme.typography.navTitle.fontWeight,
+    },
     contentStyle: { backgroundColor: theme.colors.bg },
+  };
+}
+
+/**
+ * Options for a tab's root screen, Stocks or the Watchlist. iOS shows the system's large title.
+ * Android replaces the native header with the large flexible app bar, drawn over the screen's list,
+ * which the list registers with `useListAppBar`.
+ */
+export function rootScreenOptions(title: string): NativeStackNavigationOptions {
+  if (Platform.OS === 'ios') return { title, headerLargeTitleEnabled: true };
+  return {
+    title,
+    headerTransparent: true,
+    header: ({ route }) => createElement(AppBarHeader, { routeKey: route.key, title }),
   };
 }
 

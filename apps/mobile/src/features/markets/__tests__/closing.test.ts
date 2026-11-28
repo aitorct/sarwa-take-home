@@ -99,8 +99,20 @@ describe('the Watchlist closing slots', () => {
       content: 200,
     };
     expect(neededSpacer(top, 64)).toBe(0);
-    // Scrolled 30 points down, at most those 30 points are needed.
-    expect(neededSpacer({ ...top, offset: -70 }, 64)).toBe(30);
+  });
+
+  it('holds a scrolled offset even when the rows left no longer fill the screen', () => {
+    // Scrolled 30 points down a list whose 136 points of rows can't fill the 720-point view: the
+    // whole overhang is needed, or the offset and the rows above would be pulled in.
+    const scrolled = {
+      offset: -70,
+      viewport: 800,
+      insetTop: 100,
+      top: null,
+      insetBottom: 80,
+      content: 200,
+    };
+    expect(neededSpacer(scrolled, 64)).toBe(-70 + 800 - 80 - 136);
   });
 
   it('measures how far the list is scrolled from its offset at rest when iOS reports no inset', () => {
@@ -114,7 +126,7 @@ describe('the Watchlist closing slots', () => {
       insetBottom: 0,
       content: 200,
     };
-    expect(neededSpacer(scroll, 64)).toBe(30);
+    expect(neededSpacer(scroll, 64)).toBe(-70 + 800 - 136);
     expect(neededSpacer({ ...scroll, offset: -100 }, 64)).toBe(0);
   });
 

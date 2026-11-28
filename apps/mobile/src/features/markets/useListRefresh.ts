@@ -1,13 +1,18 @@
 // Pull to refresh for a list of the market's stocks, Stocks and the Watchlist alike, as plan 006,
 // Decision 10, describes and plan 008, Decision 5, shares: a pull reconnects, then refreshes the
 // list once with rows on screen, or refetches it otherwise. A failure while the stream was live
-// posts "Couldn't refresh"; while it wasn't, the capsule already explains the outage.
+// posts "Couldn't refresh"; while it wasn't, the capsule already explains the outage. A pull also
+// lets logos that failed load again, and every list both screens show has its logos prefetched
+// (plan 009, Decision 4).
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { RequestError, useRefreshAssetList, type ListedAsset } from '@/core/api';
 import { useReconnectNow } from '@/core/realtime';
 import { usePostNotice } from '@/core/status';
+import { retryFailedLogos } from '@/ui/logo';
+
+import { useLogoPrefetch } from './useLogoPrefetch';
 
 type Pull =
   | { phase: 'idle' }
@@ -23,9 +28,11 @@ export function useListRefresh(list: UseQueryResult<ListedAsset[]>, hasRows: boo
   const refreshList = useRefreshAssetList();
   const postNotice = usePostNotice();
   const [pull, setPull] = useState<Pull>({ phase: 'idle' });
+  useLogoPrefetch(list.data);
 
   const onRefresh = () => {
     reconnectNow();
+    retryFailedLogos();
     if (hasRows) {
       const since = Date.now();
       setPull({ phase: 'pulling', since });

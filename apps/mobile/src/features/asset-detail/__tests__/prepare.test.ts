@@ -43,8 +43,8 @@ describe('preparePoints', () => {
     expect(second).toMatchObject({
       // Spain's formats put a no-break space before the currency and the percent sign.
       price: '185,11\u00a0US$',
-      change: '-1,09\u00a0US$',
-      percent: '-0,59\u00a0%',
+      change: '\u22121,09\u00a0US$',
+      percent: '\u22120,59\u00a0%',
       tone: 'down',
       time: '14:31',
     });

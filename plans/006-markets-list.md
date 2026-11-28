@@ -657,7 +657,7 @@ The differences from the plan, and why:
 - **The capsule's glass, position and opacity move together on iOS.** Decision 12 faded only the content. On device, UIKit dissolved the glass in about three frames while the text faded over 200 ms, and a swap jumped the glass's width. The capsule now fades a wrapper around the glass, as Expo documents for iOS 26.1 and later, an invisible copy measures the next size, and one progress drives the rise and the fade. Aitor asked for it after watching the leave, and `motion.md` 4.9 says so.
 - **The capsule's marks sit on measured offsets.** Aitor asked whether the dot and glyph were centered on the text; measured against the capitals, they sat up to 0.7 points low. Each platform now has its own offsets and glyph size (iOS 18, Android 14), within 0.15 points after.
 - **The swipe action's content follows the offset.** Aitor saw the clipped star and label as a row closed. The product designer and the motion designer each proposed a fade; Aitor chose the icon, then the label, the icon growing to its full size at 88 points as the swipe arms, and no dimming before it. Android's pop became Material 3 Expressive's fast spatial spring. `motion.md` and `ux-foundations.md` section 6 describe it.
-- **The price column fits the widest price with one digit to spare,** and the stale clock uses that spare room before the column grows. Aitor's spacing feedback took three rounds; the final column matches the mockup he picked in task 1.
+- **The price column fits the widest price with one digit to spare,** and the stale clock uses that spare room before the column grows. Aitor's spacing feedback took three rounds; the final column matches the mockup Aitor picked in task 1.
 - **The watched star is lifted half a point,** and Android's glyph is drawn whole at 1.08 em, after Aitor saw it cropped and sitting low.
 - **Placeholders draw their price column from the first frame,** from templates known before anything is measured, so a cold launch shows no 33 ms jump.
 - **Placeholders returning after Try again fade in.** Aitor found the swap abrupt; `motion.md` 4.8 now says so.
@@ -711,11 +711,11 @@ Findings for later plans:
 ### AI notes
 
 - **Agents and tools:**
-  - **Reviews of the draft:** the `staff-engineer`, `product-manager`, `product-designer` and `motion-designer` subagents. The agent first ran them one at a time; Aitor asked for them in parallel whenever their feedback doesn't depend on each other, "next times too", and the last two ran together.
+  - **Reviews of the draft:** the `staff-engineer`, `product-manager`, `product-designer` and `motion-designer` subagents. The agent first ran them one at a time; Aitor asked for them in parallel whenever their feedback doesn't depend on each other, in this plan and later ones, and the last two ran together.
   - **During the work:** the `product-designer` and `motion-designer` subagents ran in parallel on the swipe action's content, at Aitor's request.
   - **Skills:** `write-plan`, `verify-on-device` and the `perf-check` skill this plan added. Argent's screen recordings, React and native profilers, accessibility trees, native view inspection and log registry, with frame-by-frame measurements of the recordings, `adb` for haptics, font scale, airplane mode, TalkBack and the animation scales, and `simctl` for appearance and text size.
   - **Reviews of the branch:** `/code-review` and the `code-reviewer` subagent ran side by side; the Verification table's Reviews row lists what they found and how each was handled. The agent checked two findings on device before changing anything, and neither reproduced.
-- **Working pattern:** Aitor approved the reviewed plan with no edits and gave the go-ahead before every task. He watched both devices while the agent worked and raised what he saw, often mid-task. The agent showed every change to approved text before committing it: the swipe action's spec (`9594335`), the capsule's motion (`0ac1aeb`), the two color tokens (`fe1795f`), task 13's refinements (`4c12a95`) and the review's two section 6 passages (`f2b0050`).
+- **Working pattern:** Aitor approved the reviewed plan with no edits and gave the go-ahead before every task. Aitor watched both devices while the agent worked and raised what showed on them, often mid-task. The agent showed every change to approved text before committing it: the swipe action's spec (`9594335`), the capsule's motion (`0ac1aeb`), the two color tokens (`fe1795f`), task 13's refinements (`4c12a95`) and the review's two section 6 passages (`f2b0050`).
 - **Decisions Aitor made:**
   - **Before approval,** in one set of questions, each on the agent's recommendation except the deadline:
     - the long-press menus and the iOS preview move to plan 008, and the remove swipe is built here;
@@ -725,44 +725,44 @@ Findings for later plans:
   - **Task 1:** 12 points between the sparkline and the price column, from three mockups.
   - **The swipe action,** in one set of questions: the icon fades in, then the label; the icon grows to its full size at the threshold, then lights up; Android's pop becomes Material's spring. Then, when the dimmed star didn't match the label: no dimming.
   - **Task 4:** the two color tokens as shown.
-  - **The capsule:** the coupled choreography as recorded, "looks perfect as it is right now", keeping the swap's cross-fade.
+  - **The capsule:** the coupled choreography as recorded, approved as it was, keeping the swap's cross-fade.
   - **The gallery:** no watch button in the row section; the remove exit waits for plan 008.
   - **Task 13:** keep the sparkline's fade, leave the stale clock's accessibility, don't file an upstream Unistyles issue, commit the twelve spec refinements and nine guide changes, and skip the placeholder scrolling change.
   - **The review,** each on the agent's recommendation: update section 6's sparkline row and Android icons paragraph to match the code, and keep the swipe mark's 500 ms as a recorded difference.
 - **What Aitor raised and requested, and where each landed:**
-  - **Planning:** a kickoff with the reading list, the scope and the working rules: a go-ahead before each task, a check before changing approved text, no push or pull request unless asked, and running notes for these AI notes. He asked for parallel reviews, as above.
+  - **Planning:** a kickoff with the reading list, the scope and the working rules: a go-ahead before each task, a check before changing approved text, no push or pull request unless asked, and running notes for these AI notes. Aitor also asked for parallel reviews, as above.
   - **Task 1:**
-    - "it's a bit weird to hack the jest file like this?" The agent replaced its workarounds with Gesture Handler's documented setup, two upstream mocks to remove with 3.5.0, and Jest's transform for d3.
+    - Whether the agent's changes to the Jest setup were hacks. The agent replaced its workarounds with Gesture Handler's documented setup, two upstream mocks to remove with 3.5.0, and Jest's transform for d3.
     - More space between the price and the sparkline. The agent deferred it, and Aitor asked again what happened. The agent mocked 12, 16 and 24 points; the image didn't show inline, so the agent sent the file, and Aitor chose 12.
     - Blue corners around the row in the iOS context menu's lift. The action layer now hides at rest.
-  - **Task 2:** the Android star "not aligned", then "cropped from the right lower side". The glyph was drawn at 1.2 em inside its box; it's now whole.
-  - **Before task 3:** whether the star sat lower than the symbol. A 1-point lift made Android "look worse"; the final fix calibrates Android's glyph to 1.08 em with a half-point lift, and Aitor said "cool".
-  - **Task 5:** "the stock logos are now broken". The agent's write of the row had failed while the new monogram expected a scale; the write was redone.
-  - **During task 6:** the spacing again, "it should be less? just like the designs". The agent dropped the column's reserves; Aitor found iOS off and asked for more. The agent then checked the transcript for the mockup Aitor had picked in task 1 and sized the column to it, and Aitor said "looks good now".
+  - **Task 2:** the Android star looked misaligned, then cropped at its lower right. The glyph was drawn at 1.2 em inside its box; it's now whole.
+  - **Before task 3:** whether the star sat lower than the symbol. A 1-point lift made Android look worse to Aitor; the final fix calibrates Android's glyph to 1.08 em with a half-point lift, which Aitor approved.
+  - **Task 5:** the monograms had broken. The agent's write of the row had failed while the new monogram expected a scale; the write was redone.
+  - **During task 6:** the spacing again: Aitor asked whether it should be smaller, as in the designs. The agent dropped the column's reserves; Aitor found iOS off and asked for more. The agent then checked the transcript for the mockup Aitor had picked in task 1 and sized the column to it, which Aitor approved.
   - **After task 7:**
-    - The swipe's clipped star and label as a row closes: "should we also have some opacity…? ask the product designer agent if necessary, or the motion one". Both designers reviewed it, and Aitor chose from their options.
-    - Android's color "flickers when you slowly swipe": the agent measured the accent as constant, and Aitor found it was his screen.
-    - The star "scales instantly when it's fully opened", on Android and then on iOS too. The step became a growth with the offset.
-    - "the opacity of the text does not match the star": the dimming was dropped, and Aitor said "looks great on both".
+    - The swipe's clipped star and label as a row closes: Aitor asked whether they should fade too, with the product designer or the motion designer if needed. Both designers reviewed it, and Aitor chose from their options.
+    - Android's color seemed to flicker during a slow swipe: the agent measured the accent as constant, and Aitor traced the flicker to the display rather than the app.
+    - The star jumped to its full size the moment the action was fully open, on Android and then on iOS too. The step became a growth with the offset.
+    - The label's opacity didn't match the star's: the dimming was dropped, and Aitor approved the result on both platforms.
     - Whether the threshold still has a haptic: it does; only its motion pairing changed.
   - **Task 8:**
     - The placeholders' sparkline-to-price spacing didn't match the rows. Placeholders now size the column from the rows' templates.
-    - The error view sat "way too down" on iOS. It now centers in the visible area.
+    - The error view sat far too low on iOS. It now centers in the visible area.
     - Whether the skeleton-to-error transition should cross-fade. The agent explained the spec and recommended keeping it.
-    - Try again showing the skeleton "instantly", which "does feel abrupt". Returning placeholders now fade in, a task 13 refinement.
+    - Try again swapped the skeleton in at once, which felt abrupt to Aitor. Returning placeholders now fade in, a task 13 refinement.
   - **Task 9:**
-    - Whether the capsule's dot and glyph align with the text, and whether the glyph should be larger, then "text looks a bit higher". The agent measured both platforms and set per-platform offsets and a larger iOS glyph.
+    - Whether the capsule's dot and glyph align with the text, and whether the glyph should be larger, then that the text sat a little high. The agent measured both platforms and set per-platform offsets and a larger iOS glyph.
     - Whether the capsule is Liquid Glass. The agent confirmed the native view and, comparing it with the tab bar, removed a clip that cut the glass's rim.
-    - "render the capsule on iOS for 5 seconds and then animate it out", then "the animation out looks a bit off". The glass dissolved before the text; the fix fades a wrapper and measures the next size.
-    - "can you do the cycle with the capsule", then: the entrance didn't animate, and the leave moved fast but stood still while fading; "it needs to be a coreography". One progress now drives both, and Aitor said "looks perfect".
+    - Aitor asked to see the capsule on iOS for 5 seconds and then animate out, then found the exit slightly off. The glass dissolved before the text; the fix fades a wrapper and measures the next size.
+    - Aitor asked to watch the capsule's whole cycle, then pointed out that the entrance didn't animate and that the leave moved fast but stood still while fading, so the two had to move as one choreography. One progress now drives both, and Aitor approved it.
   - **Task 11:**
     - The gallery's watch button didn't pop the star like the list. The agent explained that only the swiped row pops; Aitor asked to remove the button.
-    - The remove variant "goes blue all the way when releasing and it disappears instantly". The agent built a slide-and-collapse exit; Aitor deferred it to plan 008 since the gallery isn't a real list, and the agent dropped the uncommitted change.
+    - The remove variant filled with blue on release and then vanished at once. The agent built a slide-and-collapse exit; Aitor deferred it to plan 008 since the gallery isn't a real list, and the agent dropped the uncommitted change.
   - **Task 13:**
-    - After 5 minutes away, "the sparkline was broken". The agent traced it to its own edit being saved while the iPhone was in the background, reproduced it, and redid the check across a 20-minute sparkline point.
-    - Asked to check the Unistyles repository's issues about the snackbar's stale surface, which found #1386; he declined filing a new issue.
+    - After 5 minutes away, a sparkline looked broken. The agent traced it to its own edit being saved while the iPhone was in the background, reproduced it, and redid the check across a 20-minute sparkline point.
+    - Aitor asked to check the Unistyles repository's issues about the snackbar's stale surface, which found #1386, and declined filing a new issue.
     - Asked what was left in the plan, approved the documentation, and asked for these notes to cover everything discussed.
-  - **During the reviews:** gallery lines that switched between one and two lines as their values changed, moving the content: "can we make sure all lines of text here only take 1 line?" Live values now stay on one line and shrink to fit. His "still wrapped" came while the app still ran the old code; a restart loaded it, checked at a larger text size on iOS and on Android.
+  - **During the reviews:** gallery lines that switched between one and two lines as their values changed, moving the content, which Aitor asked to keep to one line each. Live values now stay on one line and shrink to fit. Aitor's report that they still wrapped came while the app still ran the old code; a restart loaded it, checked at a larger text size on iOS and on Android.
 - **Suggestions accepted, changed or declined, and why:**
   - **The staff engineer's draft review:** freezing hidden tabs does nothing in Expo Router 58, so hidden lists release their ids instead; Zustand's `migrate` runs only on a version change, so loads are validated in `merge`; a `GestureHandlerRootView`; recycling resets keyed by id; Android's `expo-symbols` is blank until its font loads, so the app embeds the fonts; the row's value re-rendering per tick; Skia 2.15's immutable paths; pinning Skia 2.15.7; d3 in Jest; `profileable` for Android release profiling; the 30 dp back-gesture area.
   - **The product manager's draft review:** stating the menu cut outright; VoiceOver's absence from the simulator; gaps in pull to refresh; skeletons for Try again; a gallery trigger for the route error; rewritten criteria and a smaller verification matrix.
@@ -775,9 +775,9 @@ Findings for later plans:
     - the agent ran the draft reviews one at a time;
     - it deferred the spacing request until Aitor asked again, and its mockup didn't show inline;
     - its failed write broke the monograms;
-    - it guessed "like the designs" twice instead of checking the mockup Aitor had picked;
+    - it guessed twice at what matching the designs meant, instead of checking the mockup Aitor had picked;
     - the Android star drawn cropped, the blue corners in the iOS menu lift, the placeholders' spacing and the error view's position;
-    - the capsule's entrance and leave on iOS, which didn't move together until he asked to watch them;
+    - the capsule's entrance and leave on iOS, which didn't move together until Aitor asked to watch them;
     - the broken sparkline after 5 minutes away, caused by the agent editing while the iPhone was in the background.
   - **By the agent on device:**
     - Android rows at half width, since `Link` without `asChild` wraps children in text;

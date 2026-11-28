@@ -44,6 +44,7 @@ import {
 } from '@/ui/motion';
 
 import { ARMED, boundaryCrossed, hapticAllowed, type Armed } from './boundary';
+import { useHeld } from './held';
 import type { ChartPoint } from './resample';
 import { nearestIndex, useScrub, type ScrubStore } from './scrub';
 import { useChartMotion, type ChartShapes } from './useChartMotion';
@@ -343,7 +344,11 @@ function ChartLayers({
     interpolateColor(staleness.get(), [0, 1], [theme.colors.chartLine, theme.colors.stale]),
   );
   const fillTop = useDerivedValue(() =>
-    interpolateColor(staleness.get(), [0, 1], [theme.colors.chartFill, `${theme.colors.stale}29`]),
+    interpolateColor(
+      staleness.get(),
+      [0, 1],
+      [theme.colors.chartFill, theme.colors.chartFillStale],
+    ),
   );
   const fillColors = useDerivedValue(() => [
     fillTop.get(),
@@ -547,6 +552,8 @@ function LabelPair({
 function TimeChip({ scrub, band }: { scrub: ScrubStore; band: number }) {
   const { width } = useWindowDimensions();
   const current = useScrub(scrub);
+  // After a release the scrub has no point while the chip still fades out, so it keeps its time.
+  const time = useHeld(current?.points[current.index]?.time);
   const chipWidth = useSharedValue(0);
   const style = useAnimatedStyle(() => ({
     opacity: scrub.visible.get(),
@@ -571,7 +578,7 @@ function TimeChip({ scrub, band }: { scrub: ScrubStore; band: number }) {
         onLayout={(event) => chipWidth.set(event.nativeEvent.layout.width)}
       >
         <Animated.Text style={styles.chipText} maxFontSizeMultiplier={CHART_TEXT_SCALE_CAP}>
-          {current?.points[current.index]?.time ?? ' '}
+          {time ?? ' '}
         </Animated.Text>
       </Animated.View>
     </View>

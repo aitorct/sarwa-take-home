@@ -42,6 +42,7 @@
       "none": "{{identity}}, {{price}}, {{period}}"
     },
     "scrubbed": "{{time}}: {{identity}}, {{price}}, {{direction}}",
+    "identity": "{{name}}, {{sector}}",
     "direction": {
       "up": "up {{percent}}",
       "down": "down {{percent}}",
@@ -53,7 +54,7 @@
     "high": "H {{price}}",
     "low": "L {{price}}",
     "label": "Price chart, {{period}}",
-    "value": "Started at {{start}}, now {{now}}, {{direction}}. Low {{low}}, high {{high}}.",
+    "value": "Started at {{start}}, now {{now}}, {{direction}}. Low {{low}}, high {{high}}{{stale}}.",
     "step": "{{time}}, {{price}}, {{direction}}",
     "stepHigh": ", high",
     "stepLow": ", low",
@@ -70,7 +71,6 @@
     "title": "About",
     "error": "Couldn't load the details"
   },
-  "footnote": "Simulated market data · Prices in USD",
   "error": {
     "title": "Couldn't load this stock",
     "body": "Something went wrong on our side."

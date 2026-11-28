@@ -1,6 +1,6 @@
 import { formatPercent } from '@/lib/format';
 
-import { change, changeRatio, direction, midpoint } from '../decimal';
+import { change, changeRatio, direction, midpoint, percentHundredths } from '../decimal';
 
 describe('change', () => {
   it.each([
@@ -42,7 +42,7 @@ describe('changeRatio', () => {
       formatPercent(changeRatio(price, reference)!, { locale: 'en-US' });
     // 0.005% rounds half away from zero, to 0.01%.
     expect(percent('200.01', '200.00')).toMatchObject({ text: '+0.01%', tone: 'up' });
-    expect(percent('199.99', '200.00')).toMatchObject({ text: '-0.01%', tone: 'down' });
+    expect(percent('199.99', '200.00')).toMatchObject({ text: '\u22120.01%', tone: 'down' });
     // A change too small to show is neutral, with no sign.
     expect(percent('100000.01', '100000.00')).toMatchObject({ text: '0.00%', tone: 'neutral' });
     expect(percent('99999.99', '100000.00')).toMatchObject({ text: '0.00%', tone: 'neutral' });
@@ -77,5 +77,28 @@ describe('midpoint', () => {
     ['different decimals', '1.5', '2.25', '1.88'],
   ])('%s', (_name, a, b, expected) => {
     expect(midpoint(a, b)).toBe(expected);
+  });
+});
+
+describe('percentHundredths', () => {
+  it.each([
+    ['a rise', '0.031499', 315],
+    ['a fall', '-0.0208', -208],
+    ['a half rounds away from zero, up', '0.00005', 1],
+    ['a half rounds away from zero, down', '-0.00005', -1],
+    ['a change too small to show', '0.00004', 0],
+    ['a fall too small to show, with no negative zero', '-0.00004', 0],
+  ])('%s: %s is %s', (_name, ratio, hundredths) => {
+    expect(percentHundredths(ratio)).toBe(hundredths);
+  });
+
+  it('agrees with the percentage the rows display', () => {
+    for (const ratio of ['0.0314999', '0.03145', '-0.12345', '0.00995']) {
+      const shown = formatPercent(ratio, { locale: 'en-US', signed: false }).text;
+      const sign = ratio.startsWith('-') ? -1 : 1;
+      expect(percentHundredths(ratio)).toBe(
+        sign * Math.round(Number(shown.replace('%', '')) * 100),
+      );
+    }
   });
 });

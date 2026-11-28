@@ -25,7 +25,8 @@ On device, checked with Argent:
 
 ## Review
 
-`/code-review` and the `code-reviewer` subagent: what they found, and how each finding was fixed or answered.
+- **`/code-review`,** built into Claude Code, for correctness bugs: what it found, and how each finding was fixed or answered.
+- **The `standards-reviewer` subagent,** for the project's written standards: what it found, and how each finding was fixed or answered.
 
 ## AI notes
 

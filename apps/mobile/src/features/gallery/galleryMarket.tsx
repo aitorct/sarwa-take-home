@@ -121,6 +121,18 @@ export const PREVIEW_SAMPLES = {
   loading: sample('GALLERY-P-LOAD', 'Loading Week Ltd.', 100, 101.4, walk(100, 101.2, 61)),
 };
 
+/**
+ * The Biggest moves section's stocks, under real ids no other section uses, since a tile's menu
+ * watches through the real watchlist. Each starts against a reference of 100, so a price reads as
+ * its change.
+ */
+export const MOVES_SAMPLES = [
+  sample('TSLA', 'Tesla Inc.', 100, 103.15, walk(100, 103, 83)),
+  sample('LLY', 'Eli Lilly and Co.', 100, 97.92, walk(100, 98, 89)),
+  sample('JPM', 'JPMorgan Chase & Co.', 100, 100.6, walk(100, 100.5, 97)),
+  sample('XOM', 'Exxon Mobil Corp.', 100, 99.4, walk(100, 99.5, 101)),
+];
+
 /** A week of prices, hourly, from `from` to the price now, for the preview's cached history. */
 export function weekHistory(id: string, from: number, to: number, seed: number) {
   const now = Date.now();
@@ -141,6 +153,7 @@ const ALL = [
   ...Object.values(SPARKLINE_SAMPLES),
   ...WATCHLIST_SAMPLES,
   ...Object.values(PREVIEW_SAMPLES),
+  ...MOVES_SAMPLES,
 ];
 
 function createGalleryMarket() {
@@ -191,6 +204,20 @@ function createGalleryMarket() {
     drop() {
       stopBeating();
       sockets.latest().drop();
+    },
+    /** Sets the Biggest moves samples' prices, in their order, as a frame would. */
+    moves(prices: readonly number[]) {
+      const quotes = MOVES_SAMPLES.map(({ quote }, index) => {
+        const price = prices[index] ?? Number(quote.price);
+        return {
+          ...quote,
+          price: price.toFixed(2),
+          ts: Date.now(),
+          high24h: Math.max(price, Number(quote.high24h)).toFixed(2),
+          low24h: Math.min(price, Number(quote.low24h)).toFixed(2),
+        };
+      });
+      market.store.apply(quotes, 'frame');
     },
     /** Moves every row's price a little, as a frame would. */
     tick() {

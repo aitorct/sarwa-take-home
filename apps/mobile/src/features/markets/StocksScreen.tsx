@@ -11,19 +11,22 @@
 //   shows the empty view. Both sit in the list's place, so pull to refresh works there too.
 // - A pull reconnects, then refreshes once with rows on screen, or refetches otherwise; a failure
 //   while the stream was live shows "Couldn't refresh" (Decision 10).
-// - On Android the app bar takes `app-bar-scrolled` once the list leaves its top.
-import { useIsFocused, useNavigation } from 'expo-router';
-import { useEffect, useState } from 'react';
+// - On Android the large flexible app bar, in the stack's header, follows the list on its own.
+// - The Biggest moves card leads the list, as its header (plan 009, Decision 2).
+import { useIsFocused } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Text } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { Platform, View } from 'react-native';
+import { StyleSheet } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
 import { showsProblem, useCapsule, useFullScreenState } from '@/core/status';
+import { RootAppBar } from '@/ui/navigation';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
 import { RowMenuProvider } from './menu/RowMenuProvider';
+import { BiggestMoves } from './moves/BiggestMoves';
 import { keepOrder } from './order';
 import { StockList } from './StockList';
 import { useListRefresh } from './useListRefresh';
@@ -53,8 +56,6 @@ function useOrderedAssets(data: ListedAsset[] | undefined, landed: boolean, onLa
 
 export function StocksScreen() {
   const { t } = useTranslation(['markets', 'common']);
-  const { theme } = useUnistyles();
-  const navigation = useNavigation();
   const isFocused = useIsFocused();
   const list = useAssetList();
   const { message } = useCapsule();
@@ -82,14 +83,6 @@ export function StocksScreen() {
     void list.refetch().finally(() => setRetrying(false));
   };
 
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    navigation.setOptions({
-      headerStyle: { backgroundColor: scrolled ? theme.colors.appBarScrolled : theme.colors.bg },
-    });
-  }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
-
   const emptyView = failed ? (
     <StateView
       icon="error"
@@ -106,26 +99,33 @@ export function StocksScreen() {
     />
   ) : undefined;
 
+  // On Android the list starts below the app bar from its first frame.
   return (
-    <RowMenuProvider>
-      <StockList
-        assets={failed ? [] : assets}
-        header={failed || empty ? undefined : <Text style={styles.caption}>{t('caption')}</Text>}
-        emptyView={emptyView}
-        shimmer={shimmer}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        onScrolledChange={setScrolled}
-      />
-    </RowMenuProvider>
+    <RootAppBar>
+      <RowMenuProvider>
+        <StockList
+          assets={failed ? [] : assets}
+          header={
+            failed || empty
+              ? undefined
+              : (layout) => (
+                  <>
+                    <View style={styles.top} />
+                    <BiggestMoves assets={assets} layout={layout} />
+                  </>
+                )
+          }
+          emptyView={emptyView}
+          shimmer={shimmer}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      </RowMenuProvider>
+    </RootAppBar>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  caption: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-    paddingHorizontal: theme.space[4],
-    paddingBottom: theme.space[3],
-  },
+  // 8 points below iOS's large-title row; Android's content starts at the app bar's edge.
+  top: { height: Platform.OS === 'ios' ? theme.space[2] : 0 },
 }));

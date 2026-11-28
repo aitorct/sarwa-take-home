@@ -10,6 +10,7 @@ export { WatchlistScreen } from './WatchlistScreen';
 export { Sparkline } from './sparkline/Sparkline';
 export { StockList } from './StockList';
 export { StockRowsPreview } from './StockRowsPreview';
+export { MovesPreview } from './moves/MovesPreview';
 export { previewSize, RowPreview } from './preview/RowPreview';
 export { WatchlistList } from './watchlist/WatchlistList';
 export type { LeavingPhase } from './watchlist/leaving';

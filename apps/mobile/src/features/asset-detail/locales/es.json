@@ -46,6 +46,7 @@
       "none": "{{identity}}, {{price}}, {{period}}"
     },
     "scrubbed": "{{time}}: {{identity}}, {{price}}, {{direction}}",
+    "identity": "{{name}}, {{sector}}",
     "direction": {
       "up": "sube un {{percent}}",
       "down": "baja un {{percent}}",
@@ -57,7 +58,7 @@
     "high": "Máx. {{price}}",
     "low": "Mín. {{price}}",
     "label": "Gráfico de precios, {{period}}",
-    "value": "Empezó en {{start}}, ahora {{now}}, {{direction}}. Mínimo {{low}}, máximo {{high}}.",
+    "value": "Empezó en {{start}}, ahora {{now}}, {{direction}}. Mínimo {{low}}, máximo {{high}}{{stale}}.",
     "step": "{{time}}, {{price}}, {{direction}}",
     "stepHigh": ", máximo",
     "stepLow": ", mínimo",
@@ -74,7 +75,6 @@
     "title": "Sobre la empresa",
     "error": "No se pudieron cargar los detalles"
   },
-  "footnote": "Datos de mercado simulados · Precios en USD",
   "error": {
     "title": "No se pudo cargar esta acción",
     "body": "Algo ha fallado por nuestra parte."

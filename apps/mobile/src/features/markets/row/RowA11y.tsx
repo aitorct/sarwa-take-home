@@ -9,8 +9,12 @@
 // Long-press opens the row's menu, as plan 008, Decision 6, describes: iOS's Link.Menu with one
 // action, and on Android the screen's menu at this row. In the Watchlist, removing goes through
 // the screen, so the row slides out once the menu has closed; elsewhere it toggles the store.
+//
+// A Biggest moves tile is the same stock, so it shares all of this as the `tile` variant (plan
+// 009, Decision 2): its label leads with the tile's own, "Biggest rise", its spoken value is the
+// change alone, since the tile shows no price or star, and its corners clip the highlight.
 import { Link } from 'expo-router';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -33,11 +37,13 @@ import { formatPrice } from '@/lib/format';
 import { feedback, useMotionPreference } from '@/ui/motion';
 
 import { menuCloseMs } from '../menu/menuClose';
-import { useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
+import { useIsMenuOpen, useRowMenu, type RowMenuEdge } from '../menu/RowMenuProvider';
 import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
 import { useRowFocus } from '../watchlist/focus';
 import { useRemoval } from '../watchlist/removal';
 import { useDayPercent } from './dayChange';
+
+type Variant = 'row' | 'tile';
 
 // On iOS the highlight waits as long as a tap takes, so a scroll that starts on a row never flashes
 // it. Android's ripple handles the same case itself.
@@ -48,13 +54,19 @@ const IOS_PRESS_DELAY_MS = 100;
  * order follows the language, then the watched and stale states when they apply. With no change
  * to report, the price stands alone.
  */
-function useSpokenValue(id: string, precision: number): string | undefined {
+function useSpokenValue(id: string, precision: number, variant: Variant): string | undefined {
   const { t } = useTranslation('markets');
   const headline = useLiveQuote(id);
   const percent = useDayPercent(id, { signed: false });
   const watched = useShowsWatched(id);
   const stale = useStale();
   if (!headline || !percent) return undefined;
+  if (variant === 'tile') {
+    return (
+      t(`moves.tile.value.${percent.tone}`, { percent: percent.text }) +
+      (stale ? t('row.stale') : '')
+    );
+  }
   const price = formatPrice(headline.price, {
     locale: getDeviceSettings().formattingLocale,
     precision,
@@ -73,9 +85,15 @@ function useSpokenValue(id: string, precision: number): string | undefined {
 function RowPressable({
   id,
   precision,
+  variant,
   ...props
-}: PressableProps & { id: string; precision: number; ref?: Ref<HostInstance> }) {
-  const value = useSpokenValue(id, precision);
+}: PressableProps & {
+  id: string;
+  precision: number;
+  variant: Variant;
+  ref?: Ref<HostInstance>;
+}) {
+  const value = useSpokenValue(id, precision, variant);
   return (
     <Pressable {...props} accessibilityValue={value === undefined ? undefined : { text: value }} />
   );
@@ -86,12 +104,33 @@ export function RowA11y({
   name,
   symbol,
   precision,
+  variant = 'row',
+  tileLabel,
+  onPressChange,
+  onOpenChange,
+  menuEdge,
+  logoUrl,
   children,
 }: {
   id: string;
   name: string;
   symbol: string;
   precision: number;
+  /** A list row, or a Biggest moves tile. */
+  variant?: Variant;
+  /** A tile's own label, such as "Biggest rise", spoken before the stock. */
+  tileLabel?: string;
+  /** Called as a press starts and ends, so a tile keeps its stock while pressed. */
+  onPressChange?: (pressed: boolean) => void;
+  /**
+   * Called as this element's own menu or preview opens and closes: Android's menu anchored here, or
+   * iOS's preview, which shows only while its context menu does. Stable, as a state setter is.
+   */
+  onOpenChange?: (open: boolean) => void;
+  /** Where Android's menu hangs from: a row's end, a tile's start, or the fall tile's end. */
+  menuEdge?: RowMenuEdge;
+  /** The company's logo, for the iOS preview's header. */
+  logoUrl: string | undefined;
   children: ReactNode;
 }) {
   const { t } = useTranslation(['markets', 'watchlist']);
@@ -111,6 +150,7 @@ export function RowA11y({
   const window = useWindowDimensions();
   const [previewLayout, setPreviewLayout] = useState<PreviewLayout>('full');
   const onPressIn = () => {
+    onPressChange?.(true);
     // Offline, a prefetch fails quietly; the detail screen loads on its own.
     prefetch.detail(id).catch(() => undefined);
     prefetch.history(id, '1D').catch(() => undefined);
@@ -132,9 +172,15 @@ export function RowA11y({
   const menu = useRowMenu();
   const pressable = useRef<HostInstance>(null);
   const onLongPress =
-    Platform.OS === 'android' && menu ? () => menu.open(id, pressable) : undefined;
-  // The row stays pressed while its menu is open, so the menu shows which stock it acts on.
-  const menuOpen = useIsMenuOpen(id);
+    Platform.OS === 'android' && menu
+      ? () => menu.open(id, pressable, menuEdge ?? (variant === 'tile' ? 'start' : 'end'))
+      : undefined;
+  // The row stays pressed while its menu is open, so the menu shows which stock it acts on; the
+  // same stock's row or tile elsewhere on the screen doesn't.
+  const menuOpen = useIsMenuOpen(id, pressable);
+  useEffect(() => {
+    if (Platform.OS === 'android') onOpenChange?.(menuOpen);
+  }, [menuOpen, onOpenChange]);
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
   const focus = useRowFocus();
@@ -160,8 +206,10 @@ export function RowA11y({
         <RowPressable
           id={id}
           precision={precision}
+          variant={variant}
           ref={setPressable}
           onPressIn={onPressIn}
+          onPressOut={onPressChange ? () => onPressChange(false) : undefined}
           onLongPress={onLongPress}
           unstable_pressDelay={Platform.OS === 'ios' ? IOS_PRESS_DELAY_MS : undefined}
           android_ripple={{ color: `${theme.colors.textPrimary}1A`, foreground: true }}
@@ -169,7 +217,13 @@ export function RowA11y({
           // A button, as the plan's rows are. Link gives its child the link role, and React
           // Native's role prop wins over accessibilityRole, so the row sets role itself.
           role="button"
-          accessibilityLabel={t('markets:row.label', { name, symbol })}
+          accessibilityLabel={
+            variant === 'tile'
+              ? t('markets:moves.tile.label', { label: tileLabel, name, symbol })
+              : t('markets:row.label', { name, symbol })
+          }
+          // A tile's corners clip Android's ripple.
+          style={variant === 'tile' ? styles.tile : undefined}
           accessibilityActions={
             leaving
               ? []
@@ -184,7 +238,11 @@ export function RowA11y({
         >
           {/* Link's asChild merges the Pressable's style as an object, which drops a style
               function, so the pressed background sits on a view inside it. */}
-          {({ pressed }) => <View style={styles.press(pressed, menuOpen)}>{children}</View>}
+          {({ pressed }) => (
+            <View style={[styles.press(pressed, menuOpen), variant === 'tile' && styles.tile]}>
+              {children}
+            </View>
+          )}
         </RowPressable>
       </Link.Trigger>
       {Platform.OS === 'ios' ? (
@@ -204,11 +262,24 @@ export function RowA11y({
       ) : null}
       {Platform.OS === 'ios' ? (
         <Link.Preview style={previewSize(window, previewLayout)}>
-          <RowPreview asset={{ id, name, symbol, precision }} layout={previewLayout} />
+          <RowPreview asset={{ id, name, symbol, precision, logoUrl }} layout={previewLayout} />
+          <PreviewShown onChange={onOpenChange} />
         </Link.Preview>
       ) : null}
     </Link>
   );
+}
+
+/**
+ * Mounted inside iOS's Link.Preview, whose content mounts only while the preview shows, so it
+ * reports the preview opening and closing.
+ */
+function PreviewShown({ onChange }: { onChange?: (open: boolean) => void }) {
+  useEffect(() => {
+    onChange?.(true);
+    return () => onChange?.(false);
+  }, [onChange]);
+  return null;
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -220,4 +291,5 @@ const styles = StyleSheet.create((theme) => ({
         ? theme.colors.surfacePressed
         : theme.colors.surface,
   }),
+  tile: { borderRadius: theme.radius.frameTile, overflow: 'hidden' },
 }));

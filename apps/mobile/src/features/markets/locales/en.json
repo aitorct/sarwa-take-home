@@ -1,6 +1,5 @@
 {
   "title": "Stocks",
-  "caption": "Simulated market · 24-hour change",
   "row": {
     "label": "{{name}}, {{symbol}}",
     "value": {
@@ -10,6 +9,25 @@
     },
     "watched": ", on your Watchlist",
     "stale": ", may be out of date"
+  },
+  "moves": {
+    "title": "Biggest moves",
+    "heading": "Biggest moves, past 24 hours",
+    "rise": "Biggest rise",
+    "fall": "Biggest fall",
+    "none": {
+      "rise": "No rises",
+      "fall": "No falls"
+    },
+    "empty": "{{label}}, {{message}}",
+    "tile": {
+      "label": "{{label}}, {{name}}, {{symbol}}",
+      "value": {
+        "up": "up {{percent}} over 24 hours",
+        "down": "down {{percent}} over 24 hours",
+        "neutral": "unchanged over 24 hours"
+      }
+    }
   },
   "states": {
     "error": {

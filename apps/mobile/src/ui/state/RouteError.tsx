@@ -8,7 +8,8 @@ import { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { useTabBarClearance } from '@/ui/overlay';
+import { useAppBarHeights } from '@/ui/navigation';
+import { useScreenBottomInset } from '@/ui/overlay';
 
 import { StateView } from './StateView';
 
@@ -27,7 +28,9 @@ export type RouteErrorProps = {
 
 export function RouteError({ error, retry, title, actionLabel, onError }: RouteErrorProps) {
   const headerHeight = useHeaderHeight();
-  const tabBar = useTabBarClearance();
+  // Android's root screens draw the app bar over the screen, outside this view's route.
+  const appBar = useAppBarHeights();
+  const tabBar = useScreenBottomInset();
 
   // Once per error: a re-render, or an effect run twice in development, doesn't report it again.
   const reported = useRef<Error | null>(null);
@@ -38,7 +41,9 @@ export function RouteError({ error, retry, title, actionLabel, onError }: RouteE
   }, [error, onError]);
 
   return (
-    <View style={styles.frame(headerHeight, tabBar)}>
+    <View
+      style={styles.frame(appBar?.expanded ?? (Platform.OS === 'ios' ? headerHeight : 0), tabBar)}
+    >
       <StateView
         icon="error"
         title={title}
@@ -49,12 +54,13 @@ export function RouteError({ error, retry, title, actionLabel, onError }: RouteE
 }
 
 const styles = StyleSheet.create((theme) => ({
-  // On iOS the header and the tab bar float over the screen, so the view centers between them; on
-  // Android the screen already starts under the app bar and ends above the navigation bar.
-  frame: (headerHeight: number, tabBar: number) => ({
+  // On iOS the header and the tab bar float over the screen, so the view centers between them. On
+  // Android the screen ends above the navigation bar, and starts under the large app bar on the
+  // root screens or below the small one elsewhere.
+  frame: (top: number, tabBar: number) => ({
     flex: 1,
     backgroundColor: theme.colors.bg,
-    paddingTop: Platform.OS === 'ios' ? headerHeight : 0,
+    paddingTop: top,
     paddingBottom: Platform.OS === 'ios' ? tabBar : 0,
   }),
 }));

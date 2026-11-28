@@ -1,17 +1,22 @@
-// The chart's place while it has no line to draw: a still skeleton line, which holds still because
-// the chart's loading shows in the header and the capsule; and after an error while connected, the
-// same line under a glyph, a message and a bordered Try again (plan 007, Decision 6). It fades in
-// and out over `duration.standard`, as the skeletons do.
+// The chart's place while it has no line to draw: a skeleton line that a shimmer sweeps while it
+// loads, as it sweeps the skeleton blocks, so the chart isn't the one still thing on a
+// loading screen (plan 009, changing plan 007, Decision 6's still line); and after an error while
+// connected, the same line, still, under a glyph, a message and a bordered Try again. The sheen is
+// the band's gradient drawn along the line, from the nearest provider's clock: the cold link's
+// skeleton shares the screen's, so the line lines up with its blocks, while opened from a row the
+// chart section has its own, as About has.
+// It fades in and out over `duration.standard`, as the skeletons do.
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View } from 'react-native';
-import { Path, Canvas, Skia } from 'react-native-skia';
+import { Canvas, Path, Skia } from 'react-native-skia';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Icon } from '@/ui/icons';
 import { duration, easing } from '@/ui/motion';
 import { Button } from '@/ui/native';
+import { SkeletonSheen, useSkeletonSheen } from '@/ui/skeleton';
 
 import { chartBand, PLOT_HEIGHT } from './PriceChart';
 
@@ -46,6 +51,8 @@ export function ChartPlaceholder({ error, onRetry }: { error: boolean; onRetry: 
   const band = chartBand(fontScale);
   const height = PLOT_HEIGHT + band * 2;
   const line = useMemo(() => skeletonLine(width, band, PLOT_HEIGHT), [width, band]);
+  // The chart spans the screen from its start edge, so the band's position is the canvas's.
+  const sheen = useSkeletonSheen();
 
   return (
     <Animated.View entering={FADE_IN} exiting={FADE_OUT} style={styles.box(height)}>
@@ -61,6 +68,7 @@ export function ChartPlaceholder({ error, onRetry }: { error: boolean; onRetry: 
           strokeCap="round"
           color={theme.colors.skeleton}
         />
+        {sheen && !error ? <SkeletonSheen sheen={sheen} path={line} strokeWidth={3} /> : null}
       </Canvas>
       {error ? (
         <View style={styles.error}>
@@ -94,9 +102,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 32,
   },
   message: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...theme.typography.inlineMessage,
     color: theme.colors.textPrimary,
     textAlign: 'center',
   },

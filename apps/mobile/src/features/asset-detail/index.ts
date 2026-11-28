@@ -12,6 +12,8 @@ export { preparePoints } from './chart/prepare';
 export { PriceChart } from './chart/PriceChart';
 export { CHART_POINTS, extremes, resample, type ChartPoint } from './chart/resample';
 export { useScrubStore } from './chart/scrub';
+export { titleOptions } from './DetailChrome';
+export { DetailTitle, TITLE_LOGO_SIZE } from './DetailTitle';
 export { PriceHeader } from './header/PriceHeader';
 export { DetailSkeleton } from './skeleton/DetailSkeleton';
 export { StatTiles } from './stats/StatTiles';

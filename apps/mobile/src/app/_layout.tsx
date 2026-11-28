@@ -14,11 +14,13 @@ import { createMarket, MarketProvider } from '@/core/market';
 import {
   useAnnouncement,
   useCapsule,
+  useHealth,
   useSetCapsuleInset,
   type Announcement,
   type CapsuleMessage,
 } from '@/core/status';
 import { createLogger } from '@/core/logging';
+import { onLogoFailed, retryFailedLogos } from '@/ui/logo';
 import { delay, onFeedbackPlayed } from '@/ui/motion';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
 import { HoldWatched } from '@/features/watchlist';
@@ -108,6 +110,28 @@ function useHapticLog() {
   }, []);
 }
 
+const logoLog = createLogger('logos');
+
+/** A logo that fails to load is an expected event, logged at `info` (plan 009, Decision 4). */
+function useLogoLog() {
+  useEffect(
+    () =>
+      onLogoFailed(({ url, message, missing }) =>
+        logoLog.info(`${missing ? 'Missing' : 'Failed'}: ${url}`, message, { key: 'logo-failed' }),
+      ),
+    [],
+  );
+}
+
+/** Logos that failed load again once prices are live, as failed data refetches. */
+function LogoRetry() {
+  const { healthy } = useHealth();
+  useEffect(() => {
+    if (healthy) retryFailedLogos();
+  }, [healthy]);
+  return null;
+}
+
 export default function RootLayout() {
   const { t } = useTranslation(['markets', 'watchlist']);
   const { theme } = useUnistyles();
@@ -115,6 +139,7 @@ export default function RootLayout() {
   const tabBarColors = useTabBarColors();
   const [market] = useState(newMarket);
   useHapticLog();
+  useLogoLog();
 
   // The window behind every screen matches the theme, so no light frame shows between views.
   useEffect(() => {
@@ -125,6 +150,7 @@ export default function RootLayout() {
     <MarketProvider market={market}>
       {/* Watched stocks stay live for the whole session. */}
       <HoldWatched />
+      <LogoRetry />
       <ThemeProvider value={navigationTheme}>
         {/* Gesture Handler 3 needs one root above every gesture: the rows' swipes. */}
         <GestureHandlerRootView style={styles.root}>

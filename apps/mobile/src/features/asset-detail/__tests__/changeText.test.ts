@@ -7,8 +7,8 @@ describe('the change line', () => {
     expect(changeText({ change: '+$1.25', percent: '+0.67%', tone: 'up' })).toBe(
       `▲${NBSP}+$1.25${NBSP}(+0.67%)`,
     );
-    expect(changeText({ change: '-$1.25', percent: '-0.67%', tone: 'down' })).toBe(
-      `▼${NBSP}-$1.25${NBSP}(-0.67%)`,
+    expect(changeText({ change: '\u2212$1.25', percent: '\u22120.67%', tone: 'down' })).toBe(
+      `▼${NBSP}\u2212$1.25${NBSP}(\u22120.67%)`,
     );
   });
 

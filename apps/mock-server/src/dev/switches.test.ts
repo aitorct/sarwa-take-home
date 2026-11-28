@@ -7,6 +7,15 @@ describe('targetsFor', () => {
     expect(targetsFor('list')).toEqual(['*', 'list']);
     expect(targetsFor('history', '1W')).toEqual(['*', 'history', 'history:1W']);
     expect(targetsFor('history')).toEqual(['*', 'history']);
+    expect(targetsFor('logos')).toEqual(['*', 'logos']);
+  });
+
+  it('accepts logos as a target, from the flags and at runtime', () => {
+    expect(SwitchValues.parse({ fail: ['logos'], delay: { logos: 3000 } })).toMatchObject({
+      fail: ['logos'],
+      delay: { logos: 3000 },
+    });
+    expect(SwitchValues.safeParse({ fail: ['logo'] }).success).toBe(false);
   });
 });
 
