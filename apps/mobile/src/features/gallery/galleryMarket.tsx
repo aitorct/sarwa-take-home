@@ -1,0 +1,181 @@
+// The gallery's own market, built from the fakes that tests use, so its rows' prices and connection
+// are set by hand while the app's market runs on. Its stream connects through a fake socket that
+// the gallery keeps live with a heartbeat every second, as the server does; dropping that socket
+// makes prices stale through the app's own path, once the 3-second grace has passed.
+//
+// The rows use real ids, since a row's star is the real watchlist's: swiping one adds the stock to
+// the app's watchlist, and an id the market doesn't know would be saved there.
+import type { Quote, SampledSeries } from '@markets/contracts';
+import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+
+import type { ListedAsset } from '@/core/api';
+import { MarketProvider } from '@/core/market';
+import { createTestMarket } from '@/core/market/testing';
+
+const HOUR = 3_600_000;
+/** The 1D sparkline's step, as the server samples it. */
+const STEP = 20 * 60_000;
+const POINTS = 72;
+
+export type GallerySample = { asset: ListedAsset; quote: Quote };
+
+/**
+ * A seeded random walk of `POINTS` prices from `from` to `to`, at two decimals: a walk pinned at
+ * both ends, so it wanders as a day's prices do and still lands on the change it shows.
+ */
+function walk(from: number, to: number, seed: number, volatility = 0.003): string[] {
+  let state = seed;
+  const random = () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
+  };
+  const steps = Array.from({ length: POINTS }, (_, index) =>
+    index === 0 ? 0 : (random() - 0.5) * 2 * volatility * from,
+  );
+  const wander = steps.map((_, index) => steps.slice(0, index + 1).reduce((a, b) => a + b, 0));
+  const last = wander[POINTS - 1] ?? 0;
+  return wander.map((value, index) => {
+    const along = index / (POINTS - 1);
+    return (from + (to - from) * along + value - last * along).toFixed(2);
+  });
+}
+
+/** One stock: its list entry and a quote consistent with it, the price within its 24-hour range. */
+export function sample(
+  id: string,
+  name: string,
+  reference: number,
+  price: number,
+  points: string[],
+): GallerySample {
+  const now = Date.now();
+  const values = [...points.map(Number), reference, price];
+  const referenceTs = now - 24 * HOUR;
+  const series: SampledSeries = { start: referenceTs + STEP, step: STEP, points };
+  return {
+    asset: {
+      id,
+      symbol: id,
+      name,
+      assetClass: 'stock',
+      currency: 'USD',
+      precision: 2,
+      sector: 'technology',
+      marketCap: '1000000000000',
+      sparkline: series,
+    },
+    quote: {
+      id,
+      price: price.toFixed(2),
+      ts: now,
+      reference24h: reference.toFixed(2),
+      reference24hTs: referenceTs,
+      high24h: Math.max(...values).toFixed(2),
+      low24h: Math.min(...values).toFixed(2),
+      volume24h: 1_000_000,
+    },
+  };
+}
+
+/** The rows' samples: up, down, unchanged, a watched one, and one for the right-to-left row. */
+export const ROW_SAMPLES = {
+  up: sample('AAPL', 'Apple Inc.', 187.5, 189.23, walk(187.5, 189.1, 3)),
+  down: sample('MSFT', 'Microsoft Corp.', 415, 410.12, walk(415, 410.3, 7)),
+  neutral: sample('KO', 'The Coca-Cola Co.', 62.4, 62.4, walk(62.4, 62.4, 11)),
+  watched: sample('NVDA', 'NVIDIA Corp.', 131.05, 133.4, walk(131.05, 133.2, 5)),
+  rtl: sample('AMZN', 'Amazon.com Inc.', 178.25, 179.36, walk(178.25, 179.2, 13)),
+};
+
+/** The sparklines' samples, under ids no list uses, so their quotes never mix with the rows'. */
+export const SPARKLINE_SAMPLES = {
+  up: sample('GALLERY-UP', 'Up', 100, 103.2, walk(100, 103, 17)),
+  down: sample('GALLERY-DOWN', 'Down', 100, 96.4, walk(100, 96.6, 19)),
+  neutral: sample('GALLERY-NEUTRAL', 'Unchanged', 100, 100, walk(100, 100, 23)),
+  single: sample('GALLERY-SINGLE', 'One point', 100, 100.6, ['100.00']),
+  flat: sample(
+    'GALLERY-FLAT',
+    'Flat',
+    100,
+    100,
+    Array.from({ length: POINTS }, () => '100.00'),
+  ),
+};
+
+/** A new walk for the replaced sparkline, to show the cross-fade. */
+export function replacedSeries(seed: number): string[] {
+  return walk(100, 103, seed, 0.006);
+}
+
+const ALL = [...Object.values(ROW_SAMPLES), ...Object.values(SPARKLINE_SAMPLES)];
+
+function createGalleryMarket() {
+  const { market, sockets } = createTestMarket();
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  const send = (message: unknown) => sockets.latest().receive(message);
+  const stopBeating = () => {
+    if (heartbeat !== undefined) clearInterval(heartbeat);
+    heartbeat = undefined;
+  };
+  return {
+    market,
+    /** Opens the stream's socket with every sample's quote, and keeps it live. */
+    goLive() {
+      stopBeating();
+      // Seeded as the list's fetch seeds the store, since the preview's rows hold no ids.
+      market.store.apply(
+        ALL.map((item) => item.quote),
+        'rest',
+      );
+      sockets.latest().open();
+      send({ v: 1, type: 'heartbeat', ts: Date.now() });
+      send({ v: 1, type: 'snapshot', quotes: ALL.map((item) => item.quote) });
+      heartbeat = setInterval(() => send({ v: 1, type: 'heartbeat', ts: Date.now() }), 1000);
+    },
+    /** Drops the socket and stops answering, so prices go stale after the grace period. */
+    drop() {
+      stopBeating();
+      sockets.latest().drop();
+    },
+    /** Moves every row's price a little, as a frame would. */
+    tick() {
+      const quotes = Object.values(ROW_SAMPLES).map(({ quote }) => {
+        const price = Number(quote.price) * (1 + (Math.random() - 0.5) * 0.004);
+        return {
+          ...quote,
+          price: price.toFixed(2),
+          ts: Date.now(),
+          high24h: Math.max(price, Number(quote.high24h)).toFixed(2),
+          low24h: Math.min(price, Number(quote.low24h)).toFixed(2),
+        };
+      });
+      market.store.apply(quotes, 'frame');
+    },
+    stop: stopBeating,
+  };
+}
+
+export type GalleryMarket = ReturnType<typeof createGalleryMarket>;
+
+const GalleryMarketContext = createContext<GalleryMarket | null>(null);
+
+/** The gallery market's controls, for the sections inside `GalleryMarketProvider`. */
+export function useGalleryMarket(): GalleryMarket {
+  const gallery = use(GalleryMarketContext);
+  if (!gallery) throw new Error('useGalleryMarket needs a GalleryMarketProvider');
+  return gallery;
+}
+
+/** Runs the gallery's market for the sections inside it, live from the start. */
+export function GalleryMarketProvider({ children }: { children: ReactNode }) {
+  const [gallery] = useState(createGalleryMarket);
+  // Runs after MarketProvider's own effect has started the market and opened its stream.
+  useEffect(() => {
+    gallery.goLive();
+    return gallery.stop;
+  }, [gallery]);
+  return (
+    <GalleryMarketContext value={gallery}>
+      <MarketProvider market={gallery.market}>{children}</MarketProvider>
+    </GalleryMarketContext>
+  );
+}

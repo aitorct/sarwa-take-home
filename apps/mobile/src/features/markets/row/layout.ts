@@ -13,7 +13,8 @@ export const MONOGRAM_SIZE = 36;
 export const STAR_SIZE = 14;
 export const CLOCK_SIZE = 12;
 
-const CARD_MARGIN = 16;
+/** The card's margin on each side of the screen. */
+export const CARD_MARGIN = 16;
 const ROW_PADDING = 16;
 /** The space between the row's columns. */
 export const COLUMN_GAP = 12;

@@ -24,25 +24,17 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ListedAsset } from '@/core/api';
-import { getDeviceSettings } from '@/core/i18n';
-import { useMaxPriceDigits, useQuoteSubscription } from '@/core/realtime';
+import { useQuoteSubscription } from '@/core/realtime';
 import { useCapsuleInset } from '@/core/status';
-import { formatPercent, formatPrice } from '@/lib/format';
 import { SwipeGroup } from '@/ui/gestures';
 import { useTabBarClearance } from '@/ui/overlay';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
-import { ARROWS } from './row/ChangeLabel';
-import {
-  PLACEHOLDER_PRICE_DIGITS,
-  rowLayout,
-  type RowLayout,
-  type RowMeasures,
-} from './row/layout';
+import type { RowLayout } from './row/layout';
 import { RowCell } from './row/RowFrame';
-import { RowMeasure } from './row/RowMeasure';
 import { StockRow } from './row/StockRow';
+import { useRowLayout } from './row/useRowLayout';
 import { PlaceholderRow, SkeletonFadeContext } from './skeleton/SkeletonRow';
 
 // The stream batches subscription changes over the same window, so committing the visible ids
@@ -69,50 +61,6 @@ function useEmptyHeight() {
 }
 
 type Item = { kind: 'asset'; asset: ListedAsset } | { kind: 'placeholder'; index: number };
-
-/**
- * The layout every row shares: a price column fitting the widest price in the list with one digit
- * to spare, and whether sparklines fit beside names of at least eight characters. Measured in the
- * rows' own text styles at the current text size and locale; a price wider than the spare room
- * widens every row's column at once.
- */
-function useRowLayout(assets: readonly ListedAsset[]) {
-  const { width, fontScale } = useWindowDimensions();
-  const digits = useMaxPriceDigits(assets.map((asset) => asset.id));
-  const [measures, setMeasures] = useState<RowMeasures>();
-
-  const locale = getDeviceSettings().formattingLocale;
-  const precision = Math.max(2, ...assets.map((asset) => asset.precision));
-  // Tabular figures make every digit as wide as an 8.
-  const template = (integerDigits: number) =>
-    formatPrice(`${'8'.repeat(integerDigits)}.${'8'.repeat(precision)}`, { locale, precision });
-  // Before any price arrives, as while placeholders show, the column assumes the placeholders'
-  // prices, so they sit as real rows will.
-  const integerDigits = digits > 0 ? digits : PLACEHOLDER_PRICE_DIGITS;
-  const priceTemplate = template(integerDigits);
-  const spareTemplate = template(integerDigits + 1);
-  const changeTemplate = `${ARROWS.down}${formatPercent('-0.8888', { locale }).text}`;
-  const symbols = [...new Set(assets.map((asset) => asset.symbol))];
-
-  const measure = (
-    <RowMeasure
-      price={priceTemplate}
-      spare={spareTemplate}
-      change={changeTemplate}
-      symbols={symbols}
-      onMeasure={setMeasures}
-    />
-  );
-  const layout: RowLayout | undefined = measures
-    ? rowLayout({
-        windowWidth: width,
-        fontScale,
-        measures,
-        placeholder: { price: priceTemplate, change: changeTemplate },
-      })
-    : undefined;
-  return { layout, measure };
-}
 
 /** The visible ids, committed at once and then at most every 250 ms while they keep changing. */
 function useVisibleIds() {

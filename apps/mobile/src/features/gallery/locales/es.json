@@ -86,6 +86,59 @@
   },
   "states": {
     "title": "Estados",
-    "fail": "Hacer fallar esta pantalla"
+    "fail": "Hacer fallar esta pantalla",
+    "errorView": "Vista de error",
+    "emptyView": "Vista vacía",
+    "routeError": "Vista de error de ruta"
+  },
+  "prices": {
+    "title": "Precios de la galería",
+    "note": "Las secciones de filas, minigráficos y esqueletos usan el mercado propio de la galería. Al cortar su conexión, los precios quedan desactualizados a los 3 segundos, como en la app.",
+    "tick": "Cambiar precios",
+    "drop": "Cortar la conexión",
+    "reconnect": "Reconectar"
+  },
+  "stockRow": {
+    "title": "Fila de acción",
+    "note": "Filas al alza, a la baja, sin cambios y seguida, un marcador de posición y una fila de derecha a izquierda. Mantén pulsada una fila para ver su color al pulsarla. Las estrellas y los deslizamientos usan la lista real.",
+    "width": "Ancho de la tarjeta: {{value}}",
+    "device": "Dispositivo",
+    "points": "{{value}} pt",
+    "watch": "Seguir {{symbol}}",
+    "unwatch": "Dejar de seguir {{symbol}}",
+    "rtl": "De derecha a izquierda"
+  },
+  "sparkline": {
+    "title": "Minigráfico",
+    "up": "Al alza",
+    "down": "A la baja",
+    "neutral": "Sin cambios",
+    "single": "Un punto",
+    "flat": "Línea plana",
+    "replace": "Reemplazar la serie"
+  },
+  "skeleton": {
+    "title": "Esqueleto",
+    "hold": "Detener la banda",
+    "run": "Mover la banda",
+    "load": "Cargar las filas",
+    "reset": "Volver a cargar"
+  },
+  "swipe": {
+    "title": "Deslizar",
+    "returnRow": "Volver: desliza para seguir o dejar de seguir",
+    "removeRow": "Quitar: desliza para que salga",
+    "watched": "{{symbol}}, seguida",
+    "notWatched": "{{symbol}}, sin seguir",
+    "restore": "Recuperarla",
+    "log": "Vibraciones, la más reciente primero",
+    "logEmpty": "Ninguna todavía",
+    "logEntry": "{{time}} {{name}} ({{preset}})",
+    "clear": "Borrar el registro"
+  },
+  "capsule": {
+    "title": "Cápsula de estado",
+    "note": "Cada mensaje, mostrado y cambiado a mano. La sección de datos en vivo muestra la real.",
+    "hide": "Ocultar"
   }
 }
