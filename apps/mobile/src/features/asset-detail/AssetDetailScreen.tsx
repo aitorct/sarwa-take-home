@@ -20,6 +20,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { RequestError, useAssetDetail, useAssetList, useRefreshDetail } from '@/core/api';
 import { useQuoteSubscription, useReconnectNow } from '@/core/realtime';
 import { useFullScreenState, usePostNotice } from '@/core/status';
+import { retryFailedLogos } from '@/ui/logo';
 import { StateView } from '@/ui/state';
 
 import { ChartSection } from './chart/ChartSection';
@@ -68,6 +69,8 @@ export function AssetDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = () => {
     reconnectNow();
+    // A failed logo in the bar loads again on a pull, as in the lists (plan 009, Decision 4).
+    retryFailedLogos();
     setRefreshing(true);
     refreshDetail(id, view.selected).then(
       () => setRefreshing(false),
@@ -107,7 +110,7 @@ export function AssetDetailScreen() {
 
   return (
     <>
-      <DetailChrome id={id} symbol={asset?.symbol} name={asset?.name} />
+      <DetailChrome id={id} symbol={asset?.symbol} name={asset?.name} logoUrl={asset?.logoUrl} />
       <GestureDetector gesture={scrollGesture}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
