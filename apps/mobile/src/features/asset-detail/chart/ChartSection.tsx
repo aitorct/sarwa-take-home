@@ -21,7 +21,7 @@ import { useRangeOptions } from '../rangeOptions';
 import { useDayRange } from '../stats/dayRange';
 import { useChartA11y } from './a11y';
 import { ChartPlaceholder } from './ChartPlaceholder';
-import { preparePoint, preparePoints, type PreparedPoint } from './prepare';
+import { preparePoint, preparePointsInFrames, type PreparedPoint } from './prepare';
 import { PriceChart, type ChartLabels } from './PriceChart';
 import { keepText, keptBody, keptSeries, keptText } from './kept';
 import { extremes, type ChartPoint } from './resample';
@@ -125,13 +125,11 @@ export function ChartSection({
   const isPrepared = bodyText !== undefined;
   useEffect(() => {
     if (!body || !range || isPrepared) return;
-    // On the next frame, after the one that starts the morph.
-    const frame = requestAnimationFrame(() => {
-      const points = preparePoints(body, { range, precision, locale, hour12, timeZone });
+    // From the next frame, after the one that starts the morph, in slices that keep each frame.
+    return preparePointsInFrames(body, { range, precision, locale, hour12, timeZone }, (points) => {
       keepText(body, optionsKey, points);
       setPrepared({ body, key: optionsKey, points });
     });
-    return () => cancelAnimationFrame(frame);
   }, [body, range, optionsKey, isPrepared, precision, locale, hour12, timeZone]);
   const preparedAll = useMemo<PreparedPoint[] | undefined>(() => {
     if (!bodyText || !end || !range || !body?.[0]) return undefined;

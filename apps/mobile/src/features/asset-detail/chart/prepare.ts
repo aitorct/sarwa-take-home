@@ -80,3 +80,33 @@ export function preparePoints(
   if (base === undefined) return [];
   return points.map((point) => preparePoint(point, base, options));
 }
+
+/** How long one frame's slice of preparation may run, so the JavaScript thread keeps its frames. */
+export const PREPARE_SLICE_MS = 8;
+
+/**
+ * Every point's text, as `preparePoints` gives it, prepared over as many frames as it takes, each
+ * slice stopping once it has run for `sliceMs` (plan 007, check 9: one range took 41 to 70 ms on
+ * the Android release build). Calls `done` with all of them; the returned function cancels.
+ */
+export function preparePointsInFrames(
+  points: readonly ChartPoint[],
+  options: PrepareOptions,
+  done: (prepared: PreparedPoint[]) => void,
+  sliceMs = PREPARE_SLICE_MS,
+): () => void {
+  const base = points[0]?.price;
+  const prepared: PreparedPoint[] = [];
+  let frame = 0;
+  const slice = () => {
+    if (base === undefined) return done([]);
+    const start = performance.now();
+    do {
+      prepared.push(preparePoint(points[prepared.length]!, base, options));
+    } while (prepared.length < points.length && performance.now() - start < sliceMs);
+    if (prepared.length < points.length) frame = requestAnimationFrame(slice);
+    else done(prepared);
+  };
+  frame = requestAnimationFrame(slice);
+  return () => cancelAnimationFrame(frame);
+}
