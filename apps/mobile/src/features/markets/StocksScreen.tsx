@@ -12,6 +12,7 @@
 // - A pull reconnects, then refreshes once with rows on screen, or refetches otherwise; a failure
 //   while the stream was live shows "Couldn't refresh" (Decision 10).
 // - On Android the app bar takes `app-bar-scrolled` once the list leaves its top.
+// - The Biggest moves card leads the list, as its header (plan 009, Decision 2).
 import { useIsFocused, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +25,7 @@ import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
 import { RowMenuProvider } from './menu/RowMenuProvider';
+import { BiggestMoves } from './moves/BiggestMoves';
 import { keepOrder } from './order';
 import { StockList } from './StockList';
 import { useListRefresh } from './useListRefresh';
@@ -110,7 +112,16 @@ export function StocksScreen() {
     <RowMenuProvider>
       <StockList
         assets={failed ? [] : assets}
-        header={failed || empty ? undefined : <Text style={styles.caption}>{t('caption')}</Text>}
+        header={
+          failed || empty
+            ? undefined
+            : (layout) => (
+                <>
+                  <Text style={styles.caption}>{t('caption')}</Text>
+                  <BiggestMoves assets={assets} layout={layout} />
+                </>
+              )
+        }
         emptyView={emptyView}
         shimmer={shimmer}
         refreshing={refreshing}

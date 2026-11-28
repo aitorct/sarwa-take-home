@@ -1,3 +1,4 @@
+import { tileLayout } from '../moves/tileLayout';
 import { rowLayout, rowTextScale, ROW_TEXT_SCALE_CAP, type RowMeasures } from '../row/layout';
 
 // Widths close to the row's styles at the default text size, in English.
@@ -93,5 +94,43 @@ describe('the row layout', () => {
       measures: { ...MEASURES, symbol: 114 - star + 0.5 },
     });
     expect(tooWide.sparkline.visible).toBe(false);
+  });
+});
+
+describe('tileLayout', () => {
+  // The widest symbol in the list and "▲ +88.88%", as measured on a 402-point iPhone.
+  const SYMBOL = 54;
+  const CHANGE = 68;
+
+  it('keeps the sparklines on a 402-point iPhone for every move', () => {
+    expect(tileLayout({ windowWidth: 402, textScale: 1, symbol: SYMBOL, change: CHANGE })).toBe(
+      'sparkline',
+    );
+  });
+
+  it('drops the sparklines first on a narrower phone', () => {
+    expect(tileLayout({ windowWidth: 375, textScale: 1, symbol: SYMBOL, change: CHANGE })).toBe(
+      'compact',
+    );
+    expect(tileLayout({ windowWidth: 360, textScale: 1, symbol: SYMBOL, change: CHANGE })).toBe(
+      'compact',
+    );
+  });
+
+  it('stacks the tiles when the text doesn’t fit beside the logo', () => {
+    // On a 360 dp phone at 1.3 times, about 95 points beside the 31-point logo.
+    expect(tileLayout({ windowWidth: 360, textScale: 1.3, symbol: 70, change: 100 })).toBe(
+      'stacked',
+    );
+  });
+
+  it('is part of the shared row layout', () => {
+    const layout = rowLayout({
+      placeholder: PLACEHOLDER,
+      windowWidth: 402,
+      fontScale: 1,
+      measures: { ...MEASURES, symbol: SYMBOL, change: CHANGE },
+    });
+    expect(layout.tiles).toBe('sparkline');
   });
 });

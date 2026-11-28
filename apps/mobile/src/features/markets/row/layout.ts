@@ -7,6 +7,7 @@
 import { ICON_BOX_SCALE } from '@/ui/icons';
 import { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP, STAR_SIZE } from '@/ui/theme';
 
+import { tileLayout, type TileLayout } from '../moves/tileLayout';
 import { SPARKLINE_WIDTH } from '../sparkline/Sparkline';
 
 export { MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP, STAR_SIZE };
@@ -54,6 +55,8 @@ export type RowLayout = {
   /** The price column's width while prices are live, and while they're stale, with the clock. */
   priceWidth: { live: number; stale: number };
   sparkline: { visible: boolean; gapAfter: number };
+  /** How the Biggest moves card lays out its tiles, from the same measures. */
+  tiles: TileLayout;
 };
 
 /** The capped text scale for a system font scale. */
@@ -100,5 +103,6 @@ export function rowLayout({
     placeholder,
     priceWidth,
     sparkline: { visible: identityWithSparkline >= identityMin, gapAfter },
+    tiles: tileLayout({ windowWidth, textScale, symbol: measures.symbol, change: measures.change }),
   };
 }

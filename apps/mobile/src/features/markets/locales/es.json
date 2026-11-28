@@ -11,6 +11,25 @@
     "watched": ", en tus Favoritos",
     "stale": ", es posible que no esté actualizado"
   },
+  "moves": {
+    "title": "Mayores movimientos",
+    "heading": "Mayores movimientos, últimas 24 horas",
+    "rise": "Mayor subida",
+    "fall": "Mayor caída",
+    "none": {
+      "rise": "Sin subidas",
+      "fall": "Sin caídas"
+    },
+    "empty": "{{label}}, {{message}}",
+    "tile": {
+      "label": "{{label}}, {{name}}, {{symbol}}",
+      "value": {
+        "up": "sube un {{percent}} en 24 horas",
+        "down": "baja un {{percent}} en 24 horas",
+        "neutral": "sin cambios en 24 horas"
+      }
+    }
+  },
   "states": {
     "error": {
       "title": "No se pudo cargar el mercado",

@@ -9,6 +9,10 @@
 // Long-press opens the row's menu, as plan 008, Decision 6, describes: iOS's Link.Menu with one
 // action, and on Android the screen's menu at this row. In the Watchlist, removing goes through
 // the screen, so the row slides out once the menu has closed; elsewhere it toggles the store.
+//
+// A Biggest moves tile is the same stock, so it shares all of this as the `tile` variant (plan
+// 009, Decision 2): its label leads with the tile's own, "Biggest rise", its spoken value is the
+// change alone, since the tile shows no price or star, and its corners clip the highlight.
 import { Link } from 'expo-router';
 import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,6 +43,8 @@ import { useRowFocus } from '../watchlist/focus';
 import { useRemoval } from '../watchlist/removal';
 import { useDayPercent } from './dayChange';
 
+type Variant = 'row' | 'tile';
+
 // On iOS the highlight waits as long as a tap takes, so a scroll that starts on a row never flashes
 // it. Android's ripple handles the same case itself.
 const IOS_PRESS_DELAY_MS = 100;
@@ -48,13 +54,19 @@ const IOS_PRESS_DELAY_MS = 100;
  * order follows the language, then the watched and stale states when they apply. With no change
  * to report, the price stands alone.
  */
-function useSpokenValue(id: string, precision: number): string | undefined {
+function useSpokenValue(id: string, precision: number, variant: Variant): string | undefined {
   const { t } = useTranslation('markets');
   const headline = useLiveQuote(id);
   const percent = useDayPercent(id, { signed: false });
   const watched = useShowsWatched(id);
   const stale = useStale();
   if (!headline || !percent) return undefined;
+  if (variant === 'tile') {
+    return (
+      t(`moves.tile.value.${percent.tone}`, { percent: percent.text }) +
+      (stale ? t('row.stale') : '')
+    );
+  }
   const price = formatPrice(headline.price, {
     locale: getDeviceSettings().formattingLocale,
     precision,
@@ -73,9 +85,15 @@ function useSpokenValue(id: string, precision: number): string | undefined {
 function RowPressable({
   id,
   precision,
+  variant,
   ...props
-}: PressableProps & { id: string; precision: number; ref?: Ref<HostInstance> }) {
-  const value = useSpokenValue(id, precision);
+}: PressableProps & {
+  id: string;
+  precision: number;
+  variant: Variant;
+  ref?: Ref<HostInstance>;
+}) {
+  const value = useSpokenValue(id, precision, variant);
   return (
     <Pressable {...props} accessibilityValue={value === undefined ? undefined : { text: value }} />
   );
@@ -86,12 +104,21 @@ export function RowA11y({
   name,
   symbol,
   precision,
+  variant = 'row',
+  tileLabel,
+  onPressChange,
   children,
 }: {
   id: string;
   name: string;
   symbol: string;
   precision: number;
+  /** A list row, or a Biggest moves tile. */
+  variant?: Variant;
+  /** A tile's own label, such as "Biggest rise", spoken before the stock. */
+  tileLabel?: string;
+  /** Called as a press starts and ends, so a tile keeps its stock while pressed. */
+  onPressChange?: (pressed: boolean) => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation(['markets', 'watchlist']);
@@ -111,6 +138,7 @@ export function RowA11y({
   const window = useWindowDimensions();
   const [previewLayout, setPreviewLayout] = useState<PreviewLayout>('full');
   const onPressIn = () => {
+    onPressChange?.(true);
     // Offline, a prefetch fails quietly; the detail screen loads on its own.
     prefetch.detail(id).catch(() => undefined);
     prefetch.history(id, '1D').catch(() => undefined);
@@ -160,8 +188,10 @@ export function RowA11y({
         <RowPressable
           id={id}
           precision={precision}
+          variant={variant}
           ref={setPressable}
           onPressIn={onPressIn}
+          onPressOut={onPressChange ? () => onPressChange(false) : undefined}
           onLongPress={onLongPress}
           unstable_pressDelay={Platform.OS === 'ios' ? IOS_PRESS_DELAY_MS : undefined}
           android_ripple={{ color: `${theme.colors.textPrimary}1A`, foreground: true }}
@@ -169,7 +199,13 @@ export function RowA11y({
           // A button, as the plan's rows are. Link gives its child the link role, and React
           // Native's role prop wins over accessibilityRole, so the row sets role itself.
           role="button"
-          accessibilityLabel={t('markets:row.label', { name, symbol })}
+          accessibilityLabel={
+            variant === 'tile'
+              ? t('markets:moves.tile.label', { label: tileLabel, name, symbol })
+              : t('markets:row.label', { name, symbol })
+          }
+          // A tile's corners clip Android's ripple.
+          style={variant === 'tile' ? styles.tile : undefined}
           accessibilityActions={
             leaving
               ? []
@@ -184,7 +220,11 @@ export function RowA11y({
         >
           {/* Link's asChild merges the Pressable's style as an object, which drops a style
               function, so the pressed background sits on a view inside it. */}
-          {({ pressed }) => <View style={styles.press(pressed, menuOpen)}>{children}</View>}
+          {({ pressed }) => (
+            <View style={[styles.press(pressed, menuOpen), variant === 'tile' && styles.tile]}>
+              {children}
+            </View>
+          )}
         </RowPressable>
       </Link.Trigger>
       {Platform.OS === 'ios' ? (
@@ -220,4 +260,5 @@ const styles = StyleSheet.create((theme) => ({
         ? theme.colors.surfacePressed
         : theme.colors.surface,
   }),
+  tile: { borderRadius: theme.radius.frameTile, overflow: 'hidden' },
 }));

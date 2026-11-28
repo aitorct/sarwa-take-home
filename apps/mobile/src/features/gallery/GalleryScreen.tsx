@@ -10,6 +10,7 @@ import { GalleryMarketProvider } from './galleryMarket';
 import { CapsuleSection } from './sections/CapsuleSection';
 import { DetailSection } from './sections/DetailSection';
 import { LiveDataSection } from './sections/LiveDataSection';
+import { MovesSection } from './sections/MovesSection';
 import { PreviewSection } from './sections/PreviewSection';
 import { PricesSection } from './sections/PricesSection';
 import { RangeSelectorSection } from './sections/RangeSelectorSection';
@@ -37,6 +38,7 @@ export function GalleryScreen() {
       <GalleryMarketProvider>
         <PricesSection />
         <StockRowSection />
+        <MovesSection />
         <SparklineSection />
         <SkeletonSection />
         <DetailSection />

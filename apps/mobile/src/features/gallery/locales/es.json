@@ -108,6 +108,23 @@
     "points": "{{value}} pt",
     "rtl": "De derecha a izquierda"
   },
+  "moves": {
+    "title": "Mayores movimientos",
+    "note": "La tarjeta con el mercado de la galería, sin espera, para que un nuevo líder aparezca enseguida. La primera tarjeta funde un valor en otro; la segunda desvanece el anterior y luego muestra el nuevo, para elegir entre ambas. Mantén pulsado un recuadro para ver su menú; las estrellas usan los Favoritos reales.",
+    "live": "En vivo",
+    "swap": "Cambiar líderes",
+    "noRises": "Sin subidas",
+    "noFalls": "Sin caídas",
+    "bothEmpty": "Ambos vacíos",
+    "loading": "Cargando",
+    "stale": "Desactualizado",
+    "crossfade": "Fundido",
+    "through": "Desvanecer y mostrar",
+    "width": "Ancho de la ventana: {{value}}",
+    "device": "Dispositivo",
+    "points": "{{value}} pt",
+    "rtl": "De derecha a izquierda"
+  },
   "sparkline": {
     "title": "Minigráfico",
     "up": "Al alza",

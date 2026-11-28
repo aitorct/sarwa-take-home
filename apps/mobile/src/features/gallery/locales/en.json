@@ -108,6 +108,23 @@
     "points": "{{value}} pt",
     "rtl": "Right to left"
   },
+  "moves": {
+    "title": "Biggest moves",
+    "note": "The card on the gallery's market, with no hold, so a new leader fades in at once. The first card cross-fades, the second fades out, then in, for choosing between them. Press and hold a tile for its menu; stars use the real watchlist.",
+    "live": "Live",
+    "swap": "Swap leaders",
+    "noRises": "No rises",
+    "noFalls": "No falls",
+    "bothEmpty": "Both empty",
+    "loading": "Loading",
+    "stale": "Stale",
+    "crossfade": "Cross-fade",
+    "through": "Fade out, then in",
+    "width": "Window width: {{value}}",
+    "device": "Device",
+    "points": "{{value}} pt",
+    "rtl": "Right to left"
+  },
   "sparkline": {
     "title": "Sparkline",
     "up": "Up",

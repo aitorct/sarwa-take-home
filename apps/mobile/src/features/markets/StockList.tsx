@@ -19,6 +19,7 @@ import {
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import type { ListedAsset } from '@/core/api';
+import type { RowLayout } from './row/layout';
 import { useQuoteSubscription } from '@/core/realtime';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
@@ -75,7 +76,8 @@ export function StockList({
 }: {
   /** The stocks in the order to show, or undefined while the list loads. */
   assets: readonly ListedAsset[] | undefined;
-  header?: ReactElement;
+  /** The list's header, or a function that draws it from the rows' shared layout. */
+  header?: ReactElement | ((layout: RowLayout | undefined) => ReactElement);
   /** What shows in the list's place when it's empty: the empty or error view. */
   emptyView?: ReactElement;
   /** Whether the placeholders' shimmer runs, from the screen's loading and connection state. */
@@ -150,7 +152,7 @@ export function StockList({
             onViewableItemsChanged={onViewableItemsChanged}
             ListHeaderComponent={
               <>
-                {header}
+                {typeof header === 'function' ? header(layout) : header}
                 {measure}
               </>
             }
