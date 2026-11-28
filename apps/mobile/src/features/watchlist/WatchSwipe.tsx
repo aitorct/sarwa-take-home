@@ -3,13 +3,13 @@
 // variant reveals "Remove" and slides out, and the list removes the row once it has left. The
 // store updates at release, and the swiped row's star pops; screen readers reach the same toggle
 // as an action on the row's own element.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SwipeRow, type SwipeAction } from '@/ui/gestures';
 
 import { useIsWatched, watchlistStore } from './store';
-import { markSwiped } from './swipeMarks';
+import { markSwiped, SwipeMarkScope } from './swipeMarks';
 
 export function WatchSwipe({
   id,
@@ -34,6 +34,8 @@ export function WatchSwipe({
 }) {
   const { t } = useTranslation('watchlist');
   const watched = useIsWatched(id);
+  // This row's own scope, so only its star pops.
+  const [scope] = useState(() => ({}));
   const removes = variant === 'remove' || watched;
 
   const action: SwipeAction = removes
@@ -49,7 +51,7 @@ export function WatchSwipe({
   const onCommit = () => {
     // The Watchlist's own row is frozen as it leaves, so a removal marks nothing: the Stocks row
     // for the stock, mounted in the other tab, switches at once.
-    if (variant !== 'remove') markSwiped(id);
+    if (variant !== 'remove') markSwiped(id, scope);
     const { add, remove } = watchlistStore.getState();
     if (removes) onLeave?.();
     if (removes) remove(id);
@@ -66,7 +68,7 @@ export function WatchSwipe({
       exit={exit}
       testID={testID}
     >
-      {children}
+      <SwipeMarkScope value={scope}>{children}</SwipeMarkScope>
     </SwipeRow>
   );
 }
