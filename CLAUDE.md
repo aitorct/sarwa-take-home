@@ -94,7 +94,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 - **Numbers:** prices and money travel as decimal strings at each asset's precision and are computed with big.js. Plain numbers appear only where exactness can't show, such as chart coordinates and animations. See the [numbers record](docs/decisions/0007-numbers.md).
 - **Text:** every user-facing string, accessibility labels included, comes from the feature's English and Spanish catalogs through typed i18next keys. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`. See the [localization record](docs/decisions/0006-localization.md) and the [number formatting record](docs/decisions/0009-number-formatting.md).
 - **RTL-ready layout:**
-  - styles use start and end, never left or right, and text alignment stays on its default;
+  - styles use start and end, never left or right, and text alignment stays on its default, or centered where the design centers it, as in empty and error states;
   - directional icons such as chevrons and back arrows mirror, while logos, checkmarks and the chart don't;
   - horizontal animations and swipe directions follow the layout direction;
   - prices and percentages stay left to right inside RTL text.
