@@ -11,15 +11,7 @@
 //   start edge when it runs again.
 // - `frozen` holds it where it is, as during the fade into content.
 // - Under reduced motion it never runs. In right-to-left layouts it flips.
-import {
-  createContext,
-  use,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-} from 'react';
+import { createContext, use, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { useWindowDimensions, View, type DimensionValue } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -62,16 +54,26 @@ export type ShimmerState = 'running' | 'stopped' | 'frozen';
 /** The screen's one shimmer clock. `state` says whether the band runs, stops or holds still. */
 export function SkeletonProvider({
   state,
+  showing = 0,
   children,
 }: {
   state: ShimmerState;
+  /**
+   * Counts the times the skeletons have appeared while the provider stays mounted, as when they
+   * return after Try again. Each new count restarts the wait before the band sweeps.
+   */
+  showing?: number;
   children: ReactNode;
 }) {
   const reduced = useMotionPreference();
   const progress = useSharedValue(0);
   const shown = useSharedValue(0);
-  // Loading starts when the skeletons first show; the band waits `delay.dimLoading` from there.
-  const [shownAt] = useState(() => Date.now());
+  // Loading starts when the skeletons show; the band waits `delay.dimLoading` from there. This
+  // effect runs before the one below, so a showing and a new state in one commit share the clock.
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = Date.now();
+  }, [showing]);
   const started = useRef(false);
 
   const run = state === 'running' && !reduced;
@@ -90,12 +92,12 @@ export function SkeletonProvider({
       return;
     }
     started.current = true;
-    const wait = Math.max(0, delay.dimLoading - (Date.now() - shownAt));
+    const wait = Math.max(0, delay.dimLoading - (Date.now() - shownAt.current));
     cancelAnimation(progress);
     progress.set(0);
     shown.set(withDelay(wait, withTiming(1, { duration: 0, reduceMotion: ReduceMotion.Never })));
     progress.set(withDelay(wait, withRepeat(withTiming(1, SWEEP), -1, false)));
-  }, [state, run, progress, shown, shownAt]);
+  }, [state, run, progress, shown, showing]);
 
   return <SkeletonClock value={{ progress, shown }}>{children}</SkeletonClock>;
 }

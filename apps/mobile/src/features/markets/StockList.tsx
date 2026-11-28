@@ -19,29 +19,24 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ListedAsset } from '@/core/api';
 import { useQuoteSubscription } from '@/core/realtime';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
 import { useTabBarClearance } from '@/ui/overlay';
-import { duration, timing } from '@/ui/motion';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
-import type { RowLayout } from './row/layout';
 import { RowCell } from './row/RowFrame';
 import { StockRow } from './row/StockRow';
 import { useRowLayout } from './row/useRowLayout';
 import { PlaceholderRow, SkeletonFadeContext } from './skeleton/SkeletonRow';
+import { useFadeIn } from './skeleton/useFadeIn';
 
 // The stream batches subscription changes over the same window, so committing the visible ids
 // more often than this would only re-render the list during a fling.
 const VISIBLE_COMMIT_MS = 250;
-// Built once on the JavaScript thread; the worklet captures the config itself.
-const FADE = timing(duration.standard, 'fade');
 
 /**
  * The height an empty list's view gets, so it centers between the title and the tab bar. On iOS
@@ -89,51 +84,6 @@ function useVisibleIds() {
   return { visible, onViewableItemsChanged };
 }
 
-/**
- * Where the list is between its placeholders and its rows: placeholders while loading, a fade
- * while the arriving rows wear their placeholders, and rows. Cached data, an empty response or an
- * error skip the fade.
- */
-function useFadeIn(assets: readonly ListedAsset[] | undefined, layout: RowLayout | undefined) {
-  const [phase, setPhase] = useState<'placeholders' | 'fading' | 'rows'>(
-    assets === undefined ? 'placeholders' : 'rows',
-  );
-  const [laidOut, setLaidOut] = useState(false);
-  // Placeholders that return after the error or empty view fade in, as that view did; on launch
-  // they show on the first frame.
-  const [returned, setReturned] = useState(false);
-  const progress = useSharedValue(1);
-
-  if (assets === undefined && phase !== 'placeholders') {
-    setPhase('placeholders');
-    setLaidOut(false);
-    setReturned(true);
-  } else if (assets !== undefined && phase === 'placeholders') {
-    setPhase(assets.length > 0 ? 'fading' : 'rows');
-  }
-
-  // The fade starts on the frame after the first row's layout, once the price column is measured.
-  useEffect(() => {
-    if (phase === 'placeholders') {
-      progress.set(1);
-      return;
-    }
-    if (phase !== 'fading' || !laidOut || !layout) return;
-    progress.set(
-      withTiming(0, FADE, (finished) => {
-        if (finished) scheduleOnRN(setPhase, 'rows');
-      }),
-    );
-  }, [phase, laidOut, layout, progress]);
-
-  const fade = {
-    active: phase === 'fading',
-    progress,
-    onRowLayout: () => setLaidOut(true),
-  };
-  return { phase, fade, returned };
-}
-
 export function StockList({
   assets,
   header,
@@ -162,7 +112,7 @@ export function StockList({
   const { visible, onViewableItemsChanged } = useVisibleIds();
   useQuoteSubscription(visible, isFocused);
   const { layout, templates, measure } = useRowLayout(assets ?? []);
-  const { phase, fade, returned } = useFadeIn(assets, layout);
+  const { phase, fade, returns } = useFadeIn(assets, layout);
   const empty = useEmptyHeight();
   // The capsule floats over the list's end, so the list makes room for it while it shows.
   const capsule = useCapsuleInset();
@@ -184,7 +134,7 @@ export function StockList({
   };
 
   return (
-    <SkeletonProvider state={phase === 'fading' ? 'frozen' : shimmer}>
+    <SkeletonProvider state={phase === 'fading' ? 'frozen' : shimmer} showing={returns}>
       <SkeletonFadeContext value={fade}>
         {/* One swipe at a time across the list. */}
         <SwipeGroup>
@@ -210,7 +160,7 @@ export function StockList({
                     layout={layout}
                     templates={templates}
                     loadingLabel={t('loading')}
-                    fadeIn={returned}
+                    fadeIn={returns > 0}
                   />
                 </RowCell>
               );

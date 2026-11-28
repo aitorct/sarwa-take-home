@@ -14,9 +14,9 @@ jest.mock('../../motion/preference', () => ({
 // tests run takes the animated component.
 const animatedStyle = getAnimatedStyle as unknown as (component: unknown) => { opacity: number };
 
-function Blocks({ state }: { state: ShimmerState }) {
+function Blocks({ state, showing }: { state: ShimmerState; showing?: number }) {
   return (
-    <SkeletonProvider state={state}>
+    <SkeletonProvider state={state} showing={showing}>
       <SkeletonBlock width={40} height={12} radius={4} />
     </SkeletonProvider>
   );
@@ -60,6 +60,19 @@ describe('the skeleton shimmer', () => {
     await act(async () => view.rerender(<Blocks state="stopped" />));
     await wait(250);
     expect(band()).toBe(0);
+  });
+
+  it('waits 300 ms again when the skeletons show again, as after Try again', async () => {
+    const view = await render(<Blocks state="running" />);
+    await wait(400);
+    // The error view replaces the skeletons, then Try again brings them back.
+    await act(async () => view.rerender(<Blocks state="stopped" />));
+    await wait(1000);
+    await act(async () => view.rerender(<Blocks state="running" showing={1} />));
+    await wait(250);
+    expect(band()).toBe(0);
+    await wait(100);
+    expect(band()).toBe(1);
   });
 
   it('never sweeps under reduced motion', async () => {
