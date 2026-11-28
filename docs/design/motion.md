@@ -353,7 +353,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 2. **Purpose:** shows which stock now leads a tile without a flash at the most prominent spot on Stocks, and keeps the card as calm as the rows under it.
 3. **Motion:**
    - **A tick** in a tile has none: the change and the sparkline's end update in place, in the row's commit, as 4.1 describes for rows.
-   - **A new leader from a tick** replaces the old over `duration.standard` with `easing.fade`, after the stock has held the tile for `delay.leaderHold`. Two variants are built for choosing on the simulator: the cross-fade, where the incoming stock on an opaque `surface` layer fades in over the outgoing; and the fade-through, where the outgoing fades out over `duration.press` before the incoming fades in. Either way only the layers' opacity animates, never the sparkline's shared values, and the tile's frame, label and height move 0 px.
+   - **A new leader from a tick** fades through, after the stock has held the tile for `delay.leaderHold`: the outgoing stock fades out over `duration.press`, then the incoming, on an opaque `surface` layer, fades in over `duration.standard`, both with `easing.fade`. Two symbols and changes never blend, as they did in the cross-fade built beside it and set aside on the simulator: a new leader is another stock taking the slot, not a new value for the same one. Only the layers' opacity animates, never the sparkline's shared values, and the tile's frame, label and height move 0 px.
    - **A new leader from a snapshot,** at launch, on a reconnect, back from another screen or a new 24-hour reference, shows at once, as prices update on a snapshot with no roll.
 4. **Choreography:**
    - **First load:** the card's placeholder shows its real header and tile labels, with blocks only for each stock's logo, symbol, change and sparkline, on the rows' shimmer. As the list arrives, each tile's stock wears an opaque overlay that fades with the rows' overlays, on the same progress (4.8).
@@ -364,7 +364,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 6. **Reduced motion:** the blocks hold still, and the fades stay, with `ReduceMotion.Never`, as the app's other cross-fades do.
 7. **Acceptance criteria:**
    - Over 5 minutes at `TICK_RATE=20`, no tile changes stock twice within `delay.leaderHold`.
-   - With the leaders changed through the gallery, the incoming stock is at 50% ± 5% opacity 100 ms ± 1 frame into the cross-fade, and the tile's frame, label and height move 0 px.
+   - With the leaders changed through the gallery, the outgoing stock is gone 100 ms ± 1 frame into the fade and the incoming at 50% ± 5% opacity at 200 ms ± 1 frame, and the tile's frame, label and height move 0 px.
    - After press-in, a leader change doesn't change the tile, and the tap opens the stock that was pressed.
    - On the first load, the card's overlays and the first row's stay within 2% of each other's opacity on every frame.
 
