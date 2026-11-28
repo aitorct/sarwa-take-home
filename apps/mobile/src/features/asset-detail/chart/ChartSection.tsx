@@ -23,9 +23,10 @@ import { useChartA11y } from './a11y';
 import { ChartPlaceholder } from './ChartPlaceholder';
 import { preparePoint, preparePoints, type PreparedPoint } from './prepare';
 import { PriceChart, type ChartLabels } from './PriceChart';
-import { CHART_POINTS, extremes, resample, type ChartPoint } from './resample';
+import { keepText, keptBody, keptSeries, keptText } from './kept';
+import { extremes, type ChartPoint } from './resample';
 import type { ScrubStore } from './scrub';
-import { chartSeries, liveEnd, type ChartSeries } from './series';
+import { liveEnd, type ChartSeries } from './series';
 import type { RangeView } from './useRangeView';
 
 export type ChartSectionProps = {
@@ -78,31 +79,31 @@ export function ChartSection({
   const tail1D = range === '1D' ? tail : undefined;
   const referenceTs = headline?.reference24hTs;
   const referencePrice = headline?.reference24h;
+  // Only 1D starts at the reference, so the other ranges' series never change with it.
+  const reference1DTs = range === '1D' ? referenceTs : undefined;
+  const reference1DPrice = range === '1D' ? referencePrice : undefined;
 
   // The body changes only with the history, the tail or the reference; a new one that lands
   // during a scrub waits for the release, so the line never changes under the finger.
   const computed = useMemo<ChartSeries | undefined>(
     () =>
       shown &&
-      chartSeries({
+      keptSeries({
         range: shown.range,
         history: shown.history.points,
         tail: tail1D,
         reference:
-          referenceTs !== undefined && referencePrice !== undefined
-            ? { reference24h: referencePrice, reference24hTs: referenceTs }
+          reference1DTs !== undefined && reference1DPrice !== undefined
+            ? { reference24h: reference1DPrice, reference24hTs: reference1DTs }
             : undefined,
       }),
-    [shown, tail1D, referenceTs, referencePrice],
+    [shown, tail1D, reference1DTs, reference1DPrice],
   );
   const [held, setHeld] = useState<ChartSeries | undefined>(computed);
   if (!scrubbing && held !== computed) setHeld(computed);
   const series = scrubbing ? held : computed;
 
-  const body = useMemo(
-    () => (series ? resample(series.body, CHART_POINTS - 1) : undefined),
-    [series],
-  );
+  const body = useMemo(() => (series ? keptBody(series) : undefined), [series]);
   const end = useMemo(() => (series ? liveEnd(series, headline) : undefined), [series, headline]);
   const points = useMemo<ChartPoint[] | undefined>(
     () => (body && end ? [...body, end] : undefined),
@@ -110,34 +111,35 @@ export function ChartSection({
   );
 
   // Each point's text, prepared right after the commit that first draws the body, so it never
-  // delays the morph's first frame; the scrub waits for it. A tick prepares the end alone.
+  // delays the morph's first frame; the scrub waits for it. A body drawn before keeps its text, so
+  // switching back to a range prepares nothing, and a tick prepares the end alone.
   const optionsKey = `${locale}|${hour12}|${timeZone}|${precision}`;
   const [prepared, setPrepared] = useState<{
     body: ChartPoint[];
     key: string;
     points: PreparedPoint[];
   }>();
-  const isPrepared = prepared?.body === body && prepared?.key === optionsKey;
+  const bodyText =
+    (prepared?.body === body && prepared?.key === optionsKey ? prepared.points : undefined) ??
+    (body ? keptText(body, optionsKey) : undefined);
+  const isPrepared = bodyText !== undefined;
   useEffect(() => {
     if (!body || !range || isPrepared) return;
     // On the next frame, after the one that starts the morph.
-    const frame = requestAnimationFrame(() =>
-      setPrepared({
-        body,
-        key: optionsKey,
-        points: preparePoints(body, { range, precision, locale, hour12, timeZone }),
-      }),
-    );
+    const frame = requestAnimationFrame(() => {
+      const points = preparePoints(body, { range, precision, locale, hour12, timeZone });
+      keepText(body, optionsKey, points);
+      setPrepared({ body, key: optionsKey, points });
+    });
     return () => cancelAnimationFrame(frame);
   }, [body, range, optionsKey, isPrepared, precision, locale, hour12, timeZone]);
-  const ready = prepared !== undefined && prepared.body === body && prepared.key === optionsKey;
   const preparedAll = useMemo<PreparedPoint[] | undefined>(() => {
-    if (!ready || !prepared || !end || !range || !body?.[0]) return undefined;
+    if (!bodyText || !end || !range || !body?.[0]) return undefined;
     return [
-      ...prepared.points,
+      ...bodyText,
       preparePoint(end, body[0].price, { range, precision, locale, hour12, timeZone }),
     ];
-  }, [ready, prepared, end, range, body, precision, locale, hour12, timeZone]);
+  }, [bodyText, end, range, body, precision, locale, hour12, timeZone]);
 
   // 1D refetches when its reference moves, when the tail has a gap its history doesn't cover, or
   // when the 24-hour high or low passes the drawn line's while the price has moved off it, so the
