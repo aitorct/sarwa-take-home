@@ -17,7 +17,11 @@ import {
   vec,
 } from 'react-native-skia';
 import Animated, {
+  FadeIn,
+  FadeOut,
   interpolateColor,
+  LayoutAnimationConfig,
+  ReduceMotion,
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
@@ -30,7 +34,15 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 import { CartesianChart, useAreaPath, useLinePath, type PointsArray } from 'victory-native';
 
-import { delay, duration, feedback, interval, timing, useMotionPreference } from '@/ui/motion';
+import {
+  delay,
+  duration,
+  easing,
+  feedback,
+  interval,
+  timing,
+  useMotionPreference,
+} from '@/ui/motion';
 
 import { ARMED, boundaryCrossed, hapticAllowed, type Armed } from './boundary';
 import type { ChartPoint } from './resample';
@@ -49,6 +61,23 @@ const CHIP_PADDING = 4;
 
 // Built once on the JavaScript thread; worklets capture the configs themselves.
 const CURSOR_FADE = timing(duration.fast, 'out');
+const DIM = timing(duration.standard, 'fade');
+const BRIGHTEN = timing(duration.morph, 'move');
+// The labels' fades in a range switch: out as the morph starts, in over its last duration.fast.
+const LABELS_OUT = FadeOut.duration(duration.fast)
+  .easing(easing('out'))
+  .reduceMotion(ReduceMotion.Never);
+const LABELS_IN = FadeIn.delay(duration.morph - duration.fast)
+  .duration(duration.fast)
+  .easing(easing('out'))
+  .reduceMotion(ReduceMotion.Never);
+// Under reduced motion they cross-fade with the lines.
+const LABELS_OUT_REDUCED = FadeOut.duration(duration.standard)
+  .easing(easing('fade'))
+  .reduceMotion(ReduceMotion.Never);
+const LABELS_IN_REDUCED = FadeIn.duration(duration.standard)
+  .easing(easing('fade'))
+  .reduceMotion(ReduceMotion.Never);
 
 /** The band above and below the plot that holds the labels and the time chip. */
 export function chartBand(fontScale: number): number {
@@ -298,12 +327,7 @@ function ChartLayers({
   }, [stale, reduced, staleness]);
   const dim = useSharedValue(dimmed ? 0.35 : 1);
   useEffect(() => {
-    dim.set(
-      withTiming(
-        dimmed ? 0.35 : 1,
-        timing(dimmed ? duration.standard : duration.morph, dimmed ? 'fade' : 'move'),
-      ),
-    );
+    dim.set(withTiming(dimmed ? 0.35 : 1, dimmed ? DIM : BRIGHTEN));
   }, [dimmed, dim]);
   const lineColor = useDerivedValue(() =>
     interpolateColor(staleness.get(), [0, 1], [theme.colors.chartLine, theme.colors.stale]),
@@ -470,11 +494,55 @@ type LabelsProps = PriceChartProps & {
  * "H $188.02" above the highest point and "L $184.90" below the lowest, centered on them and kept
  * 16 points inside the chart. They hide while scrubbing, where the time chip takes the top band.
  */
-function ExtremeLabels({ labels, positions, scrub, dimmed, band }: LabelsProps) {
+function ExtremeLabels({ labels, positions, scrub, dimmed, band, reduced, rangeKey }: LabelsProps) {
+  // A range switch fades the old labels out as the morph starts and the new ones in over its last
+  // `duration.fast`, since text can't morph; the first labels show at once.
+  return (
+    <View
+      style={styles.overlay}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <LayoutAnimationConfig skipEntering>
+        <Animated.View
+          key={rangeKey}
+          style={StyleSheet.absoluteFill}
+          entering={reduced ? LABELS_IN_REDUCED : LABELS_IN}
+          exiting={reduced ? LABELS_OUT_REDUCED : LABELS_OUT}
+        >
+          <LabelPair
+            labels={labels}
+            positions={positions}
+            scrub={scrub}
+            dimmed={dimmed}
+            band={band}
+          />
+        </Animated.View>
+      </LayoutAnimationConfig>
+    </View>
+  );
+}
+
+/**
+ * The two labels, placed from the chart's scale on the UI thread. Once a range switch unmounts
+ * them, they hold where they were while they fade out.
+ */
+function LabelPair({
+  labels,
+  positions,
+  scrub,
+  dimmed,
+  band,
+}: Pick<LabelsProps, 'labels' | 'positions' | 'scrub' | 'dimmed' | 'band'>) {
   const { width } = useWindowDimensions();
   const highWidth = useSharedValue(0);
   const lowWidth = useSharedValue(0);
-  const dim = useDerivedValue(() => (dimmed ? 0.35 : 1));
+  // They dim with the line while a slow range loads, and brighten with its morph.
+  const dim = useSharedValue(dimmed ? 0.35 : 1);
+  useEffect(() => {
+    dim.set(withTiming(dimmed ? 0.35 : 1, dimmed ? DIM : BRIGHTEN));
+  }, [dimmed, dim]);
   const clampX = (x: number, w: number) => {
     'worklet';
     return Math.min(Math.max(x - w / 2, 16), width - 16 - w);
@@ -494,12 +562,7 @@ function ExtremeLabels({ labels, positions, scrub, dimmed, band }: LabelsProps) 
     ],
   }));
   return (
-    <View
-      style={styles.overlay}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
+    <>
       <Animated.Text
         style={[styles.label, highStyle]}
         maxFontSizeMultiplier={CHART_TEXT_SCALE_CAP}
@@ -514,7 +577,7 @@ function ExtremeLabels({ labels, positions, scrub, dimmed, band }: LabelsProps) 
       >
         {labels.low}
       </Animated.Text>
-    </View>
+    </>
   );
 }
 

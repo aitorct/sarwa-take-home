@@ -130,38 +130,45 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
 
   return (
     <View style={styles.block} accessible accessibilityLabel={spoken}>
-      <Text style={styles.identity} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
-        <Text style={styles.name}>{asset.name}</Text>
-        {asset.sector ? `${NBSP}· ${asset.sector}` : null}
-      </Text>
-      {priceText !== undefined ? (
-        <RollingNumber
-          parts={formatPriceParts(priceText, { locale, precision: asset.precision })}
-          mode={mode}
-          accessibilityLabel={formatPrice(priceText, { locale, precision: asset.precision })}
-          style={styles.price(stale)}
-          maxFontSizeMultiplier={PRICE_TEXT_SCALE_CAP}
-        />
-      ) : null}
-      <View style={styles.changeRow(inline.value)}>
-        <Text style={styles.change(tone)} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
-          {dash && !point ? '—' : changeText(shown)}
+      {/* The block speaks as one element, so its parts are hidden from screen readers. */}
+      <View
+        style={styles.parts}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Text style={styles.identity} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+          <Text style={styles.name}>{asset.name}</Text>
+          {asset.sector ? `${NBSP}· ${asset.sector}` : null}
         </Text>
-        <Animated.View key={label.key} {...labelFade} style={styles.labelRow}>
-          {label.clock ? (
-            <Icon
-              name="stale"
-              size={13}
-              color={theme.colors.textSecondary}
-              maxScale={TEXT_SCALE_CAP}
-            />
-          ) : null}
-          <Text style={styles.label} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
-            {label.text}
+        {priceText !== undefined ? (
+          <RollingNumber
+            parts={formatPriceParts(priceText, { locale, precision: asset.precision })}
+            mode={mode}
+            accessibilityLabel={formatPrice(priceText, { locale, precision: asset.precision })}
+            style={styles.price(stale)}
+            maxFontSizeMultiplier={PRICE_TEXT_SCALE_CAP}
+          />
+        ) : null}
+        <View style={styles.changeRow(inline.value)}>
+          <Text style={styles.change(tone)} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+            {dash && !point ? '—' : changeText(shown)}
           </Text>
-        </Animated.View>
+          <Animated.View key={label.key} {...labelFade} style={styles.labelRow}>
+            {label.clock ? (
+              <Icon
+                name="stale"
+                size={13}
+                color={theme.colors.textSecondary}
+                maxScale={TEXT_SCALE_CAP}
+              />
+            ) : null}
+            <Text style={styles.label} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+              {label.text}
+            </Text>
+          </Animated.View>
+        </View>
+        {inline.measure}
       </View>
-      {inline.measure}
     </View>
   );
 }
@@ -291,7 +298,8 @@ function useLabelPlacement(
 }
 
 const styles = StyleSheet.create((theme) => ({
-  block: { paddingHorizontal: 16, gap: 2 },
+  block: { paddingHorizontal: 16 },
+  parts: { gap: 2 },
   identity: { ...theme.typography.identity, color: theme.colors.textSecondary },
   name: { fontWeight: '600', color: theme.colors.textPrimary },
   price: (stale: boolean) => ({
