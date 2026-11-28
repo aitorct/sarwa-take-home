@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { feedback } from '@/ui/motion';
 
-import { toggleWatched, useIsWatched } from './store';
+import { toggleWatched, useIsWatched, watchlistStore } from './store';
 
 export function useHeaderStar(id: string, name: string) {
   const { t } = useTranslation('watchlist');
@@ -15,7 +15,10 @@ export function useHeaderStar(id: string, name: string) {
     label: t(watched ? 'actions.removeNamed' : 'actions.addNamed', { name }),
     toggle: () => {
       toggleWatched(id);
-      (watched ? feedback.toggleOff : feedback.toggleOn).play();
+      // From the store after the toggle, so a second tap before the next render plays the right
+      // haptic.
+      const nowWatched = watchlistStore.getState().ids.includes(id);
+      (nowWatched ? feedback.toggleOn : feedback.toggleOff).play();
     },
   };
 }
