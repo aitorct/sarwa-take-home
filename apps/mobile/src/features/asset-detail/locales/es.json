@@ -74,7 +74,6 @@
     "title": "Sobre la empresa",
     "error": "No se pudieron cargar los detalles"
   },
-  "footnote": "Datos de mercado simulados · Precios en USD",
   "error": {
     "title": "No se pudo cargar esta acción",
     "body": "Algo ha fallado por nuestra parte."

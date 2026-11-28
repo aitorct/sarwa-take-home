@@ -1,6 +1,7 @@
 // The stock detail screen, as plan 007 builds it from docs/design/ux-foundations.md, section 3:
-// the header with the live price, the chart with its range selector, the 24-hour stats, About and
-// the footnote, in one scroll view under the native header with the symbol and the star.
+// the header with the live price, the chart with its range selector, the 24-hour stats and About,
+// in one scroll view under the native header with the symbol and the star. Plan 009 removed the
+// footnote, since every price shows its currency.
 //
 // - The stock comes from the list cache on the first frame, so a row's price, title and tiles show
 //   at once; About waits for the detail. A cold link shows skeletons until the detail arrives.

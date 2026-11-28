@@ -144,7 +144,7 @@ describe('WatchlistScreen', () => {
   it('shows the starred stocks, most recently starred first', async () => {
     await mountScreen(setup);
     expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Microsoft Corp., MSFT', 'Apple Inc., AAPL']);
-    expect(screen.getByText('Simulated market · 24-hour change')).toBeTruthy();
+    expect(screen.getByTestId('watchlist-top')).toBeTruthy();
   });
 
   it('removes a swiped stock from the store at once, then its row', async () => {
@@ -185,7 +185,7 @@ describe('WatchlistScreen', () => {
     await mountScreen(setup);
     expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Browse Stocks' })).toBeTruthy();
-    expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
+    expect(screen.queryByTestId('watchlist-top')).toBeNull();
     expect(screen.queryByLabelText('Loading')).toBeNull();
     expect(screen.queryByText('Couldn’t load the market')).toBeNull();
   });
@@ -242,7 +242,7 @@ describe('WatchlistScreen', () => {
     await wait(600);
     expect(rows()).toEqual([]);
     expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
-    expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
+    expect(screen.queryByTestId('watchlist-top')).toBeNull();
   });
 
   it('moves a screen reader’s focus to the next row once the row has gone and the confirmation was spoken', async () => {
@@ -325,10 +325,10 @@ describe('WatchlistScreen', () => {
       watchlistStore.setState({ ids: ['AAPL'] });
       await mountScreen(setup);
       await removeFromMenu('Apple Inc.');
-      // The menu is still closing: the row and the caption stay, and the empty state waits.
+      // The menu is still closing: the row and the card stay, and the empty state waits.
       await wait(100);
       expect(rows()).toEqual(['Apple Inc., AAPL']);
-      expect(screen.getByText('Simulated market · 24-hour change')).toBeTruthy();
+      expect(screen.getByTestId('watchlist-top')).toBeTruthy();
       expect(screen.queryByText('Nothing on your Watchlist yet')).toBeNull();
       await wait(100);
       await wait(600);
@@ -374,7 +374,7 @@ describe('WatchlistScreen', () => {
       await swipe('AAPL');
       expect(rows()).toEqual([]);
       expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
-      expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
+      expect(screen.queryByTestId('watchlist-top')).toBeNull();
     });
   });
 

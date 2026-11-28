@@ -70,7 +70,6 @@
     "title": "About",
     "error": "Couldn't load the details"
   },
-  "footnote": "Simulated market data · Prices in USD",
   "error": {
     "title": "Couldn't load this stock",
     "body": "Something went wrong on our side."

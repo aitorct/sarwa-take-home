@@ -2,7 +2,7 @@
 // prices, so a tick never re-renders the list. The list holds the rows Legend List reports as
 // visible while its screen is focused, as plan 006, Decision 3, decides.
 //
-// While the list loads, placeholder rows fill the screen under the caption. When the list arrives,
+// While the list loads, placeholder rows fill the screen under the list's header. When the list arrives,
 // every row draws a placeholder over itself and one shared value fades them all out, starting once
 // the first row is laid out and the price column is measured (Decision 13). An empty response or
 // an error shows the screen's state view in the list's place, so pull to refresh still works.

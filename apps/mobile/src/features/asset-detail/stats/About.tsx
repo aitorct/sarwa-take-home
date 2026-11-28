@@ -1,4 +1,4 @@
-// About: a section title over the stock's description in a card, then the footnote. The
+// About: a section title over the stock's description in a card. The
 // description waits for the detail, so it shows a skeleton until then; if the detail fails while
 // the list is cached, the card holds "Couldn't load the details" with Try again instead, and the
 // title stays (plan 007, Decision 11).
@@ -46,7 +46,6 @@ export function About({
           </SkeletonProvider>
         )}
       </View>
-      <Text style={styles.footnote}>{t('footnote')}</Text>
     </View>
   );
 }
@@ -64,5 +63,4 @@ const styles = StyleSheet.create((theme) => ({
   lines: { gap: 8, paddingVertical: 4 },
   error: { gap: 12, alignItems: 'flex-start' },
   errorText: { ...theme.typography.body, color: theme.colors.textSecondary },
-  footnote: { ...theme.typography.caption, color: theme.colors.textSecondary, marginTop: 8 },
 }));

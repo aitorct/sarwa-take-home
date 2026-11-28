@@ -39,7 +39,7 @@ export type Closing = {
   /** Height closed slots have given up, still held by the spacer. */
   kept: SharedValue<number>;
   scroll: SharedValue<ScrollState>;
-  /** The card's and the caption's opacity, which only the last row's removal lowers. */
+  /** The card's opacity, which only the last row's removal lowers. */
   card: SharedValue<number>;
 };
 

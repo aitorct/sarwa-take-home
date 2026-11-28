@@ -1,6 +1,5 @@
 {
   "title": "Acciones",
-  "caption": "Mercado simulado · Variación en 24 horas",
   "row": {
     "label": "{{name}}, {{symbol}}",
     "value": {

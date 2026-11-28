@@ -16,7 +16,7 @@
 import { useIsFocused, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Text } from 'react-native';
+import { Platform, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
@@ -117,7 +117,7 @@ export function StocksScreen() {
             ? undefined
             : (layout) => (
                 <>
-                  <Text style={styles.caption}>{t('caption')}</Text>
+                  <View style={styles.top} />
                   <BiggestMoves assets={assets} layout={layout} />
                 </>
               )
@@ -133,10 +133,6 @@ export function StocksScreen() {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  caption: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-    paddingHorizontal: theme.space[4],
-    paddingBottom: theme.space[3],
-  },
+  // 8 points below iOS's large-title row; Android's content starts at the app bar's edge.
+  top: { height: Platform.OS === 'ios' ? theme.space[2] : 0 },
 }));

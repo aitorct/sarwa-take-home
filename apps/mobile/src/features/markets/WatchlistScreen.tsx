@@ -21,8 +21,8 @@ import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
   Platform,
-  Text,
   useWindowDimensions,
+  View,
   type HostInstance,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -256,10 +256,10 @@ export function WatchlistScreen() {
             placeholders={placeholders}
             market={list.data ?? []}
             leaving={leaving}
-            // The last row's card keeps its caption while both fade out.
+            // The rows start 8 points below iOS's large-title row, and at Android's app bar.
             header={
               rows.length > 0 || (loading && !empty) ? (
-                <Text style={styles.caption}>{t('markets:caption')}</Text>
+                <View style={styles.top} testID="watchlist-top" />
               ) : undefined
             }
             emptyView={emptyView}
@@ -278,10 +278,5 @@ export function WatchlistScreen() {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  caption: {
-    ...theme.typography.caption,
-    color: theme.colors.textSecondary,
-    paddingHorizontal: theme.space[4],
-    paddingBottom: theme.space[3],
-  },
+  top: { height: Platform.OS === 'ios' ? theme.space[2] : 0 },
 }));

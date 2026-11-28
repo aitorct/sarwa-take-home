@@ -3,7 +3,7 @@
 // content has faded, the slot's height animates from its laid-out height to 0, clipping the accent
 // band from its bottom edge. The rows below and the card's edge sit in the same layout, so they
 // follow in the same frames, and the spacer after the card grows by what the slot loses (closing.ts).
-// The only row has nothing below it to close the gap, so the card and its caption fade instead.
+// The only row has nothing below it to close the gap, so the card fades instead.
 // Only the end goes back to JavaScript, to unmount the row, which then changes nothing on screen.
 import {
   createContext,
