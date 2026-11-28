@@ -49,7 +49,11 @@ Plan 009 checks the decision on the iOS 27.2 simulator and the Android API 37 em
   - with `FAIL=logos`, the monogram stays.
 - **Scrolling:** an Android release build's ten flings through Stocks with logos, against the same run's flings with monograms, as record 0001's check measured, with recordings stepped frame by frame for recycled rows.
 
-The results are added here.
+- **Results from plan 009,** on 2026-11-28 and 2026-11-29, on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel_10_Pro emulator (API 37):
+  - **The bar title passed.** Opened from a row, the logo and the symbol are in place on the push's first frame on both platforms, moving only with the platform's own push transition, as plan 007's check 7 found when task 8 ran it again. The logo shows from memory on both: on Android once the bar's image was laid out at the row's size and scaled down, which keeps Glide's size-keyed memory cache hitting. On iOS the symbol grows from 17 to 21 points with Dynamic Type and holds from XXL, as the system's title does, with the logo in step.
+  - **The states passed** on release builds: with a delay and cleared caches, each logo's empty circle shows, then the logo; with `FAIL=logos`, the monogram shows, and the logos return once prices are live again or on a pull. The dissolve's 75 and 150 ms points weren't measured, since the emulator ran beside other sessions' devices under load; `motion.md` 4.12's criterion keeps them for a check on a quiet machine.
+  - **Scrolling passed,** as [record 0001](0001-lists.md)'s plan 009 entry gives: 2 and 1 late frames with logos against 0 and 0 with monograms over ten flings each, within plan 009's limit, and no blank or mixed rows in a 40 Mbps recording.
+  - **Seen:** with `DELAY=logos:3000` and cleared caches, the visible logos waited behind the list's prefetch of all 40; at the mock server's normal latency they don't. Prefetching the visible rows first is left to plan 010.
 
 ## Alternatives considered
 

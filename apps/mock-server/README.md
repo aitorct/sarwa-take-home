@@ -23,7 +23,7 @@ Each price is a function of the seed and the time, anchored at 2026-11-01, so a 
 
 ## Logos
 
-Each stock's `logoUrl` points to its company's icon in [`logos/`](logos/): one square, opaque 256-pixel PNG per company, taken from the company's own website, as [record 0013](../../docs/decisions/0013-company-logos.md) describes. [`logos/SOURCES.md`](logos/SOURCES.md) records where and when each was taken. The logos identify the companies and belong to their owners; the prices beside them are simulated. Each file is named with its content's hash, so a changed icon reaches the app under a new URL while caches keep the current one.
+Each stock's `logoUrl` points to its company's icon in [`logos/`](logos/): one square, opaque 256-pixel PNG per company: the company's own icon, or its published logo where its website serves no usable icon, as [record 0013](../../docs/decisions/0013-company-logos.md) describes. [`logos/SOURCES.md`](logos/SOURCES.md) records where each was found and when. The logos identify the companies and belong to their owners; the prices beside them are simulated. Each file is named with its content's hash, so a changed icon reaches the app under a new URL while caches keep the current one.
 
 ## Flags
 
