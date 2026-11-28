@@ -2,14 +2,15 @@
 // it. A tap opens the stock in the current tab's stack, and press-in prefetches its detail and 1D
 // history. Screen readers get the name and symbol as the label, the live price and change in words
 // as the value, and watching as an action, so the swipe is never the only way
-// (docs/design/ux-foundations.md, section 2). The row's parts arrive as children, so a tick
-// re-renders this element without re-rendering them.
+// (docs/design/ux-foundations.md, section 2). The row's parts arrive as children, and the value is
+// read by the Pressable's own component, so a tick re-renders that element alone: not its parts,
+// and not the Link, its menu and its preview around it.
 //
 // Long-press opens the row's menu, as plan 008, Decision 6, describes: iOS's Link.Menu with one
 // action, and on Android the screen's menu at this row. In the Watchlist, removing goes through
 // the screen, so the row slides out once the menu has closed; elsewhere it toggles the store.
 import { Link } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -18,6 +19,7 @@ import {
   View,
   type AccessibilityActionEvent,
   type HostInstance,
+  type PressableProps,
   useWindowDimensions,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -64,6 +66,21 @@ function useSpokenValue(id: string, precision: number): string | undefined {
   ].join('');
 }
 
+/**
+ * The row's Pressable, reading its spoken value itself, so a tick re-renders this element and not
+ * the Link, its menu and its preview, which wrap it through `asChild`.
+ */
+function RowPressable({
+  id,
+  precision,
+  ...props
+}: PressableProps & { id: string; precision: number; ref?: Ref<HostInstance> }) {
+  const value = useSpokenValue(id, precision);
+  return (
+    <Pressable {...props} accessibilityValue={value === undefined ? undefined : { text: value }} />
+  );
+}
+
 export function RowA11y({
   id,
   name,
@@ -83,7 +100,6 @@ export function RowA11y({
   // A leaving row keeps showing as watched and offers no actions until it has gone.
   const watched = useShowsWatched(id);
   const leaving = useIsLeavingRow();
-  const value = useSpokenValue(id, precision);
 
   // iOS's preview reads its size once, as it opens, so its layout is decided at press-in: the full
   // layout when the week is cached or can still load, the header alone when nothing is cached and
@@ -134,7 +150,9 @@ export function RowA11y({
   return (
     <Link href={{ pathname: '/asset/[id]', params: { id } }} asChild>
       <Link.Trigger>
-        <Pressable
+        <RowPressable
+          id={id}
+          precision={precision}
           ref={setPressable}
           onPressIn={onPressIn}
           onLongPress={onLongPress}
@@ -145,7 +163,6 @@ export function RowA11y({
           // Native's role prop wins over accessibilityRole, so the row sets role itself.
           role="button"
           accessibilityLabel={t('markets:row.label', { name, symbol })}
-          accessibilityValue={value === undefined ? undefined : { text: value }}
           accessibilityActions={
             leaving
               ? []
@@ -161,7 +178,7 @@ export function RowA11y({
           {/* Link's asChild merges the Pressable's style as an object, which drops a style
               function, so the pressed background sits on a view inside it. */}
           {({ pressed }) => <View style={styles.press(pressed, menuOpen)}>{children}</View>}
-        </Pressable>
+        </RowPressable>
       </Link.Trigger>
       {Platform.OS === 'ios' ? (
         <Link.Menu>
