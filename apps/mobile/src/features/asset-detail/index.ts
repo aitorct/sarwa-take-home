@@ -6,3 +6,12 @@ export const assetDetailCatalogs = { en, es };
 
 export { AssetDetailScreen } from './AssetDetailScreen';
 export { RANGES, useRangeOptions, type RangeKey } from './rangeOptions';
+// For the gallery, which shows the detail screen's parts in their states.
+export { ChartPlaceholder } from './chart/ChartPlaceholder';
+export { preparePoints } from './chart/prepare';
+export { PriceChart } from './chart/PriceChart';
+export { CHART_POINTS, extremes, resample, type ChartPoint } from './chart/resample';
+export { useScrubStore } from './chart/scrub';
+export { PriceHeader } from './header/PriceHeader';
+export { DetailSkeleton } from './skeleton/DetailSkeleton';
+export { StatTiles } from './stats/StatTiles';

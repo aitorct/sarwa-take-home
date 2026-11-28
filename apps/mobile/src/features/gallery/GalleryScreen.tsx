@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { GalleryMarketProvider } from './galleryMarket';
 import { CapsuleSection } from './sections/CapsuleSection';
+import { DetailSection } from './sections/DetailSection';
 import { LiveDataSection } from './sections/LiveDataSection';
 import { PricesSection } from './sections/PricesSection';
 import { RangeSelectorSection } from './sections/RangeSelectorSection';
@@ -36,6 +37,7 @@ export function GalleryScreen() {
         <StockRowSection />
         <SparklineSection />
         <SkeletonSection />
+        <DetailSection />
       </GalleryMarketProvider>
       <SwipeSection />
       <CapsuleSection />

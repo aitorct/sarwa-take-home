@@ -138,5 +138,26 @@
     "title": "Cápsula de estado",
     "note": "Cada mensaje, mostrado y cambiado a mano. La sección de datos en vivo muestra la real.",
     "hide": "Ocultar"
+  },
+  "detail": {
+    "chart": "Gráfico del detalle",
+    "switchRange": "Cambiar el periodo",
+    "newData": "Sustituir los datos",
+    "stale": "Desactualizado",
+    "live": "En vivo",
+    "dim": "Atenuar",
+    "undim": "Aclarar",
+    "placeholder": "Marcador del gráfico: cargando y luego un error",
+    "header": "Cabecera del precio",
+    "scrub": "Recorrer un punto",
+    "release": "Soltar",
+    "dash": "Mostrar —",
+    "value": "Mostrar la variación",
+    "tiles": "Datos del día",
+    "tilesNote": "Una columna con los tamaños de texto más grandes",
+    "star": "Estrella de la cabecera",
+    "skeleton": "Esqueleto del detalle",
+    "fetching": "Cargando",
+    "waiting": "Esperando"
   }
 }

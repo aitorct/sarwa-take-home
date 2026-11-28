@@ -138,5 +138,26 @@
     "title": "Status capsule",
     "note": "Every message, shown and swapped by hand. The Live data section shows the real one.",
     "hide": "Hide"
+  },
+  "detail": {
+    "chart": "Detail chart",
+    "switchRange": "Switch the range",
+    "newData": "Replace the data",
+    "stale": "Stale",
+    "live": "Live",
+    "dim": "Dim",
+    "undim": "Brighten",
+    "placeholder": "Chart placeholder: loading, then an error",
+    "header": "Price header",
+    "scrub": "Scrub a point",
+    "release": "Release",
+    "dash": "Show —",
+    "value": "Show the change",
+    "tiles": "Stat tiles",
+    "tilesNote": "One column at the largest text sizes",
+    "star": "Header star",
+    "skeleton": "Detail skeleton",
+    "fetching": "Fetching",
+    "waiting": "Waiting"
   }
 }
