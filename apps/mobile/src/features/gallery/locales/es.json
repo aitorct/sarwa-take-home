@@ -89,7 +89,9 @@
     "fail": "Hacer fallar esta pantalla",
     "errorView": "Vista de error",
     "emptyView": "Vista vacía",
-    "routeError": "Vista de error de ruta"
+    "routeError": "Vista de error de ruta",
+    "emptyWatchlist": "Favoritos vacío: en el primer fotograma sin fundido, como al abrir; Fundido lo muestra al sustituir la última fila.",
+    "fadeIn": "Fundido"
   },
   "prices": {
     "title": "Precios de la galería",
@@ -160,5 +162,24 @@
     "skeleton": "Esqueleto del detalle",
     "fetching": "Cargando",
     "waiting": "Esperando"
+  },
+  "watchlist": {
+    "title": "Quitar de Favoritos",
+    "note": "Desliza una fila, o quítala como lo hacen el menú y el lector de pantalla. Las filas no están en tus Favoritos, así que no cambian.",
+    "first": "Quitar la primera",
+    "middle": "Quitar la del medio",
+    "last": "Quitar la última",
+    "two": "Quitar dos",
+    "restore": "Restaurar",
+    "rtl": "De derecha a izquierda"
+  },
+  "preview": {
+    "title": "Vista previa al mantener pulsado",
+    "note": "Una semana al alza, una a la baja y una sin cambios, al tamaño de la vista previa.",
+    "loading": "Una semana que aún carga; falla tras los reintentos si no llega.",
+    "arrive": "Llega la semana",
+    "header": "Solo la cabecera, como sin nada en caché y sin conexión.",
+    "rtl": "De derecha a izquierda",
+    "reload": "Cargar de nuevo"
   }
 }

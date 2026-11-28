@@ -16,8 +16,11 @@ function Failing(): null {
 }
 
 export function StatesSection() {
-  const { t } = useTranslation(['gallery', 'markets', 'common']);
+  const { t } = useTranslation(['gallery', 'markets', 'common', 'watchlist']);
   const [failing, setFailing] = useState(false);
+  // Remounts the empty Watchlist to show its fade; on the gallery's first frame it shows as a cold
+  // launch with nothing starred would, with no fade.
+  const [emptyRound, setEmptyRound] = useState(0);
   return (
     <Section title={t('gallery:states.title')}>
       <Note>{t('gallery:states.errorView')}</Note>
@@ -35,6 +38,23 @@ export function StatesSection() {
           icon="market"
           title={t('markets:states.empty.title')}
           body={t('markets:states.empty.body')}
+        />
+      </View>
+      <Note>{t('gallery:states.emptyWatchlist')}</Note>
+      <Controls>
+        <StateButton
+          label={t('gallery:states.fadeIn')}
+          onPress={() => setEmptyRound((round) => round + 1)}
+        />
+      </Controls>
+      <View style={styles.frame}>
+        <StateView
+          key={emptyRound}
+          icon="watchlistEmpty"
+          title={t('watchlist:empty.title')}
+          body={t('watchlist:empty.body')}
+          action={{ label: t('watchlist:empty.action'), onPress: () => {} }}
+          entering={emptyRound === 0 ? 'none' : 'fade'}
         />
       </View>
       <Note>{t('gallery:states.routeError')}</Note>
