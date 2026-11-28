@@ -431,7 +431,24 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 
 ## 6. Tuned by feel on a physical device
 
-A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid-range and a high-end Android phone:
+Plan 009 tuned the motion with Aitor on release builds on the iOS 27.2 simulator and the Android API 37 emulator, since no physical phone was available and the app is reviewed there, as [plan 000, section 8.1](../../plans/000-approach.md#81-performance-goals) records. Section 6.1 lists what that pass settled, timed from Android's 60 fps recordings and the frame times of the simulator's, and 6.2 what a pass on phones would add. The pass changed no token value.
+
+### 6.1 Settled in plan 009
+
+- **The skeleton fade on a fast load** (4.8): on the Android release build it lost most of its 200 ms to the first render, which held the UI thread, and showed two in-between frames. It now starts once frames flow again and shows about eight, with its duration and curve unchanged. Raising it to 250 ms wouldn't have helped, since the lost part was its start.
+- **The Biggest moves card's placeholder** fades with the rows' (4.13), within 0.6 to 3.2% of the first row's opacity on every frame of an Android release recording, with its header still.
+- **A new leader** fades out, then in (4.13), chosen by Aitor over a cross-fade from simulator recordings in real time and slowed five times. With `TICK_RATE=20` over 5 minutes, one tile changed stock once.
+- **The cold link's skeleton** fades over the content as one opaque layer (4.8), on the linear 200 ms line in a recording of the Android development build, apart from a two-frame hitch while the screen's first renders ran.
+- **The skeleton shimmer** runs along the chart's and the iOS preview's skeleton lines too (4.8), Aitor's call, since the still line was the only thing that didn't move.
+- **The time chip** keeps its time while it fades out after a scrub (4.6), from Aitor's recording of an empty chip.
+- **The splash screen** cross-fades into the app over `duration.standard` on both platforms (4.8), Aitor's call, where iOS had cut.
+- **Android's app bar** follows the list on every frame and settles in 155 to 233 ms (4.14).
+- **Logos** load from a circle in the placeholder's color, never from the monogram (4.12), Aitor's call after a monogram flashed during the list's fade.
+- **`scrubStart` stays,** and **120 Hz stays off** on iOS ([plan 009, Decision 12](../../plans/009-brand-platform-polish.md#12-checks-run-on-the-simulator-and-the-emulator)).
+
+### 6.2 What a pass on phones adds
+
+On a release build, on a ProMotion iPhone and on a mid-range and a high-end Android phone:
 
 - [ ] The swipe: the action's width as its threshold, the 8-point hysteresis, how the resistance past it feels, its activation distance against vertical scrolling, the threshold haptic, and whether the toggle haptic right after the threshold tick feels doubled.
 - [ ] The overshoot of `spring.pop` on each platform, `delay.starPop` against the row settling, and whether the springs feel native next to the system controls.
@@ -439,19 +456,20 @@ A checklist for plan 009, on a release build, on a ProMotion iPhone and on a mid
 - [ ] Whether `duration.morph` feels instant, `easing.move` during rapid range switching, and the 300 ms dim with 800 ms of latency.
 - [ ] `delay.scrubHold` against scrolling, how closely the cursor follows the finger, and the haptic timing at the high and low.
 - [ ] Whether `scrubStart` helps or nags.
-- [ ] Each preset's feel. On Android 14 and later compared with the AndroidX fallback presets below Android 14, on an Android 12 emulator, and that nothing plays with touch feedback off.
+- [ ] Each preset's feel on Android 14 and later, against the AndroidX fallback presets below Android 14 on an Android 12 phone or emulator, and that nothing plays with touch feedback off.
 - [ ] Silence with System Haptics off on iOS.
 - [ ] First-play latency with and without preloading, and that Pulsar's audio stand-in is off in release builds.
 - [ ] The cadence of the connecting pulse, and the chart's gray when stale.
 - [ ] The capsule: the glass entering next to the tab bar, the snackbar's feel on Android, the minimum dwell, how long "Live" shows, and any jump when the padding shrinks at the end of a list.
 - [ ] The animated star's press-in and pop in Android's top app bar.
 - [ ] The shimmer's speed, its highlight in both themes, and flashes when loading is fast.
-- [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android. If it still reads as a cut, raise it to 250 ms and keep the curve.
+- [ ] The skeleton fade on a fast load, on a 120 Hz iPhone and a mid-range Android.
 - [ ] Reduced motion switched on in the middle of a session, on both platforms.
 - [ ] The Watchlist's removal: whether the 150 ms overlap of the slide and the collapse reads as one motion, the collapse's `easing.move` on a 120 Hz iPhone, and the space opening below the card at the end of a scrolled list, against the native behavior where the rows above move down.
-- [ ] Each menu's wait before a Watchlist row slides out, with Reduce Motion off and on, on a physical device.
+- [ ] Each menu's wait before a Watchlist row slides out, with Reduce Motion off and on.
 - [ ] No double haptic from the native range selector.
-- [ ] Whether to unlock 120 Hz on iOS through `CADisableMinimumFrameDurationOnPhone`. It's a plan 009 decision, weighed against plan 000's 60 fps target and its battery cost.
+- [ ] VoiceOver through the rows, the Biggest moves card, the chart and the bar title, including the rolling digits and the hidden layers that Argent's tree lists on the simulator.
+- [ ] "You're offline" on an iPhone in airplane mode, and reaching the mock server from a phone.
 
 ## 7. Showing motion in the design system
 

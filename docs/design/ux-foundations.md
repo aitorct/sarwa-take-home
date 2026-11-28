@@ -337,7 +337,7 @@ The stream counts as connected once it sends the latest prices the app asked for
 - Stopping the server shows the capsule and the stale marks within about 3 seconds.
 - Restarting it shows "Live", clears the marks and resumes live prices, with no user action.
 - With the server stopped for about 15 seconds, the capsule shows "Can't reach the market".
-- With airplane mode on in the Android emulator, the capsule shows "You're offline". iOS is checked on a physical device in plan 009, because the simulator still reaches the Mac's network.
+- With airplane mode on in the Android emulator, the capsule shows "You're offline". On iOS it needs a physical phone, because the simulator still reaches the Mac's network, so it's on the phone list in [`motion.md`, section 6.2](motion.md#62-what-a-pass-on-phones-adds).
 - Leaving the app in the background for 30 seconds and returning shows no capsule.
 - After 5 minutes in the background, returning shows no capsule, prices update within about 3 seconds, and the 1D chart shows no straight-line gap.
 - No connection state shows a button.
