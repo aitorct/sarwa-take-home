@@ -161,7 +161,7 @@ export function StockList({
   const isFocused = useIsFocused();
   const { visible, onViewableItemsChanged } = useVisibleIds();
   useQuoteSubscription(visible, isFocused);
-  const { layout, measure } = useRowLayout(assets ?? []);
+  const { layout, templates, measure } = useRowLayout(assets ?? []);
   const { phase, fade, returned } = useFadeIn(assets, layout);
   const empty = useEmptyHeight();
   // The capsule floats over the list's end, so the list makes room for it while it shows.
@@ -208,6 +208,7 @@ export function StockList({
                   <PlaceholderRow
                     index={item.index}
                     layout={layout}
+                    templates={templates}
                     loadingLabel={t('loading')}
                     fadeIn={returned}
                   />

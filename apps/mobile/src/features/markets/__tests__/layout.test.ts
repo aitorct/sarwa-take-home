@@ -1,7 +1,7 @@
 import { rowLayout, rowTextScale, ROW_TEXT_SCALE_CAP, type RowMeasures } from '../row/layout';
 
 // Widths close to the row's styles at the default text size, in English.
-const PLACEHOLDER = { price: '$888.88', change: '▼ -88.88%' };
+const PLACEHOLDER = { price: '$888.88', spare: '$8,888.88', change: '▼ -88.88%' };
 const MEASURES: RowMeasures = { price: 62, spare: 74, change: 66, symbol: 44, name: 62 };
 
 describe('the row layout', () => {

@@ -40,8 +40,11 @@ export type RowMeasures = {
 /** Before any price arrives, the column is sized for prices with this many integer digits. */
 export const PLACEHOLDER_PRICE_DIGITS = 3;
 
-/** The texts placeholder rows size their price and change slots from, in the current locale. */
-export type PlaceholderTexts = { price: string; change: string };
+/**
+ * The texts placeholder rows size their price and change slots from, in the current locale, and
+ * the spare-digit price the column's width allows for.
+ */
+export type PlaceholderTexts = { price: string; spare: string; change: string };
 
 export type RowLayout = {
   /** The text scale rows draw at: the system's, capped. */

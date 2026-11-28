@@ -19,7 +19,13 @@ import { StyleSheet } from 'react-native-unistyles';
 import { duration, easing } from '@/ui/motion';
 import { SkeletonBlock } from '@/ui/skeleton';
 
-import { COLUMN_GAP, MONOGRAM_SIZE, ROW_TEXT_SCALE_CAP, type RowLayout } from '../row/layout';
+import {
+  COLUMN_GAP,
+  MONOGRAM_SIZE,
+  ROW_TEXT_SCALE_CAP,
+  type PlaceholderTexts,
+  type RowLayout,
+} from '../row/layout';
 import { RowContent, sparklineGapStyle } from '../row/RowFrame';
 import { SPARKLINE_HEIGHT, SPARKLINE_WIDTH } from '../sparkline/Sparkline';
 
@@ -48,8 +54,18 @@ function Slot({ text, style }: { text: string; style: TextStyle }) {
   );
 }
 
-export function SkeletonRow({ first, layout }: { first: boolean; layout?: RowLayout }) {
+export function SkeletonRow({
+  first,
+  layout,
+  templates,
+}: {
+  first: boolean;
+  layout?: RowLayout;
+  /** The list's templates, for the first frames before its layout is measured. */
+  templates?: PlaceholderTexts;
+}) {
   const textScale = layout?.textScale ?? 1;
+  const texts = layout?.placeholder ?? templates;
   const sparkline = layout?.sparkline ?? { visible: true, gapAfter: COLUMN_GAP };
   const monogram = MONOGRAM_SIZE * textScale;
   return (
@@ -65,10 +81,22 @@ export function SkeletonRow({ first, layout }: { first: boolean; layout?: RowLay
         </View>
       ) : null}
       <View style={styles.price(layout?.priceWidth.live)}>
-        {layout ? (
+        {texts ? (
           <>
-            <Slot text={layout.placeholder.price} style={styles.priceText} />
-            <Slot text={layout.placeholder.change} style={styles.change} />
+            <View style={styles.priceLine}>
+              <Slot text={texts.price} style={styles.priceText} />
+              {/* Until the layout is measured, the column is as wide as it will be: the spare
+                  digit's. It shares the price's line, so the column's gap never counts it. */}
+              {layout ? null : (
+                <Text
+                  style={[styles.priceText, styles.widthOnly]}
+                  maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
+                >
+                  {texts.spare}
+                </Text>
+              )}
+            </View>
+            <Slot text={texts.change} style={styles.change} />
           </>
         ) : null}
       </View>
@@ -80,11 +108,13 @@ export function SkeletonRow({ first, layout }: { first: boolean; layout?: RowLay
 export function PlaceholderRow({
   index,
   layout,
+  templates,
   loadingLabel,
   fadeIn,
 }: {
   index: number;
   layout?: RowLayout;
+  templates: PlaceholderTexts;
   /** The first placeholder's label, the screen's one "Loading" element. */
   loadingLabel: string;
   /** Fades in, as when returning after the error or empty view, rather than showing at once. */
@@ -100,7 +130,7 @@ export function PlaceholderRow({
       accessibilityElementsHidden={!first}
       importantForAccessibility={first ? 'yes' : 'no-hide-descendants'}
     >
-      <SkeletonRow first={first} layout={layout} />
+      <SkeletonRow first={first} layout={layout} templates={templates} />
     </Animated.View>
   );
 }
@@ -138,6 +168,9 @@ export function SkeletonOverlay({ first, layout }: { first: boolean; layout?: Ro
 const styles = StyleSheet.create((theme) => ({
   // Laid out but never drawn: Android still draws transparent text's glyphs.
   invisible: { opacity: 0 },
+  // Widens its column and takes no height.
+  widthOnly: { height: 0, opacity: 0, overflow: 'hidden' },
+  priceLine: { alignItems: 'flex-end' },
   // Inside the text's line box, as a bar a little shorter than the line.
   slotBlock: { position: 'absolute', top: 3, bottom: 3, start: 0, end: 0 },
   identity: { flex: 1, minWidth: 0, alignItems: 'flex-start' },

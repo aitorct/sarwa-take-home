@@ -24,7 +24,7 @@ export function StockRowsPreview({
   skeleton?: ShimmerState;
 }) {
   const windowWidth = cardWidth === undefined ? undefined : cardWidth + CARD_MARGIN * 2;
-  const { layout, measure } = useRowLayout(assets, windowWidth);
+  const { layout, templates, measure } = useRowLayout(assets, windowWidth);
   const count = assets.length + (skeleton ? 1 : 0);
   return (
     <View style={windowWidth === undefined ? undefined : { width: windowWidth }}>
@@ -40,7 +40,7 @@ export function StockRowsPreview({
       {skeleton ? (
         <RowCell position={{ first: count === 1, last: true }}>
           <SkeletonProvider state={skeleton}>
-            <SkeletonRow first={count === 1} layout={layout} />
+            <SkeletonRow first={count === 1} layout={layout} templates={templates} />
           </SkeletonProvider>
         </RowCell>
       ) : null}

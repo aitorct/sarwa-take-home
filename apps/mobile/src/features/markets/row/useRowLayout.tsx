@@ -9,7 +9,13 @@ import { useMaxPriceDigits } from '@/core/realtime';
 import { formatPercent, formatPrice } from '@/lib/format';
 
 import { ARROWS } from './ChangeLabel';
-import { PLACEHOLDER_PRICE_DIGITS, rowLayout, type RowLayout, type RowMeasures } from './layout';
+import {
+  PLACEHOLDER_PRICE_DIGITS,
+  rowLayout,
+  type PlaceholderTexts,
+  type RowLayout,
+  type RowMeasures,
+} from './layout';
 import { RowMeasure } from './RowMeasure';
 
 /**
@@ -41,6 +47,12 @@ export function useRowLayout(
   const spareTemplate = template(integerDigits + 1);
   const changeTemplate = `${ARROWS.down}${formatPercent('-0.8888', { locale }).text}`;
   const symbols = [...new Set(assets.map((asset) => asset.symbol))];
+  // Known before anything is measured, so placeholders draw their price column from the first frame.
+  const templates: PlaceholderTexts = {
+    price: priceTemplate,
+    spare: spareTemplate,
+    change: changeTemplate,
+  };
 
   const measure = (
     <RowMeasure
@@ -56,8 +68,8 @@ export function useRowLayout(
         windowWidth: width,
         fontScale,
         measures,
-        placeholder: { price: priceTemplate, change: changeTemplate },
+        placeholder: templates,
       })
     : undefined;
-  return { layout, measure };
+  return { layout, templates, measure };
 }
