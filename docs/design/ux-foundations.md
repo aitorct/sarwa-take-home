@@ -141,18 +141,18 @@ The sector sits in the identity line.
 
 | State | Header | Chart | Stats |
 |---|---|---|---|
-| Opened from a row | The title, name and price from the list cache on the first frame, live at once | Skeleton line, then the chart | Skeleton, then the stats |
-| Deep link on a cold start | Skeleton | Skeleton | Skeleton |
+| Opened from a row | The title, star, name and price from the list cache on the first frame, live at once | The still skeleton line, then the chart cross-fades in; with 1D prefetched on the row's press, the chart at once | The tiles from the list cache on the first frame; About's skeleton, then its text |
+| Deep link on a cold start | Skeleton, with no title and no star | Skeleton | Skeleton |
 | Range not cached yet | The price stays live. The change and its period label keep the previous range until the new one arrives or 300 ms pass; after that the label shows the new period and the change shows "—" until the range arrives | After 300 ms the previous line dims, then morphs into the new one | Unchanged |
 | Range failed while connected | The price stays live. The change shows "—" for ranges other than 1D, and 1D keeps the 24-hour change. | "Couldn't load this period" with Try again, after automatic retries. Other ranges stay selectable. | Unchanged |
 | Range not cached while offline | The same | The chart's skeleton, holding still, with the capsule explaining why. The range loads and fades in on its own once the connection is back. | Unchanged |
-| Detail failed, list cache present | From the cache, live | Loads on its own | Inline error, following the same rules as the chart |
+| Detail failed, list cache present | From the cache, live | Loads on its own | The tiles stay. About shows "Couldn't load the details" with Try again inside its card, after automatic retries |
 | Nothing cached, connection down | Skeletons, holding still, with the capsule | Skeleton | Skeleton |
-| Everything failed while connected | A full-screen error with Try again. Back still works. | | |
-| Unknown id from a deep link | No message: the Stocks tab opens instead | | |
+| Everything failed while connected | A full-screen error with Try again, only when no cached list names the stock. Back still works. | | |
+| Unknown id from a deep link | No message: the Stocks tab opens at its root instead | | |
 | Reconnecting or offline | The capsule, and "Last updated 2:31 PM" in the context label | Frozen at the last point; the live dot turns gray | Unchanged |
 
-The header's title never shows a placeholder. It stays empty until the stock's symbol is known, such as on a cold deep link with nothing cached, then shows it. It doesn't change while stale or scrubbing.
+The header's title never shows a placeholder. It stays empty until the stock's symbol is known, such as on a cold deep link with nothing cached, then shows it. It doesn't change while stale or scrubbing. The star waits for the stock the same way, from the list cache or the detail, so it can never watch an id that doesn't exist.
 
 Deep links are the minimum handling that Expo Router's URLs need, not a feature of their own: a stock's URL opens its detail screen, and an unknown id opens the Stocks tab instead, with no error.
 
