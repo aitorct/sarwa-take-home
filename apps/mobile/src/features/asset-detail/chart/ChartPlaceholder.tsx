@@ -7,14 +7,14 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View } from 'react-native';
-import { Canvas, LinearGradient, Path, Skia, vec } from 'react-native-skia';
-import Animated, { FadeIn, FadeOut, ReduceMotion, useDerivedValue } from 'react-native-reanimated';
+import { Canvas, Path, Skia } from 'react-native-skia';
+import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Icon } from '@/ui/icons';
 import { duration, easing } from '@/ui/motion';
 import { Button } from '@/ui/native';
-import { useSkeletonBand } from '@/ui/skeleton';
+import { SkeletonSheen, useSkeletonSheen } from '@/ui/skeleton';
 
 import { chartBand, PLOT_HEIGHT } from './PriceChart';
 
@@ -49,12 +49,8 @@ export function ChartPlaceholder({ error, onRetry }: { error: boolean; onRetry: 
   const band = chartBand(fontScale);
   const height = PLOT_HEIGHT + band * 2;
   const line = useMemo(() => skeletonLine(width, band, PLOT_HEIGHT), [width, band]);
-  // The chart spans the screen from its start edge, so the band's screen position is the canvas's.
-  const sweep = useSkeletonBand();
-  const sheenFrom = useDerivedValue(() => vec(sweep ? sweep.start.get() : -width, 0));
-  const sheenTo = useDerivedValue(() => vec(sweep ? sweep.start.get() + sweep.width : 0, 0));
-  const sheen = useDerivedValue(() => (sweep ? sweep.shown.get() : 0));
-  const highlight = theme.colors.skeletonHighlight;
+  // The chart spans the screen from its start edge, so the band's position is the canvas's.
+  const sheen = useSkeletonSheen();
 
   return (
     <Animated.View entering={FADE_IN} exiting={FADE_OUT} style={styles.box(height)}>
@@ -70,15 +66,7 @@ export function ChartPlaceholder({ error, onRetry }: { error: boolean; onRetry: 
           strokeCap="round"
           color={theme.colors.skeleton}
         />
-        {sweep && !error ? (
-          <Path path={line} style="stroke" strokeWidth={3} strokeCap="round" opacity={sheen}>
-            <LinearGradient
-              start={sheenFrom}
-              end={sheenTo}
-              colors={[`${highlight}00`, highlight, `${highlight}00`]}
-            />
-          </Path>
-        ) : null}
+        {sheen && !error ? <SkeletonSheen sheen={sheen} path={line} strokeWidth={3} /> : null}
       </Canvas>
       {error ? (
         <View style={styles.error}>
