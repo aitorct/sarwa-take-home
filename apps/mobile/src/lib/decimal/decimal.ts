@@ -46,6 +46,15 @@ export function changeRatio(
   return withoutNegativeZero(new Exact(price).minus(base).div(base));
 }
 
+/**
+ * The price halfway between `a` and `b`, at the inputs' number of decimals, rounding half up, such
+ * as "100.01" between "100.00" and "100.01". The chart fills a short series with these.
+ */
+export function midpoint(a: DecimalString, b: DecimalString): DecimalString {
+  const places = Math.max(decimalPlaces(a), decimalPlaces(b));
+  return withoutNegativeZero(new Exact(a).plus(b).div('2'), places);
+}
+
 /** Which way `next` moved from `previous`, compared exactly. */
 export function direction(previous: DecimalString, next: DecimalString): Direction {
   const comparison = new Exact(next).cmp(previous);

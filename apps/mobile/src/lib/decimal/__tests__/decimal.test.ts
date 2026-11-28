@@ -1,6 +1,6 @@
 import { formatPercent } from '@/lib/format';
 
-import { change, changeRatio, direction } from '../decimal';
+import { change, changeRatio, direction, midpoint } from '../decimal';
 
 describe('change', () => {
   it.each([
@@ -65,5 +65,17 @@ describe('direction', () => {
 describe('strict mode', () => {
   it('throws on a JavaScript number instead of losing digits', () => {
     expect(() => change(189.23 as unknown as string, '1.00')).toThrow(TypeError);
+  });
+});
+
+describe('midpoint', () => {
+  it.each([
+    ['two prices', '100.00', '103.00', '101.50'],
+    ['a half cent, rounding half up', '100.00', '100.01', '100.01'],
+    ['a fall', '103.00', '100.00', '101.50'],
+    ['four decimals', '0.1200', '0.1203', '0.1202'],
+    ['different decimals', '1.5', '2.25', '1.88'],
+  ])('%s', (_name, a, b, expected) => {
+    expect(midpoint(a, b)).toBe(expected);
   });
 });
