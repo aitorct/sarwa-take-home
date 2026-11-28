@@ -31,6 +31,18 @@ export function Note({ children }: { children: ReactNode }) {
   return <Text style={styles.note}>{children}</Text>;
 }
 
+/**
+ * One line of live values, such as the Live data section's. It stays on one line and shrinks its
+ * text to fit rather than wrapping, so a value that grows never moves the content below.
+ */
+export function Readout({ children }: { children: ReactNode }) {
+  return (
+    <Text style={styles.note} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+      {children}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create((theme) => ({
   section: { gap: theme.space[3] },
   title: { ...theme.typography.sectionTitle, color: theme.colors.textPrimary },

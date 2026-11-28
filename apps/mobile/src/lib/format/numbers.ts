@@ -83,11 +83,28 @@ export function formatChange(value: DecimalString, options: CurrencyOptions): Si
   return signed(formatter, value);
 }
 
-/** A ratio as a signed percentage, such as "0.0125" as "+1.25%", and its tone. */
+/**
+ * A ratio as a signed percentage, such as "0.0125" as "+1.25%", and its tone. With `signed` off it
+ * drops the sign, as spoken text does when a word says the direction, and keeps the tone.
+ */
 export function formatPercent(
   ratio: DecimalString,
-  { locale, fractionDigits = 2 }: { locale: FormattingLocale; fractionDigits?: number },
+  {
+    locale,
+    fractionDigits = 2,
+    signed: withSign = true,
+  }: { locale: FormattingLocale; fractionDigits?: number; signed?: boolean },
 ): SignedText {
+  if (!withSign) {
+    const { tone } = formatPercent(ratio, { locale, fractionDigits });
+    const formatter = numberFormat(locale, {
+      style: 'percent',
+      signDisplay: 'never',
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    });
+    return { ...signed(formatter, ratio), tone };
+  }
   const formatter = numberFormat(locale, {
     style: 'percent',
     signDisplay: 'exceptZero',

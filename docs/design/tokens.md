@@ -9,6 +9,8 @@ The Markets design tokens, generated from [`tokens.json`](tokens.json), exported
 | `bg` | `#F3F4F6` | `#0B0D11` | Screen background, behind grouped cards. |
 | `surface` | `#FFFFFF` | `#16191F` | Grouped cards: the list card, stat tiles, About. |
 | `surface-elevated` | `#FFFFFF` | `#1F232B` | Raised surfaces: menus, the long-press preview, bordered buttons, and the iOS capsule's solid fallback. The iOS range selector keeps the system's thumb. |
+| `surface-pressed` | `#ECEEF1` | `#22262E` | A pressed row on iOS, under its content. Every text and tone token keeps at least 4.5:1 on it in both themes. |
+| `app-bar-scrolled` | `#E9EBEE` | `#12151A` | Android's top app bar once the list scrolls under it: one step off `bg`, distinct from the cards' `surface`. |
 | `separator` | `#E3E5E9` | `#272B33` | Hairlines between rows, and the Android range buttons. The iOS range selector keeps the system's track. |
 | `text-primary` | `#0E1116` | `#F3F4F6` | Prices, symbols, titles and values, and the header star's outline when off. At least 15:1 on bg and surface in both themes. |
 | `text-secondary` | `#4A515C` | `#A3A9B4` | Names, captions, labels and the period. At least 4.5:1 on every surface in both themes. |
@@ -66,6 +68,14 @@ Every ratio below is computed with the WCAG 2 formula from the values above. Tex
 | `accent` | `bg` | 5.35 | 6.03 | 4.5:1 |
 | `accent` | `surface` | 5.89 | 5.46 | 4.5:1 |
 | `accent` | `surface-elevated` | 5.89 | 4.89 | 4.5:1 |
+| `text-primary` | `surface-pressed` | 16.27 | 13.78 | 4.5:1 |
+| `text-secondary` | `surface-pressed` | 6.89 | 6.42 | 4.5:1 |
+| `text-tertiary` | `surface-pressed` | 4.60 | 5.03 | 4.5:1 |
+| `accent` | `surface-pressed` | 5.07 | 4.71 | 4.5:1 |
+| `up` | `surface-pressed` | 5.32 | 8.09 | 4.5:1 |
+| `down` | `surface-pressed` | 5.08 | 5.46 | 4.5:1 |
+| `text-primary` | `app-bar-scrolled` | 15.83 | 16.62 | 4.5:1 |
+| `text-secondary` | `app-bar-scrolled` | 6.70 | 7.75 | 4.5:1 |
 | `on-accent` | `accent` | 5.89 | 6.03 | 4.5:1 |
 | `on-inverse-surface` | `inverse-surface` | 13.09 | 14.35 | 4.5:1 |
 | `on-inverse-secondary` | `inverse-surface` | 7.64 | 6.53 | 3.0:1 |
@@ -98,6 +108,7 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | `button` | 15px / 20px | 600 | Button labels. |
 | `segment` | 13px / 18px | 600 | iOS range selector labels; native controls keep their own type. Android's buttons use 14/20 medium. |
 | `capsule` | 13px / 18px | 500 | Status capsule and snackbar text. |
+| `action-label` | 13px / 18px | 600 | The swipe action's label, up to two lines within 88 points. |
 | `row-name` | 12px / 16px | 400 | The company name in a row (Caption 1). |
 | `caption` | 12px / 16px | 400 | List caption, footnote and tile labels (Caption 1). |
 | `price-display` | 40px / 44px | 600, tracking -1px | The detail price, with rolling digits. Always with tabular figures. |

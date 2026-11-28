@@ -35,6 +35,8 @@ export const typography = {
     ios: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
     default: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   }),
+  /** A swipe action's label under its icon, up to two lines in the action's 88 points. */
+  actionLabel: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   /** Status capsule and snackbar text. */
   capsule: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   /** The company name in a row (Caption 1). */

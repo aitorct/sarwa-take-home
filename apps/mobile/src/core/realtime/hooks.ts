@@ -77,6 +77,37 @@ export function useQuoteSubscription(ids: readonly string[], active = true): voi
   );
 }
 
+/** The integer digits of a decimal price string, such as 4 for "1018.40". */
+export function integerDigits(price: string): number {
+  return price.replace(/^-/, '').split('.')[0]?.length ?? 0;
+}
+
+/**
+ * The most integer digits among the prices of `ids`, or 0 before any arrives. Lists size their
+ * shared price column from it. It re-renders only when the count changes, not on every tick.
+ */
+export function useMaxPriceDigits(ids: readonly string[]): number {
+  const { store } = useMarket();
+  const key = ids.join('\n');
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const stops = (key ? key.split('\n') : []).map((id) =>
+        store.subscribe(id, 'headline', listener),
+      );
+      return () => stops.forEach((stop) => stop());
+    },
+    [store, key],
+  );
+  return useSyncExternalStore(subscribe, () => {
+    let max = 0;
+    for (const id of key ? key.split('\n') : []) {
+      const price = store.getHeadline(id)?.price;
+      if (price) max = Math.max(max, integerDigits(price));
+    }
+    return max;
+  });
+}
+
 /** The stream's state, for diagnostics such as the gallery. */
 export function useStreamStatus(): StreamStatus {
   const { stream } = useMarket();

@@ -4,6 +4,7 @@ export {
   useDayChange,
   useLiveQuote,
   useLiveStats,
+  useMaxPriceDigits,
   useQuoteSubscription,
   useQuoteTail,
   useReconnectNow,

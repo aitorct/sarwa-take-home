@@ -23,6 +23,16 @@ describe('tone', () => {
     expect(formatPercent(ratio, { locale: 'en-US' }).tone).toBe(tone);
   });
 
+  it('drops the sign when asked, keeping the tone, as spoken text does', () => {
+    expect(formatPercent('-0.0041', { locale: 'en-US', signed: false })).toMatchObject({
+      text: '0.41%',
+      tone: 'down',
+    });
+    expect(normalizeSpaces(formatPercent('0.0125', { locale: 'es-ES', signed: false }).text)).toBe(
+      '1,25 %',
+    );
+  });
+
   it('reads the sign from the parts, not the characters', () => {
     const { parts, tone } = formatChange('-2.31', { locale: 'es-ES', precision: 2 });
     expect(parts.some((part) => part.type === 'minusSign')).toBe(true);

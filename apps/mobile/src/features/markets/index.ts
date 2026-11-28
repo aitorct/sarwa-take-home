@@ -5,3 +5,7 @@ import es from './locales/es.json';
 export const marketsCatalogs = { en, es };
 
 export { StocksScreen } from './StocksScreen';
+// For the gallery, which shows the list's parts in their states.
+export { Sparkline } from './sparkline/Sparkline';
+export { StockList } from './StockList';
+export { StockRowsPreview } from './StockRowsPreview';

@@ -4,7 +4,8 @@ import { act, cleanup, render, screen } from '@testing-library/react-native';
 import { Profiler, useEffect, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
-import { useAssetList, useQueriesOnline } from '@/core/api/hooks';
+import { useAssetList, useQueriesOnline, useRefreshAssetList } from '@/core/api/hooks';
+import { RequestError } from '@/core/api/client';
 import {
   useDayChange,
   useLiveQuote,
@@ -76,6 +77,25 @@ function Connection() {
   const network = useNetworkConnected();
   const online = useQueriesOnline();
   return <Text accessibilityLabel="connection">{`${String(network)} ${String(online)}`}</Text>;
+}
+
+/** The refresh, as the Stocks screen's pull to refresh uses it, kept here once mounted. */
+const handle: { refresh?: () => Promise<unknown> } = {};
+function Refresher() {
+  const refresh = useRefreshAssetList();
+  useEffect(() => {
+    handle.refresh = refresh;
+  }, [refresh]);
+  return null;
+}
+
+/** Runs the refresh, returning its result or the error it threw. */
+async function refreshOnce(): Promise<unknown> {
+  let outcome: unknown;
+  await act(async () => {
+    outcome = await handle.refresh!().catch((error: unknown) => error);
+  });
+  return outcome;
 }
 
 type Setup = ReturnType<typeof createTestMarket>;
@@ -225,6 +245,110 @@ describe('the market’s hooks', () => {
     });
     expect(text('list')).toBe('AAPL');
     expect(market.store.getHeadline('AAPL')?.price).toBe('189.23');
+  });
+
+  it('refreshes the list once, writing it to the cache and keeping unchanged assets', async () => {
+    const setup = createTestMarket();
+    setup.responses.set('/assets', fixtures.assetListResponse);
+    const { market } = await mount(
+      <>
+        <List />
+        <Refresher />
+      </>,
+      setup,
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    const before = market.queryClient.getQueryData<{ sparkline: unknown }[]>(['assets', 'list']);
+
+    const requests = setup.requests.length;
+    const result = await refreshOnce();
+    expect(setup.requests.length).toBe(requests + 1);
+    expect(Array.isArray(result)).toBe(true);
+    const after = market.queryClient.getQueryData<{ sparkline: unknown }[]>(['assets', 'list']);
+    // Structural sharing keeps the same series, so no sparkline fades.
+    expect(after?.[0]?.sparkline).toBe(before?.[0]?.sparkline);
+  });
+
+  it('fails a refresh once, with no retries, saying whether the stream was live', async () => {
+    const setup = createTestMarket();
+    setup.responses.set('/assets', fixtures.assetListResponse);
+    const { sockets } = await mount(
+      <>
+        <Holder ids={['AAPL']} />
+        <List />
+        <Refresher />
+      </>,
+      setup,
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    // Not live: the socket never opened.
+    setup.responses.set('/assets', { status: 500, body: fixtures.apiError });
+    const requests = setup.requests.length;
+    const offline = await refreshOnce();
+    expect(offline).toBeInstanceOf(RequestError);
+    expect((offline as RequestError).whileLive).toBe(false);
+    expect(setup.requests.length).toBe(requests + 1);
+
+    // Live: a snapshot arrived.
+    await act(async () => {
+      sockets.latest().open();
+      sockets.latest().receive({ v: 1, type: 'snapshot', quotes: [quote()] });
+    });
+    const live = await refreshOnce();
+    expect((live as RequestError).whileLive).toBe(true);
+    expect(setup.requests.length).toBe(requests + 2);
+  });
+
+  it('refetches the list when the server refuses an id the list still shows', async () => {
+    const setup = createTestMarket();
+    setup.responses.set('/assets', fixtures.assetListResponse);
+    const { sockets, requests } = await mount(<List />, setup);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    const listRequests = () => requests.filter((path) => path === '/assets').length;
+    const before = listRequests();
+
+    await act(async () => {
+      sockets.latest().open();
+      sockets.latest().receive({
+        v: 1,
+        type: 'error',
+        code: 'unknown_asset',
+        message: 'Unknown asset',
+        ids: ['AAPL'],
+      });
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(listRequests()).toBe(before + 1);
+  });
+
+  it('refetches nothing for a refused id the list no longer shows', async () => {
+    const setup = createTestMarket();
+    setup.responses.set('/assets', fixtures.assetListResponse);
+    const { sockets, requests } = await mount(<List />, setup);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    const before = requests.length;
+
+    await act(async () => {
+      sockets.latest().open();
+      sockets.latest().receive({
+        v: 1,
+        type: 'error',
+        code: 'unknown_asset',
+        message: 'Unknown asset',
+        ids: ['ZZZZ'],
+      });
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(requests.length).toBe(before);
   });
 
   it('writes the capsule’s height for lists to read', async () => {

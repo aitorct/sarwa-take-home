@@ -83,5 +83,60 @@
     "notice": "Post a failed refresh",
     "fullScreenOn": "Full-screen state on",
     "fullScreenOff": "Full-screen state off"
+  },
+  "states": {
+    "title": "States",
+    "fail": "Fail this screen",
+    "errorView": "Error view",
+    "emptyView": "Empty view",
+    "routeError": "Route error view"
+  },
+  "prices": {
+    "title": "Gallery prices",
+    "note": "The row, sparkline and skeleton sections run on the gallery’s own market. Dropping its stream makes prices stale after 3 seconds, as in the app.",
+    "tick": "Tick",
+    "drop": "Drop the stream",
+    "reconnect": "Reconnect"
+  },
+  "stockRow": {
+    "title": "Stock row",
+    "note": "Up, down, unchanged and watched rows, a placeholder, and a right-to-left row. Press and hold a row for its pressed color, and swipe one to watch or unwatch it: the swiped row’s star pops. Stars use the real watchlist.",
+    "width": "Card width: {{value}}",
+    "device": "Device",
+    "points": "{{value}} pt",
+    "rtl": "Right to left"
+  },
+  "sparkline": {
+    "title": "Sparkline",
+    "up": "Up",
+    "down": "Down",
+    "neutral": "Unchanged",
+    "single": "One point",
+    "flat": "Flat line",
+    "replace": "Replace the series"
+  },
+  "skeleton": {
+    "title": "Skeleton",
+    "hold": "Hold the band",
+    "run": "Run the band",
+    "load": "Load the rows",
+    "reset": "Back to loading"
+  },
+  "swipe": {
+    "title": "Swipe",
+    "returnRow": "Return: swipe to watch or unwatch",
+    "removeRow": "Remove: swipe to slide it out",
+    "watched": "{{symbol}}, watched",
+    "notWatched": "{{symbol}}, not watched",
+    "restore": "Bring it back",
+    "log": "Haptics played, newest first",
+    "logEmpty": "None yet",
+    "logEntry": "{{time}} {{name}} ({{preset}})",
+    "clear": "Clear the log"
+  },
+  "capsule": {
+    "title": "Status capsule",
+    "note": "Every message, shown and swapped by hand. The Live data section shows the real one.",
+    "hide": "Hide"
   }
 }

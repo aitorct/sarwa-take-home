@@ -178,6 +178,34 @@ describe('MarketStream', () => {
       expect(sockets.latest().sent).toEqual([]);
     });
 
+    it('reports each refusal of unknown ids to its listeners, and no other error', () => {
+      const { stream, sockets } = setup({ held: ['AAPL', 'ZZZZ'] });
+      const refused: (readonly string[])[] = [];
+      const stop = stream.onRefused((ids) => refused.push(ids));
+      stream.start();
+      const socket = sockets.latest();
+      socket.open();
+      socket.receive({ v: 1, type: 'error', code: 'invalid_message', message: 'Bad' });
+      socket.receive({
+        v: 1,
+        type: 'error',
+        code: 'unknown_asset',
+        message: 'Unknown asset',
+        ids: ['ZZZZ'],
+      });
+      expect(refused).toEqual([['ZZZZ']]);
+
+      stop();
+      socket.receive({
+        v: 1,
+        type: 'error',
+        code: 'unknown_asset',
+        message: 'Unknown asset',
+        ids: ['YYYY'],
+      });
+      expect(refused).toEqual([['ZZZZ']]);
+    });
+
     it('never resends an id the server refused on the same connection', () => {
       const { stream, sockets, store, log } = setup({ held: ['AAPL', 'ZZZZ'] });
       stream.start();

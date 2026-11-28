@@ -5,13 +5,24 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
+import { AccessibilityInfo, Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { StyleSheet, UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
 
 import { apiConfig } from '@/core/config';
 import { createMarket, MarketProvider } from '@/core/market';
+import {
+  useAnnouncement,
+  useCapsule,
+  useSetCapsuleInset,
+  type Announcement,
+  type CapsuleMessage,
+} from '@/core/status';
 import { delay } from '@/ui/motion';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
+import { HoldWatched } from '@/features/watchlist';
 import { CapsuleSlot } from '@/ui/overlay';
+import { StatusCapsule, type CapsuleContent } from '@/ui/status';
 
 // The market's services: the stream, the prices, the connection's health and the query client.
 // Created once, so Fast Refresh keeps it and restarts it rather than opening a second socket.
@@ -24,6 +35,63 @@ function newMarket() {
       refreshNoticeMs: delay.refreshNotice,
     },
   });
+}
+
+/**
+ * The status capsule, connected: the capsule's state as a mark and text, its announcements, and
+ * its height for lists, as plan 006, Decision 12, wires it. Exported for its tests.
+ */
+export function ConnectedCapsule() {
+  const { t } = useTranslation('common');
+  const { message } = useCapsule();
+  const setInset = useSetCapsuleInset();
+
+  useAnnouncement((key: Announcement) => {
+    const text = t(`announce.${key}`);
+    // Queued on iOS, so a row being read isn't cut off.
+    if (Platform.OS === 'ios')
+      AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+    else AccessibilityInfo.announceForAccessibility(text);
+  });
+
+  const content = message === undefined ? undefined : capsuleContent(message, t);
+  return <StatusCapsule content={content} onInsetChange={setInset} />;
+}
+
+/** A message's mark, text and spoken text; outages read their longer announcement. */
+function capsuleContent(
+  message: CapsuleMessage,
+  t: ReturnType<typeof useTranslation<'common'>>['t'],
+): CapsuleContent {
+  switch (message) {
+    case 'connecting':
+    case 'reconnecting': {
+      const text = t(`capsule.${message}`);
+      return { key: message, mark: 'pulse', text, spokenText: text };
+    }
+    case 'offline':
+      return {
+        key: message,
+        mark: 'offline',
+        text: t('capsule.offline'),
+        spokenText: t('announce.offline'),
+      };
+    case 'unreachable':
+      return {
+        key: message,
+        mark: 'offline',
+        text: t('capsule.cantReachMarket'),
+        spokenText: t('announce.cantReachMarket'),
+      };
+    case 'live': {
+      const text = t('capsule.live');
+      return { key: message, mark: 'live', text, spokenText: text };
+    }
+    case 'refreshFailed': {
+      const text = t('capsule.refreshFailed');
+      return { key: message, mark: 'dot', text, spokenText: text };
+    }
+  }
 }
 
 export default function RootLayout() {
@@ -40,22 +108,33 @@ export default function RootLayout() {
 
   return (
     <MarketProvider market={market}>
+      {/* Watched stocks stay live for the whole session. */}
+      <HoldWatched />
       <ThemeProvider value={navigationTheme}>
-        {/* Android back from the Watchlist root returns to Stocks, the start destination. */}
-        <NativeTabs minimizeBehavior="never" backBehavior="initialRoute" {...tabBarColors}>
-          <NativeTabs.Trigger name="(stocks)">
-            <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
-            <NativeTabs.Trigger.Label>{t('markets:title')}</NativeTabs.Trigger.Label>
-          </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="(watchlist)">
-            <NativeTabs.Trigger.Icon sf={{ default: 'star', selected: 'star.fill' }} md="star" />
-            <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
-          </NativeTabs.Trigger>
-        </NativeTabs>
-        {/* Rendered once over every screen; plan 006 renders the status capsule here. */}
-        <CapsuleSlot />
+        {/* Gesture Handler 3 needs one root above every gesture: the rows' swipes. */}
+        <GestureHandlerRootView style={styles.root}>
+          {/* Android back from the Watchlist root returns to Stocks, the start destination. */}
+          <NativeTabs minimizeBehavior="never" backBehavior="initialRoute" {...tabBarColors}>
+            <NativeTabs.Trigger name="(stocks)">
+              <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
+              <NativeTabs.Trigger.Label>{t('markets:title')}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+            <NativeTabs.Trigger name="(watchlist)">
+              <NativeTabs.Trigger.Icon sf={{ default: 'star', selected: 'star.fill' }} md="star" />
+              <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+          </NativeTabs>
+          {/* Rendered once over every screen, after the tabs, so screen readers reach it last. */}
+          <CapsuleSlot>
+            <ConnectedCapsule />
+          </CapsuleSlot>
+        </GestureHandlerRootView>
         <StatusBar style="auto" />
       </ThemeProvider>
     </MarketProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

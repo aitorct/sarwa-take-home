@@ -118,6 +118,7 @@ export class MarketStream {
     downSince: undefined,
   });
   #statusListeners = new Set<() => void>();
+  #refusedListeners = new Set<(ids: readonly string[]) => void>();
 
   #socket: SocketLike | null = null;
   #generation = 0;
@@ -160,6 +161,17 @@ export class MarketStream {
     this.#statusListeners.add(listener);
     return () => {
       this.#statusListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Calls `listener` with the ids the server refused as unknown, once per refusal. The market uses
+   * it to refetch a list that still shows them. Returns the function that stops it.
+   */
+  onRefused(listener: (ids: readonly string[]) => void): () => void {
+    this.#refusedListeners.add(listener);
+    return () => {
+      this.#refusedListeners.delete(listener);
     };
   }
 
@@ -365,6 +377,7 @@ export class MarketStream {
         this.#serverIds.delete(id);
       }
       this.#log.info(`The server doesn't know ${ids.join(', ')}`);
+      for (const listener of this.#refusedListeners) listener(ids);
       return;
     }
     this.#log.warn(`The server answered ${code}: ${message}`, undefined, { key: `error:${code}` });

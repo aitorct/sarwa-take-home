@@ -10,6 +10,10 @@ export type ColorTokens = {
   surface: string;
   /** Raised surfaces: menus, the long-press preview, bordered buttons, and the iOS capsule's solid fallback. */
   surfaceElevated: string;
+  /** A pressed row on iOS, under its content. Every text and tone token keeps at least 4.5:1 on it. */
+  surfacePressed: string;
+  /** Android's top app bar once the list scrolls under it: one step off bg, distinct from surface. */
+  appBarScrolled: string;
   /** Hairlines between rows, and the Android range buttons. */
   separator: string;
   /** Prices, symbols, titles and values, and the header star's outline when off. At least 15:1 on bg and surface in both themes. */
@@ -74,6 +78,8 @@ export const lightColors: ColorTokens = {
   bg: '#F3F4F6',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
+  surfacePressed: '#ECEEF1',
+  appBarScrolled: '#E9EBEE',
   separator: '#E3E5E9',
   textPrimary: '#0E1116',
   textSecondary: '#4A515C',
@@ -109,6 +115,8 @@ export const darkColors: ColorTokens = {
   bg: '#0B0D11',
   surface: '#16191F',
   surfaceElevated: '#1F232B',
+  surfacePressed: '#22262E',
+  appBarScrolled: '#12151A',
   separator: '#272B33',
   textPrimary: '#F3F4F6',
   textSecondary: '#A3A9B4',

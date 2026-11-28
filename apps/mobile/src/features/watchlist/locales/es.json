@@ -1,3 +1,16 @@
 {
-  "title": "Favoritos"
+  "title": "Favoritos",
+  "actions": {
+    "add": "Añadir a Favoritos",
+    "remove": "Quitar de Favoritos"
+  },
+  "announce": {
+    "added": "Se añadió a Favoritos",
+    "removed": "Se quitó de Favoritos"
+  },
+  "swipe": {
+    "watch": "Añadir",
+    "unwatch": "Quitar",
+    "remove": "Quitar"
+  }
 }

@@ -13,5 +13,8 @@
     "refreshFailed": "No se pudo actualizar",
     "live": "Los precios ya están en vivo",
     "liveAgain": "Los precios vuelven a estar en vivo"
-  }
+  },
+  "loading": "Cargando",
+  "tryAgain": "Reintentar",
+  "routeError": "Algo salió mal"
 }

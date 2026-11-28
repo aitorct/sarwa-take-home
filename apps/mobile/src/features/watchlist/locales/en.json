@@ -1,3 +1,16 @@
 {
-  "title": "Watchlist"
+  "title": "Watchlist",
+  "actions": {
+    "add": "Add to Watchlist",
+    "remove": "Remove from Watchlist"
+  },
+  "announce": {
+    "added": "Added to Watchlist",
+    "removed": "Removed from Watchlist"
+  },
+  "swipe": {
+    "watch": "Watch",
+    "unwatch": "Unwatch",
+    "remove": "Remove"
+  }
 }

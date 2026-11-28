@@ -1,0 +1,263 @@
+import type { Quote } from '@markets/contracts';
+import * as fixtures from '@markets/contracts/fixtures';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  isHiddenFromAccessibility,
+  renderRouter,
+  screen,
+} from 'expo-router/testing-library';
+import { Profiler, useSyncExternalStore, type ReactNode } from 'react';
+import { AccessibilityInfo, Text } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import type { TestInstance } from 'test-renderer';
+
+import type { ListedAsset } from '@/core/api';
+import { initI18n } from '@/core/i18n';
+import { MarketProvider } from '@/core/market';
+import { createTestMarket } from '@/core/market/testing';
+import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
+
+import { marketsCatalogs } from '../index';
+import { StockRow } from '../row/StockRow';
+
+initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
+
+const { quote: _quote, ...apple } = fixtures.assetListItem;
+const AAPL: ListedAsset = apple;
+const BRKB: ListedAsset = { ...apple, id: 'BRK-B', symbol: 'BRK.B', name: 'Berkshire Hathaway' };
+const POSITION = { first: true, last: true };
+
+function quote(overrides: Partial<Quote> = {}): Quote {
+  return { ...fixtures.quote, ts: Date.now(), ...overrides };
+}
+
+/** Elements a screen reader stops on: those marked accessible, and texts outside them. */
+function accessibilityElements(
+  instance: TestInstance | null,
+  inAccessible = false,
+): TestInstance[] {
+  if (!instance || isHiddenFromAccessibility(instance)) return [];
+  const accessible = instance.props.accessible === true;
+  const own = accessible || (!inAccessible && instance.type === 'Text') ? [instance] : [];
+  const children = instance.children.flatMap((child) =>
+    typeof child === 'string' ? [] : accessibilityElements(child, inAccessible || accessible),
+  );
+  return [...own, ...children];
+}
+
+// The asset the recycled row shows, which the test changes, as Legend List does when it recycles
+// a cell.
+let shown = AAPL;
+const shownListeners = new Set<() => void>();
+
+function showAsset(asset: ListedAsset) {
+  shown = asset;
+  for (const listener of shownListeners) listener();
+}
+
+function subscribeShown(listener: () => void) {
+  shownListeners.add(listener);
+  return () => {
+    shownListeners.delete(listener);
+  };
+}
+
+function RecycledRow() {
+  const asset = useSyncExternalStore(subscribeShown, () => shown);
+  return <StockRow asset={asset} position={POSITION} />;
+}
+
+// The same stock as Stocks and the Watchlist render it, for the same-commit test. Both screens
+// render `StockRow`; plan 008 builds the Watchlist on it.
+function SameStockTwice() {
+  return (
+    <>
+      <StockRow asset={AAPL} position={POSITION} />
+      <StockRow asset={AAPL} position={POSITION} />
+    </>
+  );
+}
+
+async function mountRow(asset: ListedAsset = AAPL, Screen: () => ReactNode = RecycledRow) {
+  shown = asset;
+  const test = createTestMarket();
+  const commits: string[] = [];
+  // The root layout's providers: the gesture root and the market.
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <GestureHandlerRootView>
+      <MarketProvider market={test.market}>
+        <Profiler id="row" onRender={(_id, phase) => commits.push(phase)}>
+          {children}
+        </Profiler>
+      </MarketProvider>
+    </GestureHandlerRootView>
+  );
+  await renderRouter(
+    {
+      index: () => <Screen />,
+      'asset/[id]': () => <Text>Detail</Text>,
+    },
+    { initialUrl: '/', wrapper },
+  );
+  return { ...test, commits };
+}
+
+function row() {
+  return screen.getByRole('button');
+}
+
+describe('the stock row', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(fixtures.FIXTURE_NOW);
+    watchlistStore.setState({ ids: [] });
+  });
+
+  afterEach(async () => {
+    // Unmount while the fake timers still run, as the testing rule asks.
+    await cleanup();
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('shows the name, symbol, price and change on the first render with a quote', async () => {
+    const { market } = await mountRow();
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+    expect(screen.getByText('AAPL')).toBeOnTheScreen();
+    expect(screen.getByText('Apple Inc.')).toBeOnTheScreen();
+    expect(screen.getByText('$189.23')).toBeOnTheScreen();
+    // 189.23 against 187.50 is up 0.92%.
+    expect(screen.getByText('▲ +0.92%')).toBeOnTheScreen();
+  });
+
+  it('updates the price and change on a tick, and renders nothing on a volume-only tick', async () => {
+    const { market, commits } = await mountRow();
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+    const before = commits.length;
+
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 1, volume24h: 50_000_000 })], 'frame'),
+    );
+    expect(commits.length).toBe(before);
+
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 2, price: '186.00' })], 'frame'),
+    );
+    expect(commits.length).toBe(before + 1);
+    expect(screen.getByText('$186.00')).toBeOnTheScreen();
+    expect(screen.getByText('▼ -0.80%')).toBeOnTheScreen();
+  });
+
+  it('shows a recycled row’s new asset in its first render', async () => {
+    const { market, commits } = await mountRow();
+    await act(async () =>
+      market.store.apply([quote(), quote({ id: 'BRK-B', price: '512.40' })], 'snapshot'),
+    );
+    const before = commits.length;
+
+    await act(async () => showAsset(BRKB));
+    expect(commits.length).toBe(before + 1);
+    expect(screen.getByText('BRK.B')).toBeOnTheScreen();
+    expect(screen.getByText('$512.40')).toBeOnTheScreen();
+    expect(screen.queryByText('AAPL')).not.toBeOnTheScreen();
+    expect(row()).toHaveAccessibleName('Berkshire Hathaway, BRK.B');
+  });
+
+  it('is exactly one accessible element, with the label, the value in words and the action', async () => {
+    const { market } = await mountRow();
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+
+    expect(accessibilityElements(screen.root)).toEqual([row()]);
+    expect(row()).toHaveAccessibleName('Apple Inc., AAPL');
+    expect(row()).toHaveAccessibilityValue({ text: '$189.23, up 0.92% over 24 hours' });
+    expect(row().props.accessibilityActions).toEqual([
+      { name: 'toggleWatch', label: 'Add to Watchlist' },
+    ]);
+  });
+
+  it('says a fall without its sign, and no change as unchanged', async () => {
+    const { market } = await mountRow();
+    await act(async () => market.store.apply([quote({ price: '186.00' })], 'snapshot'));
+    expect(row()).toHaveAccessibilityValue({ text: '$186.00, down 0.80% over 24 hours' });
+
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 1, price: '187.50' })], 'frame'),
+    );
+    expect(row()).toHaveAccessibilityValue({ text: '$187.50, unchanged over 24 hours' });
+    expect(screen.getByText('0.00%')).toBeOnTheScreen();
+  });
+
+  it('toggles the watchlist from the action, announcing the change', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const { market } = await mountRow();
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+
+    await act(async () =>
+      fireEvent(row(), 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
+    );
+    expect(watchlistStore.getState().ids).toEqual(['AAPL']);
+    expect(announce).toHaveBeenLastCalledWith('Added to Watchlist');
+    expect(row()).toHaveAccessibilityValue({
+      text: '$189.23, up 0.92% over 24 hours, on your Watchlist',
+    });
+    expect(row().props.accessibilityActions).toEqual([
+      { name: 'toggleWatch', label: 'Remove from Watchlist' },
+    ]);
+
+    await act(async () =>
+      fireEvent(row(), 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
+    );
+    expect(watchlistStore.getState().ids).toEqual([]);
+    expect(announce).toHaveBeenLastCalledWith('Removed from Watchlist');
+  });
+
+  it('says a stale price may be out of date, and marks it with the clock', async () => {
+    const { market } = await mountRow();
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+    expect(screen.queryByTestId('stale-mark')).not.toBeOnTheScreen();
+
+    // The socket never becomes ready, so prices go stale after the grace period.
+    await act(async () => {
+      jest.advanceTimersByTime(4000);
+    });
+    expect(row()).toHaveAccessibilityValue({
+      text: '$189.23, up 0.92% over 24 hours, may be out of date',
+    });
+    expect(screen.getByTestId('stale-mark', { includeHiddenElements: true })).toBeOnTheScreen();
+    // The change keeps its sign and arrow.
+    expect(screen.getByText('▲ +0.92%')).toBeOnTheScreen();
+  });
+
+  // docs/design/ux-foundations.md, section 5.1: every place a stock shows changes in the same
+  // commit. Plans 007 and 008 add the detail header and the preview to this test.
+  it('shows a tick and a star in every place one stock shows, in the same commit', async () => {
+    const { market, commits } = await mountRow(AAPL, SameStockTwice);
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+    const beforeTick = commits.length;
+
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 1, price: '186.00' })], 'frame'),
+    );
+    expect(commits.length).toBe(beforeTick + 1);
+    expect(screen.getAllByText('$186.00')).toHaveLength(2);
+    expect(screen.getAllByText('▼ -0.80%')).toHaveLength(2);
+
+    const beforeStar = commits.length;
+    const [first] = screen.getAllByRole('button');
+    await act(async () =>
+      fireEvent(first!, 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
+    );
+    expect(commits.length).toBe(beforeStar + 1);
+    expect(screen.getAllByTestId('watched-star', { includeHiddenElements: true })).toHaveLength(2);
+  });
+
+  it('opens the stock’s detail by its id when pressed', async () => {
+    const { market } = await mountRow(BRKB);
+    await act(async () => market.store.apply([quote({ id: 'BRK-B' })], 'snapshot'));
+
+    await act(async () => fireEvent.press(row()));
+    expect(screen).toHavePathname('/asset/BRK-B');
+  });
+});

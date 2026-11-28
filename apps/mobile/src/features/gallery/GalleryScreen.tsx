@@ -6,9 +6,17 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { GalleryMarketProvider } from './galleryMarket';
+import { CapsuleSection } from './sections/CapsuleSection';
 import { LiveDataSection } from './sections/LiveDataSection';
+import { PricesSection } from './sections/PricesSection';
 import { RangeSelectorSection } from './sections/RangeSelectorSection';
 import { RollingNumberSection } from './sections/RollingNumberSection';
+import { SkeletonSection } from './sections/SkeletonSection';
+import { SparklineSection } from './sections/SparklineSection';
+import { StatesSection } from './sections/StatesSection';
+import { StockRowSection } from './sections/StockRowSection';
+import { SwipeSection } from './sections/SwipeSection';
 
 export function GalleryScreen() {
   const { t } = useTranslation('gallery');
@@ -22,6 +30,16 @@ export function GalleryScreen() {
       <RollingNumberSection />
       <RangeSelectorSection />
       <LiveDataSection />
+      {/* These read the gallery's own market, so their prices and connection are set by hand. */}
+      <GalleryMarketProvider>
+        <PricesSection />
+        <StockRowSection />
+        <SparklineSection />
+        <SkeletonSection />
+      </GalleryMarketProvider>
+      <SwipeSection />
+      <CapsuleSection />
+      <StatesSection />
     </ScrollView>
   );
 }
