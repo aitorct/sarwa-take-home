@@ -1,7 +1,7 @@
 // The detail screen's skeleton, for a cold link with nothing cached, matching the skeleton card:
-// the identity line, the price and the change, the chart's still line, the selector, the four
-// tiles and About. Blocks take the content's capped text sizes, so the fade into content lands
-// without a jump at large text. The band sweeps once loading has lasted 300 ms while the request
+// the identity line, the price and the change, the chart's still line, the selector and the four
+// tiles. Each header line takes the content's line height at its capped text size, with its bar
+// centered in it, so the content lands without a jump. The band sweeps once loading has lasted 300 ms while the request
 // runs, and holds still while the capsule shows a problem (plan 007, Decision 15).
 import { useTranslation } from 'react-i18next';
 import { Platform, useWindowDimensions, View } from 'react-native';
@@ -27,13 +27,19 @@ export function DetailSkeleton({ fetching }: { fetching: boolean }) {
     <SkeletonProvider state={fetching && !stale ? 'running' : 'stopped'}>
       <View style={styles.screen} accessible accessibilityLabel={t('loading')}>
         <View style={styles.header}>
-          <SkeletonBlock width={180} height={scaled(14, fontScale, 2)} radius={7} />
-          <SkeletonBlock
-            width={200}
-            height={scaled(44, fontScale, PRICE_TEXT_SCALE_CAP)}
-            radius={10}
-          />
-          <SkeletonBlock width={220} height={scaled(18, fontScale, 2)} radius={9} />
+          <View style={styles.line(scaled(18, fontScale, 2))}>
+            <SkeletonBlock width={180} height={scaled(13, fontScale, 2)} radius={6} />
+          </View>
+          <View style={styles.line(scaled(44, fontScale, PRICE_TEXT_SCALE_CAP))}>
+            <SkeletonBlock
+              width={200}
+              height={scaled(38, fontScale, PRICE_TEXT_SCALE_CAP)}
+              radius={10}
+            />
+          </View>
+          <View style={styles.line(scaled(20, fontScale, 2))}>
+            <SkeletonBlock width={220} height={scaled(15, fontScale, 2)} radius={7} />
+          </View>
         </View>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <ChartPlaceholder error={false} onRetry={() => undefined} />
@@ -55,7 +61,9 @@ export function DetailSkeleton({ fetching }: { fetching: boolean }) {
 
 const styles = StyleSheet.create({
   screen: { gap: 24 },
-  header: { paddingHorizontal: 16, gap: 8, alignItems: 'flex-start' },
+  // The header's own gaps, so the skeleton is as tall as the header it stands in for.
+  header: { paddingHorizontal: 16, gap: 2, alignItems: 'flex-start' },
+  line: (height: number) => ({ height, justifyContent: 'center' }),
   inset: { paddingHorizontal: 16, marginTop: -16 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
   tile: { flexBasis: '45%', flexGrow: 1 },
