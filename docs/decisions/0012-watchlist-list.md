@@ -9,7 +9,7 @@
 
 ## Context
 
-[Record 0001](0001-lists.md) chose Legend List v3 for both lists, partly because its Reanimated entry point could animate the Watchlist's rows in and out, a nice-to-have then. Aitor has since made the removal required: the removed row slides out, then the rows below and the card's bottom edge close the gap together, continuously, with no jump, blank frame, overlap or flicker, while the rows above, the title and the scroll position stay put.
+[Record 0001](0001-lists.md) chose Legend List v3 for both lists, partly because its Reanimated entry point could animate the Watchlist's rows in and out, a nice-to-have then. Aitor has since made the removal required, smooth and with no layout shift, which plan 008 specifies as: the removed row slides out, then the rows below and the card's bottom edge close the gap together, continuously, with no jump, blank frame, overlap or flicker, while the rows above, the title and the scroll position stay put.
 
 The Watchlist differs from Stocks in ways that matter here:
 
