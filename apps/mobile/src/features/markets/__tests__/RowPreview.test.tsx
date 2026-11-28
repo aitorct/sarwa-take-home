@@ -106,6 +106,26 @@ describe('RowPreview', () => {
     expect(screen.queryByText('Past week')).toBeNull();
   });
 
+  it.each(['full', 'header'] as const)(
+    'marks a stale price with the clock after it, in the %s layout, keeping the price in place',
+    async (layout) => {
+      await mountPreview(layout, ['180.00', '185.00']);
+      expect(screen.queryByTestId('stale-mark')).not.toBeOnTheScreen();
+      const before = screen.getByText('$190.00').props.style;
+
+      // The socket never becomes ready, so prices go stale after the grace period.
+      await act(async () => {
+        jest.advanceTimersByTime(4000);
+      });
+      expect(screen.getByTestId('stale-mark', { includeHiddenElements: true })).toBeOnTheScreen();
+      // The price keeps its slot and size; only its tone changes.
+      expect(screen.getByText('$190.00')).toHaveStyle({ fontSize: before.fontSize ?? 40 });
+      expect(screen.getByLabelText('Apple Inc., AAPL').props.accessibilityValue.text).toContain(
+        'may be out of date',
+      );
+    },
+  );
+
   it('is 370 by 256 points, narrower on narrow screens and taller with larger text', () => {
     expect(previewSize({ width: 402, fontScale: 1 }, 'full')).toEqual({ width: 370, height: 256 });
     expect(previewSize({ width: 375, fontScale: 1 }, 'full')).toEqual({ width: 343, height: 256 });

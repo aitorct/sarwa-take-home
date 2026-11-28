@@ -14,7 +14,10 @@
 //   `delay.dimLoading`. A cached week shows with no skeleton. A request that fails while open keeps
 //   the size and the still line, with "—" for the change.
 // - While prices may be out of date, the price, change and line take the stale tone, and a clock
-//   marks the period, as the detail header marks it, so nothing moves.
+//   marks the price, as the row marks its own, in both layouts. It sits after the price, on the
+//   side the start-aligned price leaves free, as the row's sits before its end-aligned price, at
+//   0.8 of the price's size, the row's ratio. The price always leaves the clock's slot free, so a
+//   change of state while the preview is open neither moves nor resizes it.
 // - Screen readers get one element: the name and symbol, then the price and the week's change.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +31,7 @@ import { getDeviceSettings } from '@/core/i18n';
 import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { formatPercent, formatPrice } from '@/lib/format';
-import { Icon } from '@/ui/icons';
+import { Icon, ICON_BOX_SCALE } from '@/ui/icons';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonBlock, SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
@@ -48,6 +51,8 @@ const FULL_HEIGHT = 256;
 const TEXT_HEIGHT = 116;
 const STROKE = 2;
 const LINE_HEIGHT = 96;
+/** The stale clock after the price: 0.8 of `price-display`'s 40 points, as the row's 12 is of 15. */
+const STALE_CLOCK = 32;
 /** A one-digit change, the usual week's, whose formatted width holds the change's place. */
 const PLACEHOLDER_RATIO = '0.0123';
 // Built once on the JavaScript thread; the worklet captures the config itself.
@@ -166,14 +171,27 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
           <Monogram id={asset.id} symbol={asset.symbol} scale={textScale} />
           <Identity id={asset.id} symbol={asset.symbol} name={asset.name} />
         </View>
-        <Text
-          style={styles.price(stale)}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
-        >
-          {price ?? ' '}
-        </Text>
+        <View style={styles.priceLine}>
+          <Text
+            style={styles.price(stale)}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}
+          >
+            {price ?? ' '}
+          </Text>
+          <View style={styles.clockSlot(textScale)}>
+            {stale ? (
+              <Icon
+                name="stale"
+                size={STALE_CLOCK}
+                color={theme.colors.stale}
+                maxScale={ROW_TEXT_SCALE_CAP}
+                testID="stale-mark"
+              />
+            ) : null}
+          </View>
+        </View>
         {layout === 'full' ? (
           <>
             <View style={styles.changeLine}>
@@ -197,14 +215,6 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
                   </Animated.View>
                 ) : null}
               </View>
-              {stale ? (
-                <Icon
-                  name="stale"
-                  size={13}
-                  color={theme.colors.stale}
-                  maxScale={ROW_TEXT_SCALE_CAP}
-                />
-              ) : null}
               <Text style={styles.period} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
                 {t('period.1W')}
               </Text>
@@ -252,10 +262,16 @@ const styles = StyleSheet.create((theme) => ({
     paddingBottom: theme.space[4],
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.space[3] },
+  priceLine: { flexDirection: 'row', alignItems: 'center', marginTop: theme.space[3] },
   price: (stale: boolean) => ({
     ...theme.typography.priceDisplay,
     color: stale ? theme.colors.stale : theme.colors.textPrimary,
-    marginTop: theme.space[3],
+    flexShrink: 1,
+  }),
+  // The clock's box at its text scale, after an 8-point gap.
+  clockSlot: (scale: number) => ({
+    width: STALE_CLOCK * ICON_BOX_SCALE * scale + theme.space[2],
+    paddingStart: theme.space[2],
   }),
   changeLine: {
     flexDirection: 'row',
