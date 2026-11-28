@@ -357,7 +357,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 4. **Choreography:**
    - The monogram stays underneath, so the circle is never empty, and the logo dissolves in over it, in place. The ring is drawn over both, so the edge never changes, and nothing around the logo moves or resizes.
    - **Recycled rows** key their image by the stock's id, so a row reused for another stock never shows the previous stock's logo, even for a frame: it shows the new stock's monogram until its logo is ready, or the logo at once from memory.
-   - **Prefetch:** when the list arrives, every logo it names is prefetched, into memory and onto disk on iOS, and onto disk on Android, so rows further down load from the cache rather than the network.
+   - **Prefetch:** when the list arrives, every logo it names is prefetched, into memory and onto disk on iOS, and onto disk on Android, so rows further down load from the cache rather than the network. On iOS a row scrolled into view shows its logo at once. On Android, where Glide's memory cache is keyed by the image's size, a row seen for the first time since launch loads its logo from disk, and it dissolves in like any load that isn't a memory hit; from then on it shows at once.
    - **The detail bar** reuses the row's decoded image, so opened from a row its logo is in place on the push's first frame on both platforms: iOS caches each image by its address, and on Android the bar's image is laid out at the row's size and scaled down, which keeps Glide's size-keyed memory cache hitting.
    - **A failure** keeps the monogram, with no motion. A retry that succeeds dissolves in like a first load.
 5. **Haptic:** none.
@@ -366,7 +366,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - With the caches cleared and `DELAY=logos:3000`, the monogram shows, then the logo dissolves in, 50% ± 10% of the way at 75 ms ± 1 frame and opaque at 150 ms ± 1 frame, in Android's 60 fps recording; the ring and the slot move 0 px.
    - Opened from a row, the iOS bar title's logo reports a memory hit and never shows its monogram.
    - On a cold start after one launch, every visible logo is opaque by the end of the list's skeleton fade, and none starts fading after it.
-   - Over ten flings through Stocks, no frame shows another stock's logo or monogram in a row, and no row fades.
+   - Over ten flings through Stocks, no frame shows another stock's logo in a row. On iOS no row shows its monogram or fades; on Android, rows seen for the first time since launch dissolve in on the first pass, and no row fades after it.
 
 ### 4.13 The Biggest moves card
 
