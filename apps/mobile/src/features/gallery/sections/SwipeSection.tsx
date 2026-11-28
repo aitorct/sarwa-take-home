@@ -10,7 +10,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { SwipeRow, type SwipeAction } from '@/ui/gestures';
 import { onFeedbackPlayed, type PlayedFeedback } from '@/ui/motion';
 
-import { Controls, Note, Section, StateButton } from '../parts';
+import { Controls, Note, Readout, Section, StateButton } from '../parts';
 
 const SYMBOL = 'AAPL';
 const LOG_LENGTH = 8;
@@ -92,13 +92,13 @@ export function SwipeSection() {
       <Note>{t('gallery:swipe.log')}</Note>
       {log.length === 0 ? <Note>{t('gallery:swipe.logEmpty')}</Note> : null}
       {log.map((entry) => (
-        <Note key={`${entry.at}-${entry.name}`}>
+        <Readout key={`${entry.at}-${entry.name}`}>
           {t('gallery:swipe.logEntry', {
             time: time(entry.at),
             name: entry.name,
             preset: entry.preset,
           })}
-        </Note>
+        </Readout>
       ))}
       <Controls>
         <StateButton label={t('gallery:swipe.clear')} onPress={clear} />

@@ -10,7 +10,7 @@ import { StockRowsPreview } from '@/features/markets';
 import { LayoutDirectionProvider } from '@/ui/direction';
 
 import { ROW_SAMPLES } from '../galleryMarket';
-import { Controls, Note, Section, StateButton } from '../parts';
+import { Controls, Note, Readout, Section, StateButton } from '../parts';
 
 /** Card widths to check: a 375-point iPhone's card, and two narrower ones. */
 const WIDTHS = [343, 311, 296] as const;
@@ -26,7 +26,7 @@ export function StockRowSection() {
   return (
     <Section title={t('stockRow.title')}>
       <Note>{t('stockRow.note')}</Note>
-      <Note>{t('stockRow.width', { value })}</Note>
+      <Readout>{t('stockRow.width', { value })}</Readout>
       <Controls>
         <StateButton label={t('stockRow.device')} onPress={() => setWidth(undefined)} />
         {WIDTHS.map((option) => (

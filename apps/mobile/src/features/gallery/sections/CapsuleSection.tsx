@@ -9,11 +9,21 @@ import { StatusCapsule, type CapsuleContent, type CapsuleMark } from '@/ui/statu
 
 import { Controls, Note, Section, StateButton } from '../parts';
 
+// The exact keys, so the typed `t` checks each one.
+type CapsuleText =
+  | 'capsule.connecting'
+  | 'capsule.reconnecting'
+  | 'capsule.offline'
+  | 'capsule.cantReachMarket'
+  | 'capsule.live'
+  | 'capsule.refreshFailed';
+type Announcement = 'announce.offline' | 'announce.cantReachMarket';
+
 type Message = {
   key: string;
   mark: CapsuleMark;
-  text: `capsule.${string}`;
-  spoken?: `announce.${string}`;
+  text: CapsuleText;
+  spoken?: Announcement;
 };
 
 // The same marks and texts the root layout gives each message.
@@ -35,8 +45,8 @@ export function CapsuleSection() {
   const { t } = useTranslation(['gallery', 'common']);
   const [content, setContent] = useState<CapsuleContent>();
   const show = (message: Message) => {
-    const text = t(`common:${message.text}` as never);
-    const spokenText = message.spoken ? t(`common:${message.spoken}` as never) : text;
+    const text = t(`common:${message.text}`);
+    const spokenText = message.spoken ? t(`common:${message.spoken}`) : text;
     setContent({ key: message.key, mark: message.mark, text, spokenText });
   };
   return (
@@ -46,7 +56,7 @@ export function CapsuleSection() {
         {MESSAGES.map((message) => (
           <StateButton
             key={message.key}
-            label={t(`common:${message.text}` as never)}
+            label={t(`common:${message.text}`)}
             onPress={() => show(message)}
           />
         ))}

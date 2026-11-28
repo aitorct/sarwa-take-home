@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useStale } from '@/core/status';
 
 import { useGalleryMarket } from '../galleryMarket';
-import { Controls, Note, Section, StateButton } from '../parts';
+import { Controls, Note, Readout, Section, StateButton } from '../parts';
 
 export function PricesSection() {
   const { t } = useTranslation('gallery');
@@ -15,7 +15,9 @@ export function PricesSection() {
   return (
     <Section title={t('prices.title')}>
       <Note>{t('prices.note')}</Note>
-      <Note>{t('liveData.stale', { value: stale ? t('liveData.yes') : t('liveData.no') })}</Note>
+      <Readout>
+        {t('liveData.stale', { value: stale ? t('liveData.yes') : t('liveData.no') })}
+      </Readout>
       <Controls>
         <StateButton label={t('prices.tick')} onPress={gallery.tick} />
         <StateButton label={t('prices.drop')} onPress={gallery.drop} />

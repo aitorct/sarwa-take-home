@@ -33,7 +33,7 @@ import {
 } from '@/core/status';
 import { formatNumber, formatPercent, formatPrice, type Tone } from '@/lib/format';
 
-import { Controls, Note, Section, StateButton } from '../parts';
+import { Controls, Readout, Section, StateButton } from '../parts';
 
 /** A spread of the list: the largest stocks, one with a dotted symbol, the highest price and a low one. */
 const IDS = ['NVDA', 'AAPL', 'BRK-B', 'LLY', 'INTC'];
@@ -133,7 +133,7 @@ function QuoteLine({ id, asset }: { id: string; asset: ListedAsset | undefined }
   const tail = useQuoteTail(id);
   const locale = getDeviceSettings().formattingLocale;
   const symbol = asset?.symbol ?? id;
-  if (!headline) return <Note>{t('liveData.quoteEmpty', { symbol })}</Note>;
+  if (!headline) return <Readout>{t('liveData.quoteEmpty', { symbol })}</Readout>;
   const percent = day?.ratio === undefined ? undefined : formatPercent(day.ratio, { locale });
   const line = t('liveData.quote', {
     symbol,
@@ -143,14 +143,14 @@ function QuoteLine({ id, asset }: { id: string; asset: ListedAsset | undefined }
     points: tail.points.length,
   });
   return (
-    <Note>
+    <Readout>
       {tail.gapAt === undefined
         ? line
         : t('liveData.gap', {
             line,
             time: clockTime(tail.gapAt),
           })}
-    </Note>
+    </Readout>
   );
 }
 
@@ -160,10 +160,10 @@ function LogLine({ entry }: { entry: CapsuleLogEntry }) {
   const time = clockTime(entry.at);
   if (entry.kind === 'announcement') {
     const text = common(ANNOUNCEMENT_KEYS[entry.key]);
-    return <Note>{t('liveData.logAnnouncement', { time, text })}</Note>;
+    return <Readout>{t('liveData.logAnnouncement', { time, text })}</Readout>;
   }
   const text = entry.key === 'hidden' ? t('liveData.hidden') : common(MESSAGE_KEYS[entry.key]);
-  return <Note>{t('liveData.logMessage', { time, text })}</Note>;
+  return <Readout>{t('liveData.logMessage', { time, text })}</Readout>;
 }
 
 export function LiveDataSection() {
@@ -191,9 +191,9 @@ export function LiveDataSection() {
 
   return (
     <Section title={t('liveData.title')}>
-      <Note>{t('liveData.http', { url: market.config.httpUrl })}</Note>
-      <Note>{t('liveData.socket', { url: market.config.streamUrl })}</Note>
-      <Note>
+      <Readout>{t('liveData.http', { url: market.config.httpUrl })}</Readout>
+      <Readout>{t('liveData.socket', { url: market.config.streamUrl })}</Readout>
+      <Readout>
         {clock?.lastFrameAt === undefined
           ? t('liveData.streamNoFrame', {
               state: t(STATE_KEYS[status.state]),
@@ -207,13 +207,13 @@ export function LiveDataSection() {
                 fractionDigits: 1,
               }),
             })}
-      </Note>
-      <Note>
+      </Readout>
+      <Readout>
         {t('liveData.health', {
           problem: health.problem ? t(PROBLEM_KEYS[health.problem]) : t('liveData.none'),
         })}
-      </Note>
-      <Note>
+      </Readout>
+      <Readout>
         {t('liveData.network', {
           value:
             network === undefined
@@ -222,21 +222,21 @@ export function LiveDataSection() {
                 ? t('liveData.connected')
                 : t('liveData.disconnected'),
         })}
-      </Note>
-      <Note>
+      </Readout>
+      <Readout>
         {t('liveData.online', {
           value: online ? t('liveData.yes') : t('liveData.no'),
         })}
-      </Note>
-      <Note>
+      </Readout>
+      <Readout>
         {t('liveData.capsule', {
           message: capsule.message ? common(MESSAGE_KEYS[capsule.message]) : t('liveData.hidden'),
         })}
-      </Note>
-      <Note>
+      </Readout>
+      <Readout>
         {t('liveData.stale', { value: capsule.stale ? t('liveData.yes') : t('liveData.no') })}
-      </Note>
-      <Note>
+      </Readout>
+      <Readout>
         {t('liveData.query', {
           name: t('liveData.listQuery'),
           status: t(QUERY_STATUS_KEYS[list.status]),
@@ -244,8 +244,8 @@ export function LiveDataSection() {
           failures: list.failureCount,
           time: fetchedAt(list.dataUpdatedAt),
         })}
-      </Note>
-      <Note>
+      </Readout>
+      <Readout>
         {t('liveData.query', {
           name: t('liveData.historyQuery'),
           status: t(QUERY_STATUS_KEYS[history.status]),
@@ -253,11 +253,11 @@ export function LiveDataSection() {
           failures: history.failureCount,
           time: fetchedAt(history.dataUpdatedAt),
         })}
-      </Note>
+      </Readout>
       {IDS.map((id) => (
         <QuoteLine key={id} id={id} asset={list.data?.find((asset) => asset.id === id)} />
       ))}
-      <Note>{t('liveData.log')}</Note>
+      <Readout>{t('liveData.log')}</Readout>
       {log.map((entry, index) => (
         <LogLine key={`${entry.at}-${index}`} entry={entry} />
       ))}
