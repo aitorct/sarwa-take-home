@@ -1,5 +1,12 @@
 import type { ExpoConfig } from 'expo/config';
 
+// Node loads the theme's TypeScript directly, stripping its types, so the import names its file.
+import { darkColors, lightColors } from './src/ui/theme/colors.ts';
+
+// The splash screen and Android's window show each theme's screen background, so the app opens on
+// the color Stocks draws (plan 009, Decision 11).
+const launchBackgrounds = { light: lightColors.bg, dark: darkColors.bg };
+
 const config: ExpoConfig = {
   name: 'Markets',
   slug: 'markets',
@@ -7,7 +14,12 @@ const config: ExpoConfig = {
   scheme: 'markets',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
+  // The app icon, from the mark in docs/design/mark/. This flat one is only Android's legacy icon.
+  icon: './assets/icon/markets-icon.png',
   ios: {
+    // Icon Composer's document: the line as one Liquid Glass layer, with its dark, clear and tinted
+    // appearances.
+    icon: './assets/icon/markets.icon',
     bundleIdentifier: 'com.aitorct.markets',
     // iOS 26 and later, to fit the take-home's time frame: the design is built on Liquid Glass, and
     // earlier versions would need a non-glass version of each glass surface, built and checked
@@ -17,6 +29,12 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.aitorct.markets',
+    // The glyph at 0.84, so a circle mask leaves room around it, and the same glyph for themed icons.
+    adaptiveIcon: {
+      foregroundImage: './assets/icon/adaptive-glyph.png',
+      monochromeImage: './assets/icon/adaptive-glyph.png',
+      backgroundColor: lightColors.accent,
+    },
     predictiveBackGestureEnabled: false,
   },
   plugins: [
@@ -40,6 +58,22 @@ const config: ExpoConfig = {
     ['./plugins/with-local-cleartext', { apiUrl: process.env.EXPO_PUBLIC_API_URL }],
     // Lets the shell profile release builds, for Argent's native profiler.
     './plugins/with-profileable',
+    [
+      'expo-splash-screen',
+      {
+        // The glyph about 100 points or dp wide, in the accent; the light accent reaches only 3.3:1
+        // on cobalt night, so dark draws the dark one.
+        image: './assets/icon/splash-glyph.png',
+        imageWidth: 100,
+        backgroundColor: launchBackgrounds.light,
+        dark: {
+          image: './assets/icon/splash-glyph-dark.png',
+          backgroundColor: launchBackgrounds.dark,
+        },
+      },
+    ],
+    // Android's window behind the first render, in the same backgrounds.
+    ['./plugins/with-window-background', launchBackgrounds],
     [
       'expo-font',
       {
