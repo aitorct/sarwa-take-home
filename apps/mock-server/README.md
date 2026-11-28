@@ -89,8 +89,8 @@ How to reach every server-dependent state in [`ux-foundations.md`](../../docs/de
 | Unknown id | `markets://asset/ZZZZ` |
 | A starred stock missing from the list | `HIDE=<its id>` |
 | A live price extending the 24-hour high or low | Not reachable on demand; plan 007 covers it with a component test |
-| Logos loading: the monogram, then the logo dissolving in | `DELAY=logos:3000`, after clearing the app's image cache from the gallery's Logo section |
-| Logos failing: the monogram stays, and the logos arrive once live again or on a pull | `FAIL=logos`, then reset it and pull to refresh |
+| Logos loading: the empty circle, then the logo dissolving in | `DELAY=logos:3000`, after clearing the app's image cache from the gallery's Logo section |
+| Logos failing: the monogram shows, and the logos arrive once live again or on a pull | `FAIL=logos`, then reset it and pull to refresh |
 
 ## Endpoints
 

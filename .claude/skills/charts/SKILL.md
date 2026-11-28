@@ -46,6 +46,7 @@ Each was found in its source or on device; the fix is what the app does.
 
 - **The gesture** writes the matched index and the point's position to shared values on the UI thread. An animated reaction plays the haptics, gated together at `interval.hapticMin`, and calls `scheduleOnRN` once per change of index.
 - **A small store outside React** (`scrub.ts`) holds the scrub, with the prepared values frozen at activation; only the header and the time chip read it. The extremes freeze at activation too, so a tick that sets a new high can't fire a haptic.
+- **The time chip keeps its last time while it fades out,** through `useHeld` in `chart/held.ts`: the scrub's point clears at release, before the chip's fade ends, which left an empty bubble fading until plan 009.
 - **The scroll view sits in a legacy `Gesture.Native()`,** and the pan blocks it with `blocksExternalGesture`. Gesture Handler 3 can't relate its hook-based gestures to legacy ones, so every gesture on the screen uses the legacy API.
 
 ## 6. Text over the canvas
@@ -56,6 +57,7 @@ The high and low labels and the time chip are React Native text laid over the ca
 
 - Skia's mock draws nothing, so `jest.setup.js` replaces `victory-native` with a stand-in that lays the points out on `explicitSize` and calls `renderOutside`. Test paths through their builder, and the pure modules directly: `resample`, `chartSeries`, `preparePoints` and `boundaryCrossed` carry the logic.
 - Victory's d3 dependencies are ES modules; the stand-in keeps them out of Jest.
+- **The skeleton line** in `ChartPlaceholder` shimmers with the screen's band through `useSkeletonSheen` in `ui/skeleton`, read outside the Canvas, since a Canvas's children render through Skia's own reconciler and can't read React context. Jest's Skia mock is made of plain views, where context does reach them, so check the shimmer on device.
 
 ## 8. Checking on device
 
