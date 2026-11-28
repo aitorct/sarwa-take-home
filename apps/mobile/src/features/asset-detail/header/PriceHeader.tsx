@@ -217,6 +217,9 @@ function useSpokenLabel({
   );
 }
 
+/** Where the context label sits, remembered for the session by language, text size and digits. */
+const placements = new Map<string, boolean>();
+
 /**
  * Whether the context label fits after the change, decided once per language, text size and the
  * number of digits in the price, never per render or per range, so the header never gains or loses
@@ -240,6 +243,7 @@ function useLabelPlacement(
     widths: {},
   });
   const widths = measured.key === key ? measured.widths : {};
+  const remembered = placements.get(key);
 
   const amount = `${'8'.repeat(digits)}${precision > 0 ? `.${'8'.repeat(precision)}` : ''}`;
   // 2026-11-25 12:59 UTC, a Wednesday: wide digits and a long weekday.
@@ -265,7 +269,10 @@ function useLabelPlacement(
       .filter(([part]) => part !== 'change')
       .map(([, labelWidth]) => labelWidth),
   );
-  const value = complete && widths.change! + 8 + widestLabel <= width - 32;
+  const fits = complete ? widths.change! + 8 + widestLabel <= width - 32 : undefined;
+  if (fits !== undefined && remembered !== fits) placements.set(key, fits);
+  // Measured once per session for each key; until then, on the change's line, the common case.
+  const value = fits ?? remembered ?? true;
 
   const onLayout = (part: string) => (event: LayoutChangeEvent) => {
     const partWidth = event.nativeEvent.layout.width;
@@ -274,26 +281,27 @@ function useLabelPlacement(
       widths: { ...(previous.key === key ? previous.widths : {}), [part]: partWidth },
     }));
   };
-  const measure = complete ? null : (
-    <View
-      style={styles.measure}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {Object.entries(candidates).map(([part, text]) => (
-        <Text
-          key={part}
-          style={part === 'change' ? styles.change('up') : styles.label}
-          onLayout={onLayout(part)}
-          maxFontSizeMultiplier={TEXT_SCALE_CAP}
-          numberOfLines={1}
-        >
-          {text}
-        </Text>
-      ))}
-    </View>
-  );
+  const measure =
+    complete || remembered !== undefined ? null : (
+      <View
+        style={styles.measure}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {Object.entries(candidates).map(([part, text]) => (
+          <Text
+            key={part}
+            style={part === 'change' ? styles.change('up') : styles.label}
+            onLayout={onLayout(part)}
+            maxFontSizeMultiplier={TEXT_SCALE_CAP}
+            numberOfLines={1}
+          >
+            {text}
+          </Text>
+        ))}
+      </View>
+    );
   return { value, measure };
 }
 

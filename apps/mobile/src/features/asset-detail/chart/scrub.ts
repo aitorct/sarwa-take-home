@@ -4,7 +4,7 @@
 // per frame. Victory's own press state isn't used: it resets whenever the chart's data changes,
 // which every tick does.
 import { useState, useSyncExternalStore } from 'react';
-import { makeMutable, type SharedValue } from 'react-native-reanimated';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import type { PreparedPoint } from './prepare';
 
@@ -34,7 +34,10 @@ export type ScrubStore = {
   positions: SharedValue<Positions>;
 };
 
-export function createScrubStore(): ScrubStore {
+type ScrubValues = Pick<ScrubStore, 'index' | 'x' | 'y' | 'visible' | 'positions'>;
+
+/** A scrub store over the given shared values. */
+export function createScrubStore(values: ScrubValues): ScrubStore {
   let scrub: Scrub | null = null;
   const listeners = new Set<() => void>();
   return {
@@ -50,17 +53,18 @@ export function createScrubStore(): ScrubStore {
         listeners.delete(listener);
       };
     },
-    index: makeMutable(-1),
-    x: makeMutable(0),
-    y: makeMutable(0),
-    visible: makeMutable(0),
-    positions: makeMutable<Positions>({ xs: [], ys: [] }),
+    ...values,
   };
 }
 
 /** One scrub store for a screen's lifetime. */
 export function useScrubStore(): ScrubStore {
-  const [store] = useState(createScrubStore);
+  const index = useSharedValue(-1);
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  const visible = useSharedValue(0);
+  const positions = useSharedValue<Positions>({ xs: [], ys: [] });
+  const [store] = useState(() => createScrubStore({ index, x, y, visible, positions }));
   return store;
 }
 

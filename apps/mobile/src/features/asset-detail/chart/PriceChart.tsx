@@ -172,7 +172,8 @@ export function PriceChart(props: PriceChartProps) {
   }, [scrub, scrubbable, scrollGesture]);
 
   // Where the labels sit, from Victory's scales, written on every new scale without a render.
-  const labelPositions = useSharedValue({ highX: 0, highY: 0, lowX: 0, lowY: 0 });
+  // Unknown until the chart's first scale, and hidden until then.
+  const labelPositions = useSharedValue({ highX: NaN, highY: NaN, lowX: NaN, lowY: NaN });
   const onScaleChange = (xScale: (value: number) => number, yScale: (value: number) => number) => {
     const high = data[labels.highIndex];
     const low = data[labels.lowIndex];
@@ -548,17 +549,17 @@ function LabelPair({
     return Math.min(Math.max(x - w / 2, 16), width - 16 - w);
   };
   const highStyle = useAnimatedStyle(() => ({
-    opacity: (1 - scrub.visible.get()) * dim.get(),
+    opacity: Number.isNaN(positions.get().highX) ? 0 : (1 - scrub.visible.get()) * dim.get(),
     transform: [
-      { translateX: clampX(positions.get().highX, highWidth.get()) },
-      { translateY: positions.get().highY - band },
+      { translateX: clampX(positions.get().highX || 0, highWidth.get()) },
+      { translateY: (positions.get().highY || 0) - band },
     ],
   }));
   const lowStyle = useAnimatedStyle(() => ({
-    opacity: (1 - scrub.visible.get()) * dim.get(),
+    opacity: Number.isNaN(positions.get().lowX) ? 0 : (1 - scrub.visible.get()) * dim.get(),
     transform: [
-      { translateX: clampX(positions.get().lowX, lowWidth.get()) },
-      { translateY: positions.get().lowY + 4 },
+      { translateX: clampX(positions.get().lowX || 0, lowWidth.get()) },
+      { translateY: (positions.get().lowY || 0) + 4 },
     ],
   }));
   return (
