@@ -31,6 +31,8 @@ export type RollingNumberProps = {
   accessibilityLabel: string;
   /** The text style, such as theme.typography.priceDisplay with a color. */
   style?: StyleProp<TextStyle>;
+  /** The most the system's text size may scale the number, so a long price stays on one line. */
+  maxFontSizeMultiplier?: number;
 };
 
 const STRIP = Array.from({ length: 20 }, (_, index) => index % 10);
@@ -51,6 +53,11 @@ type RollState = {
   /** Each digit slot's position on its strip, in digit places. It only ever moves by a roll. */
   targets: Record<string, number>;
   animate: boolean;
+  /**
+   * Counts changes that don't animate. Their slots mount afresh under a new key, so no slot rolls,
+   * fades or shifts, as a snapshot, a stale price or a scrub's jump asks (motion.md, section 4.2).
+   */
+  generation: number;
 };
 
 function nextTargets(previous: Record<string, number>, slots: Slot[]): Record<string, number> {
@@ -68,10 +75,23 @@ function nextTargets(previous: Record<string, number>, slots: Slot[]): Record<st
 
 function initialState(parts: NumberPart[]): RollState {
   const slots = diffSlots(null, parts, 'none');
-  return { text: textOf(parts), parts, slots, targets: nextTargets({}, slots), animate: false };
+  return {
+    text: textOf(parts),
+    parts,
+    slots,
+    targets: nextTargets({}, slots),
+    animate: false,
+    generation: 0,
+  };
 }
 
-export function RollingNumber({ parts, mode, accessibilityLabel, style }: RollingNumberProps) {
+export function RollingNumber({
+  parts,
+  mode,
+  accessibilityLabel,
+  style,
+  maxFontSizeMultiplier,
+}: RollingNumberProps) {
   const reduceMotion = useMotionPreference();
   const [state, setState] = useState(() => initialState(parts));
   const [cell, setCell] = useState<{ width: number; height: number } | null>(null);
@@ -81,12 +101,14 @@ export function RollingNumber({ parts, mode, accessibilityLabel, style }: Rollin
   if (text !== state.text) {
     const rollMode = reduceMotion ? 'none' : mode;
     const slots = diffSlots(state.parts, parts, rollMode);
+    const animate = rollMode !== 'none';
     setState({
       text,
       parts,
       slots,
       targets: nextTargets(state.targets, slots),
-      animate: rollMode !== 'none',
+      animate,
+      generation: animate ? state.generation : state.generation + 1,
     });
   }
 
@@ -116,6 +138,7 @@ export function RollingNumber({ parts, mode, accessibilityLabel, style }: Rollin
       {/* One digit, measured for the strips' width and line height, which change with font size. */}
       <Text
         style={[style, styles.measure]}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
         onLayout={onMeasure}
         accessibilityElementsHidden
         importantForAccessibility="no"
@@ -128,10 +151,13 @@ export function RollingNumber({ parts, mode, accessibilityLabel, style }: Rollin
         importantForAccessibility="no-hide-descendants"
       >
         {cell === null ? (
-          <Text style={style}>{state.text}</Text>
+          <Text style={style} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+            {state.text}
+          </Text>
         ) : (
-          // Glyphs fade only as slots change inside a mounted number, never when it unmounts.
-          <LayoutAnimationConfig skipEntering skipExiting>
+          // Glyphs fade only as slots change inside a mounted number, never when it unmounts. A
+          // change that doesn't animate remounts the slots under a new key, so nothing moves.
+          <LayoutAnimationConfig key={state.generation} skipEntering skipExiting>
             {state.slots.map((slot) =>
               slot.kind === 'digit' ? (
                 <DigitColumn
@@ -141,6 +167,7 @@ export function RollingNumber({ parts, mode, accessibilityLabel, style }: Rollin
                   animate={state.animate && !reduceMotion}
                   cell={cell}
                   style={style}
+                  maxFontSizeMultiplier={maxFontSizeMultiplier}
                   layout={layout}
                   entering={slot.entering ? fadeIn : undefined}
                   exiting={fadeOut}
@@ -149,6 +176,7 @@ export function RollingNumber({ parts, mode, accessibilityLabel, style }: Rollin
                 <Animated.Text
                   key={slot.key}
                   style={style}
+                  maxFontSizeMultiplier={maxFontSizeMultiplier}
                   layout={layout}
                   entering={slot.entering ? fadeIn : undefined}
                   exiting={fadeOut}
@@ -170,6 +198,7 @@ type DigitColumnProps = {
   animate: boolean;
   cell: { width: number; height: number };
   style?: StyleProp<TextStyle>;
+  maxFontSizeMultiplier?: number;
   layout?: LinearTransition;
   entering?: FadeIn;
   exiting?: FadeOut;
@@ -181,6 +210,7 @@ function DigitColumn({
   animate,
   cell,
   style,
+  maxFontSizeMultiplier,
   layout,
   entering,
   exiting,
@@ -205,7 +235,11 @@ function DigitColumn({
     >
       <Animated.View style={strip}>
         {STRIP.map((digit, index) => (
-          <Text key={index} style={[style, styles.digit(cell.height)]}>
+          <Text
+            key={index}
+            style={[style, styles.digit(cell.height)]}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+          >
             {digit}
           </Text>
         ))}

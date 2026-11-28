@@ -82,7 +82,12 @@ export function useInvalidateHistory(): (id: string, range: Range) => void {
   const { queryClient } = useMarket();
   return useCallback(
     (id: string, range: Range) => {
-      void queryClient.invalidateQueries({ queryKey: assetKeys.history(id, range), exact: true });
+      // A refetch already in flight is joined, not cancelled, so triggers that land together
+      // make one request.
+      void queryClient.invalidateQueries(
+        { queryKey: assetKeys.history(id, range), exact: true },
+        { cancelRefetch: false },
+      );
     },
     [queryClient],
   );

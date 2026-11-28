@@ -1,19 +1,170 @@
-import { ScrollView } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+// The stock detail screen, as plan 007 builds it from docs/design/ux-foundations.md, section 3:
+// the header with the live price, the chart with its range selector, the 24-hour stats, About and
+// the footnote, in one scroll view under the native header with the symbol and the star.
+//
+// - The stock comes from the list cache on the first frame, so a row's price, title and tiles show
+//   at once; About waits for the detail. A cold link shows skeletons until the detail arrives.
+// - The screen holds its stock on the stream while it's focused.
+// - An unknown id opens Stocks, with no message.
+// - The scroll view sits in Gesture Handler's native gesture, so the chart's scrub can keep it
+//   from scrolling while a held press scrubs.
+import type { Range } from '@markets/contracts';
+import { Redirect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Platform, RefreshControl, ScrollView, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-// The screen's scroll view comes first, so the iOS large title collapses with it. Its feature
-// plan fills it.
+import { RequestError, useAssetDetail, useAssetList, useRefreshDetail } from '@/core/api';
+import { useQuoteSubscription, useReconnectNow } from '@/core/realtime';
+import { useFullScreenState, usePostNotice } from '@/core/status';
+import { StateView } from '@/ui/state';
+
+import { ChartSection } from './chart/ChartSection';
+import { useScrubStore } from './chart/scrub';
+import { useRangeView } from './chart/useRangeView';
+import { DetailChrome } from './DetailChrome';
+import { PriceHeader } from './header/PriceHeader';
+import { DetailSkeleton } from './skeleton/DetailSkeleton';
+import { About } from './stats/About';
+import { StatTiles } from './stats/StatTiles';
+
+type Params = { id: string; fail?: string };
+
 export function AssetDetailScreen() {
+  const { id, fail } = useLocalSearchParams<Params>();
+  const { t } = useTranslation(['asset-detail', 'common']);
+  const { theme } = useUnistyles();
+  const navigation = useNavigation();
+  const isFocused = useIsFocused();
+  useQuoteSubscription([id], isFocused);
+
+  const list = useAssetList();
+  const detail = useAssetDetail(id);
+  const listed = list.data?.find((asset) => asset.id === id);
+  // The detail is newer once it arrives, its market cap included.
+  const asset = detail.data ?? listed;
+  const view = useRangeView(id);
+  const scrub = useScrubStore();
+  const scrollGesture = useMemo(() => Gesture.Native(), []);
+
+  // An unknown id opens Stocks: at once when the cached list lacks it, or when the detail answers
+  // not found.
+  const notFound =
+    (detail.error instanceof RequestError && detail.error.status === 404) ||
+    (list.data !== undefined && !listed && detail.data === undefined);
+  // Everything failed while connected: the detail answered with an error and no cached list names
+  // the stock.
+  const failed = !asset && detail.isError && !notFound;
+  useFullScreenState(failed && isFocused);
+
+  // Pull to refresh reconnects, then reloads the detail and the selected range once each.
+  const reconnectNow = useReconnectNow();
+  const refreshDetail = useRefreshDetail();
+  const postNotice = usePostNotice();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = () => {
+    reconnectNow();
+    setRefreshing(true);
+    refreshDetail(id, view.selected).then(
+      () => setRefreshing(false),
+      (error: unknown) => {
+        setRefreshing(false);
+        // While the stream isn't live, the capsule already explains the outage.
+        if (error instanceof RequestError && error.whileLive) postNotice();
+      },
+    );
+  };
+
+  // Android's app bar takes `app-bar-scrolled` once the content scrolls under it, as on Stocks.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    navigation.setOptions({
+      headerStyle: { backgroundColor: scrolled ? theme.colors.appBarScrolled : theme.colors.bg },
+    });
+  }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
+
+  if (notFound) return <Redirect href="/" />;
+
+  // The header's range trails the selection until the new range's data arrives or 300 ms pass.
+  const settled = view.phase === 'ready' || view.phase === 'waiting';
+  const headerRange: Range = view.shown && settled ? view.shown.range : view.selected;
+  const base =
+    view.shown && view.shown.range === headerRange && headerRange !== '1D'
+      ? view.shown.history.points[0]?.price
+      : undefined;
+
+  const sector = asset ? t(`sector.${asset.sector}`, { defaultValue: '' }) || undefined : undefined;
+
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-    />
+    <>
+      <DetailChrome id={id} symbol={asset?.symbol} name={asset?.name} />
+      <GestureDetector gesture={scrollGesture}>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          style={styles.screen}
+          contentContainerStyle={styles.content}
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            const next = event.nativeEvent.contentOffset.y > 0;
+            if (next !== scrolled) setScrolled(next);
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={theme.colors.textSecondary}
+              colors={[theme.colors.accent]}
+              progressBackgroundColor={theme.colors.surfaceElevated}
+            />
+          }
+        >
+          {failed ? (
+            <StateView
+              icon="error"
+              title={t('error.title')}
+              body={t('error.body')}
+              action={{ label: t('common:tryAgain'), onPress: () => void detail.refetch() }}
+            />
+          ) : !asset ? (
+            <DetailSkeleton fetching={detail.fetchStatus === 'fetching'} />
+          ) : (
+            <>
+              <PriceHeader
+                asset={{ id, name: asset.name, sector, precision: asset.precision }}
+                range={headerRange}
+                base={base}
+                unavailable={!settled}
+                scrub={scrub}
+              />
+              <ChartSection
+                id={id}
+                precision={asset.precision}
+                view={view}
+                scrub={scrub}
+                scrollGesture={scrollGesture}
+                fail={fail === 'chart'}
+              />
+              <StatTiles id={id} precision={asset.precision} marketCap={asset.marketCap} />
+              <About
+                description={detail.data?.description}
+                failed={detail.isError && !detail.data}
+                fetching={detail.fetchStatus === 'fetching'}
+                onRetry={() => void detail.refetch()}
+              />
+            </>
+          )}
+          <View style={styles.bottom} />
+        </ScrollView>
+      </GestureDetector>
+    </>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
-  content: { flexGrow: 1 },
+  content: { flexGrow: 1, paddingTop: 16, gap: 24 },
+  bottom: { height: 32 },
 }));

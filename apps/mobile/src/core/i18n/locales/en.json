@@ -16,5 +16,21 @@
   },
   "loading": "Loading",
   "tryAgain": "Try again",
-  "routeError": "Something went wrong"
+  "routeError": "Something went wrong",
+  "period": {
+    "1D": "Past 24 hours",
+    "1W": "Past week",
+    "1M": "Past month",
+    "3M": "Past 3 months",
+    "1Y": "Past year",
+    "5Y": "Past 5 years"
+  },
+  "periodSpoken": {
+    "1D": "past 24 hours",
+    "1W": "past week",
+    "1M": "past month",
+    "3M": "past 3 months",
+    "1Y": "past year",
+    "5Y": "past 5 years"
+  }
 }

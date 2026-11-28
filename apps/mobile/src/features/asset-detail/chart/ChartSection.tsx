@@ -1,0 +1,216 @@
+// The chart and its range selector, as one section of the detail screen. It assembles the drawn
+// range's series, resamples its body once per change of the history, the tail or the reference,
+// puts the live price at its end on every tick, prepares each point's text after the commit that
+// draws it, and hands the scrub its frozen values (plan 007, Decisions 3 to 8).
+import type { Range } from '@markets/contracts';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import type { Gesture } from 'react-native-gesture-handler';
+import { StyleSheet } from 'react-native-unistyles';
+
+import { useInvalidateHistory } from '@/core/api';
+import { getDeviceSettings, useDeviceTimeZone } from '@/core/i18n';
+import { useLiveQuote, useQuoteTail } from '@/core/realtime';
+import { useStale } from '@/core/status';
+import { direction } from '@/lib/decimal';
+import { formatPrice } from '@/lib/format';
+import { RangeSelector } from '@/ui/native';
+
+import { useRangeOptions } from '../rangeOptions';
+import { useDayRange } from '../stats/dayRange';
+import { ChartPlaceholder } from './ChartPlaceholder';
+import { preparePoint, preparePoints, type PreparedPoint } from './prepare';
+import { PriceChart, type ChartLabels } from './PriceChart';
+import { CHART_POINTS, extremes, resample, type ChartPoint } from './resample';
+import type { ScrubStore } from './scrub';
+import { chartSeries, liveEnd, type ChartSeries } from './series';
+import type { RangeView } from './useRangeView';
+
+export type ChartSectionProps = {
+  id: string;
+  precision: number;
+  view: RangeView;
+  scrub: ScrubStore;
+  scrollGesture: ReturnType<typeof Gesture.Native>;
+  /** The development-only failure, `?fail=chart`. */
+  fail?: boolean;
+};
+
+/** Whether a scrub runs, re-rendering only as one starts or ends. */
+function useScrubbing(scrub: ScrubStore): boolean {
+  return useSyncExternalStore(scrub.subscribe, () => scrub.get() !== null);
+}
+
+export function ChartSection({
+  id,
+  precision,
+  view,
+  scrub,
+  scrollGesture,
+  fail,
+}: ChartSectionProps) {
+  const { t } = useTranslation('asset-detail');
+  const { options, label } = useRangeOptions();
+  const headline = useLiveQuote(id);
+  const tail = useQuoteTail(id);
+  const stale = useStale();
+  const dayRange = useDayRange(id);
+  const { formattingLocale: locale, hour12 } = getDeviceSettings();
+  const timeZone = useDeviceTimeZone();
+  const scrubbing = useScrubbing(scrub);
+
+  const { shown, phase } = view;
+  const range = shown?.range;
+  const tail1D = range === '1D' ? tail : undefined;
+  const referenceTs = headline?.reference24hTs;
+  const referencePrice = headline?.reference24h;
+
+  // The body changes only with the history, the tail or the reference; a new one that lands
+  // during a scrub waits for the release, so the line never changes under the finger.
+  const computed = useMemo<ChartSeries | undefined>(
+    () =>
+      shown &&
+      chartSeries({
+        range: shown.range,
+        history: shown.history.points,
+        tail: tail1D,
+        reference:
+          referenceTs !== undefined && referencePrice !== undefined
+            ? { reference24h: referencePrice, reference24hTs: referenceTs }
+            : undefined,
+      }),
+    [shown, tail1D, referenceTs, referencePrice],
+  );
+  const [held, setHeld] = useState<ChartSeries | undefined>(computed);
+  if (!scrubbing && held !== computed) setHeld(computed);
+  const series = scrubbing ? held : computed;
+
+  const body = useMemo(
+    () => (series ? resample(series.body, CHART_POINTS - 1) : undefined),
+    [series],
+  );
+  const end = useMemo(() => (series ? liveEnd(series, headline) : undefined), [series, headline]);
+  const points = useMemo<ChartPoint[] | undefined>(
+    () => (body && end ? [...body, end] : undefined),
+    [body, end],
+  );
+
+  // Each point's text, prepared right after the commit that first draws the body, so it never
+  // delays the morph's first frame; the scrub waits for it. A tick prepares the end alone.
+  const optionsKey = `${locale}|${hour12}|${timeZone}|${precision}`;
+  const [prepared, setPrepared] = useState<{
+    body: ChartPoint[];
+    key: string;
+    points: PreparedPoint[];
+  }>();
+  const isPrepared = prepared?.body === body && prepared?.key === optionsKey;
+  useEffect(() => {
+    if (!body || !range || isPrepared) return;
+    // On the next frame, after the one that starts the morph.
+    const frame = requestAnimationFrame(() =>
+      setPrepared({
+        body,
+        key: optionsKey,
+        points: preparePoints(body, { range, precision, locale, hour12, timeZone }),
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [body, range, optionsKey, isPrepared, precision, locale, hour12, timeZone]);
+  const ready = prepared !== undefined && prepared.body === body && prepared.key === optionsKey;
+  const preparedAll = useMemo<PreparedPoint[] | undefined>(() => {
+    if (!ready || !prepared || !end || !range || !body?.[0]) return undefined;
+    return [
+      ...prepared.points,
+      preparePoint(end, body[0].price, { range, precision, locale, hour12, timeZone }),
+    ];
+  }, [ready, prepared, end, range, body, precision, locale, hour12, timeZone]);
+
+  // 1D refetches when its reference moves, when the tail has a gap its history doesn't cover, or
+  // when the 24-hour high or low passes the drawn line's while the price has moved off it, so the
+  // labels never sit beside a lower peak for long. The triggers join one request.
+  const invalidate = useInvalidateHistory();
+  const spiked = useMemo(() => {
+    if (range !== '1D' || !points || !dayRange || !headline) return false;
+    const { high, low } = extremes(points);
+    const drawnHigh = points[high]!.price;
+    const drawnLow = points[low]!.price;
+    return (
+      (direction(drawnHigh, dayRange.high) === 'up' && headline.price !== dayRange.high) ||
+      (direction(drawnLow, dayRange.low) === 'down' && headline.price !== dayRange.low)
+    );
+  }, [range, points, dayRange, headline]);
+  const previousReference = useRef(referenceTs);
+  const heldLine = series?.held === true;
+  useEffect(() => {
+    const moved =
+      previousReference.current !== undefined &&
+      referenceTs !== undefined &&
+      previousReference.current !== referenceTs;
+    previousReference.current = referenceTs;
+    if (range === '1D' && (moved || heldLine || spiked)) invalidate(id, '1D');
+  }, [range, referenceTs, heldLine, spiked, invalidate, id]);
+
+  const labels = useMemo<ChartLabels | undefined>(() => {
+    if (!points || points.length === 0) return undefined;
+    const { high, low } = extremes(points);
+    // On 1D the labels read the tiles' values, so they're equal by construction.
+    const highPrice = range === '1D' && dayRange ? dayRange.high : points[high]!.price;
+    const lowPrice = range === '1D' && dayRange ? dayRange.low : points[low]!.price;
+    return {
+      high: t('chart.high', { price: formatPrice(highPrice, { locale, precision }) }),
+      low: t('chart.low', { price: formatPrice(lowPrice, { locale, precision }) }),
+      highIndex: high,
+      lowIndex: low,
+    };
+  }, [points, range, dayRange, t, locale, precision]);
+
+  const onScrub = (index: number | null) => {
+    if (index === null || !preparedAll) {
+      scrub.set(null);
+      return;
+    }
+    // The values freeze as the scrub begins, so a tick or a refetch can't change them.
+    scrub.set({ index, points: scrub.get()?.points ?? preparedAll, fromAdjustment: false });
+  };
+
+  // The route error's development-only trigger (plan 007, Decision 18).
+  if (fail && __DEV__) throw new Error('The chart failed on purpose, through ?fail=chart.');
+
+  const drawable =
+    points && labels && (phase === 'ready' || phase === 'waiting' || phase === 'dimmed');
+  return (
+    <View style={styles.section}>
+      {drawable ? (
+        <PriceChart
+          points={points}
+          rangeKey={range!}
+          dataKey={body}
+          liveDot={range === '1D' && !series?.held}
+          stale={stale}
+          dimmed={phase === 'dimmed'}
+          scrubbable={phase === 'ready' && preparedAll !== undefined}
+          labels={labels}
+          scrub={scrub}
+          onScrub={onScrub}
+          scrollGesture={scrollGesture}
+        />
+      ) : (
+        <ChartPlaceholder error={phase === 'error'} onRetry={view.retry} />
+      )}
+      <View style={styles.selector}>
+        <RangeSelector<Range>
+          options={options}
+          selected={view.selected}
+          accessibilityLabel={label}
+          onChange={view.select}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: 8 },
+  selector: { paddingHorizontal: 16 },
+});

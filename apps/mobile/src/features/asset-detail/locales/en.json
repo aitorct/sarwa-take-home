@@ -19,5 +19,60 @@
       "year_one": "{{count}} year",
       "year_other": "{{count}} years"
     }
+  },
+  "sector": {
+    "technology": "Technology",
+    "communication-services": "Communication Services",
+    "consumer-discretionary": "Consumer Discretionary",
+    "consumer-staples": "Consumer Staples",
+    "health-care": "Health Care",
+    "financials": "Financials",
+    "energy": "Energy",
+    "industrials": "Industrials",
+    "materials": "Materials",
+    "real-estate": "Real Estate",
+    "utilities": "Utilities"
+  },
+  "lastUpdated": "Last updated {{time}}",
+  "header": {
+    "spoken": {
+      "up": "{{identity}}, {{price}}, up {{change}}, {{percent}}, {{period}}",
+      "down": "{{identity}}, {{price}}, down {{change}}, {{percent}}, {{period}}",
+      "neutral": "{{identity}}, {{price}}, unchanged, {{period}}",
+      "none": "{{identity}}, {{price}}, {{period}}"
+    },
+    "scrubbed": "{{time}}: {{identity}}, {{price}}, {{direction}}",
+    "direction": {
+      "up": "up {{percent}}",
+      "down": "down {{percent}}",
+      "neutral": "unchanged"
+    },
+    "stale": ", may be out of date"
+  },
+  "chart": {
+    "high": "H {{price}}",
+    "low": "L {{price}}",
+    "label": "Price chart, {{period}}",
+    "value": "Started at {{start}}, now {{now}}, {{direction}}. Low {{low}}, high {{high}}.",
+    "step": "{{time}}, {{price}}, {{direction}}",
+    "stepHigh": ", high",
+    "stepLow": ", low",
+    "error": "Couldn't load this period"
+  },
+  "tiles": {
+    "low": "24-hour low",
+    "high": "24-hour high",
+    "marketCap": "Market cap",
+    "volume": "24-hour volume",
+    "spoken": "{{label}}, {{value}}"
+  },
+  "about": {
+    "title": "About",
+    "error": "Couldn't load the details"
+  },
+  "footnote": "Simulated market data · Prices in USD",
+  "error": {
+    "title": "Couldn't load this stock",
+    "body": "Something went wrong on our side."
   }
 }

@@ -16,5 +16,21 @@
   },
   "loading": "Cargando",
   "tryAgain": "Reintentar",
-  "routeError": "Algo salió mal"
+  "routeError": "Algo salió mal",
+  "period": {
+    "1D": "Últimas 24 horas",
+    "1W": "Última semana",
+    "1M": "Último mes",
+    "3M": "Últimos 3 meses",
+    "1Y": "Último año",
+    "5Y": "Últimos 5 años"
+  },
+  "periodSpoken": {
+    "1D": "últimas 24 horas",
+    "1W": "última semana",
+    "1M": "último mes",
+    "3M": "últimos 3 meses",
+    "1Y": "último año",
+    "5Y": "últimos 5 años"
+  }
 }
