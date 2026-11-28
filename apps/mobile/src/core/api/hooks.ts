@@ -11,7 +11,10 @@ import {
   assetDetailOptions,
   assetHistoryOptions,
   assetListOptions,
+  fetchAssetDetail,
+  fetchAssetHistory,
   fetchAssetList,
+  type AssetProfile,
   type ListedAsset,
 } from './queries';
 
@@ -46,6 +49,43 @@ export function useAssetDetail(id: string) {
 export function useAssetHistory(id: string, range: Range) {
   const { api } = useMarket();
   return useQuery(assetHistoryOptions(api, id, range));
+}
+
+/**
+ * Refreshes a stock's detail and one range of its history once each, as a pull to refresh on the
+ * detail screen does: one request each with no retries, written to the cache, like
+ * `useRefreshAssetList`. Both run together; a failure throws the first `RequestError`, which says
+ * whether the stream was live, after every success has been written.
+ */
+export function useRefreshDetail(): (id: string, range: Range) => Promise<void> {
+  const { api, queryClient } = useMarket();
+  return useCallback(
+    async (id: string, range: Range) => {
+      const signal = new AbortController().signal;
+      const [detail, history] = await Promise.allSettled([
+        fetchAssetDetail(api, id, signal),
+        fetchAssetHistory(api, id, range, signal),
+      ]);
+      if (detail.status === 'fulfilled')
+        queryClient.setQueryData<AssetProfile>(assetKeys.detail(id), detail.value);
+      if (history.status === 'fulfilled')
+        queryClient.setQueryData(assetKeys.history(id, range), history.value);
+      const failed = [detail, history].find((result) => result.status === 'rejected');
+      if (failed) throw failed.reason;
+    },
+    [api, queryClient],
+  );
+}
+
+/** Marks a range of a stock's history stale, refetching it now if a screen shows it. */
+export function useInvalidateHistory(): (id: string, range: Range) => void {
+  const { queryClient } = useMarket();
+  return useCallback(
+    (id: string, range: Range) => {
+      void queryClient.invalidateQueries({ queryKey: assetKeys.history(id, range), exact: true });
+    },
+    [queryClient],
+  );
 }
 
 /** Prefetches a stock's detail and a range of its history, as press-in on a row does. */
