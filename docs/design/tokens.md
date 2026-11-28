@@ -26,6 +26,7 @@ The Markets design tokens, generated from [`tokens.json`](tokens.json), exported
 | `chart-reference` | `{text-tertiary}` | `{text-tertiary}` | The dotted line at the range's start price. |
 | `skeleton` | `#ECEEF1` | `#252A33` | Skeleton blocks while content loads. |
 | `skeleton-highlight` | `#FFFFFF` | `#313743` | The shimmer's moving highlight, swept across skeleton blocks once loading has lasted 300 ms. Lighter than `skeleton` in both themes. |
+| `skeleton-elevated` | `#ECEEF1` | `#2B303A` | Skeleton blocks on `surface-elevated`, such as the long-press preview's. Light keeps `skeleton`'s value; dark is lighter, since `skeleton` nearly vanishes on `surface-elevated` (about 1.09:1). |
 | `inverse-surface` | `#262A31` | `#E6E8EC` | Android's status snackbar. |
 | `on-inverse-surface` | `#F3F4F6` | `#16191F` | Text on the Android snackbar. |
 | `on-inverse-secondary` | `#B8BDC6` | `#4A515C` | Secondary marks on the Android snackbar: the connecting and reconnecting dot and the offline glyph. At least 3:1 on inverse-surface. |
@@ -81,6 +82,7 @@ Every ratio below is computed with the WCAG 2 formula from the values above. Tex
 | `on-inverse-secondary` | `inverse-surface` | 7.64 | 6.53 | 3.0:1 |
 | `inverse-accent` | `inverse-surface` | 6.02 | 4.80 | 3.0:1 |
 | `accent` | `nav-indicator` | 4.63 | 3.94 | 3.0:1 |
+| `skeleton-elevated` | `surface-elevated` | 1.16 | 1.19 | None; it matches `skeleton` on `surface`, 1.16 and 1.22 |
 | `monogram-ink` | `monogram-1` | 14.69 | 11.81 | 4.5:1 |
 | `monogram-ink` | `monogram-2` | 14.19 | 12.42 | 4.5:1 |
 | `monogram-ink` | `monogram-3` | 13.86 | 13.01 | 4.5:1 |

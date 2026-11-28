@@ -220,20 +220,30 @@ The same chrome, caption and rows as Stocks, with the most recently starred stoc
 
 | State | The user sees |
 |---|---|
-| Empty | The empty state on the first frame, with no skeleton, because the watchlist loads from storage synchronously |
+| Empty | The empty state on the first frame, with no skeleton and no fade, whatever the list's request is doing, because the watchlist loads from storage synchronously |
 | First load with starred stocks | As many skeleton rows as there are starred stocks, capped at the screen height |
-| A starred id missing from the list | That row is hidden, and the id stays in storage. The empty state shows whenever no rows are visible, even if ids remain in storage. |
+| A starred id missing from the list | That row is hidden, and the id stays in storage. The empty state shows whenever no rows are visible, even if ids remain in storage. A row the server stops listing while the Watchlist is in view goes at once, since the user didn't remove it. |
 | Refreshing, reconnecting, offline | The same as Stocks; the caption hides while the list is empty |
+| Removing | The row slides out, then its slot closes, as Interactions describes |
+| The last row removed | The row slides out, then the card and the caption fade out while the empty state fades in, in its own place |
 
-**The empty state** sits centered between the title and the tab bar: a 48-point star in the tertiary tone, "Nothing on your Watchlist yet", "Swipe a stock, or open it and tap the star, to add it here.", and a "Browse Stocks" button that switches tabs. On iOS the button uses the bordered prominent style rather than glass, because Apple keeps Liquid Glass out of the content layer. On Android it's a Material 3 filled button.
+**The empty state** sits centered between the title and the tab bar: a 48-point star in the tertiary tone, "Nothing on your Watchlist yet", "Swipe a stock, or open it and tap the star, to add it here.", and a "Browse Stocks" button that switches tabs. On iOS the button uses the bordered prominent style rather than glass, because Apple keeps Liquid Glass out of the content layer. On Android it's a Material 3 filled button. At the largest text sizes the empty state scrolls, so "Browse Stocks" stays reachable above the capsule.
 
 ### Interactions
 
-- **Swipe toward the trailing edge:** reveals "Remove". Releasing past the threshold removes the stock with the toggle haptic: the row slides out toward the trailing edge, and the rows below close the gap. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
+- **Swipe toward the trailing edge:** reveals "Remove". Releasing past the threshold removes the stock with the toggle haptic. Watching it again is one swipe away in Stocks, or one tap on the detail screen.
+- **Removing,** by a swipe, the menu or a screen reader, changes the store at once, so every other screen shows the change, while the Watchlist keeps the row until it has gone ([`motion.md`, 4.11](motion.md#411-watchlist-rows-leaving)):
+  - the row slides out toward the trailing edge, and the action's icon and label hold their place and fade;
+  - then the row's slot closes, and the rows below and the card's bottom edge move up with it in the same frames, so nothing above moves and no background shows inside the card;
+  - the leaving row keeps its look, still watched, and takes no touches;
+  - the only row has nothing below it, so the card and the caption fade out while the empty state fades in;
+  - at the end of a scrolled list, space opens below the card rather than the rows above moving down, and closes as the user scrolls up;
+  - under reduced motion, the row and its slot go in one frame, with the rows below already in place.
+- **Removed elsewhere,** from Stocks, the detail screen or a menu in Stocks: the Watchlist is already in its final state when it shows.
 - **Star elsewhere:** the stock appears at the top.
 - **Tap and press-in:** the same as Stocks.
-- **Long-press:** the same menu as Stocks. "Remove from Watchlist" removes the row once the menu has closed, and the row slides out as a committed swipe does.
-- **Screen readers:** removing a row with its action moves focus to the next row, or to the empty state's title when the list empties.
+- **Long-press:** the same menu as Stocks. "Remove from Watchlist" leaves the row at rest until the menu, its preview and its dimming have gone, then the row slides out as a committed swipe does.
+- **Screen readers:** the row's action removes it, announces "Removed from Watchlist", and the row slides out from rest. Once it has gone and the announcement has been spoken, focus moves to the row that took its place, to the row above when the last row went, or to the empty state's title once it has faded in.
 - **Pull to refresh:** the same as Stocks, and not offered while the list is empty.
 - **Live prices:** already live when the tab opens, because starred stocks stay subscribed for the session.
 
@@ -247,6 +257,7 @@ Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a
 - Swiping a row away in the Watchlist removes it, and the Stocks row then shows no watched star.
 - Stars survive a force quit and show correctly on the first frame after relaunch.
 - Starring with the server stopped works and is saved.
+- Removing a row by any path shows no blank frame, overlap, jump or row returning, and nothing above it moves; under reduced motion it goes in one frame.
 
 ## 5. Cross-cutting flows
 
@@ -261,19 +272,22 @@ Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a
   - Starring from the iOS preview menu and dismissing it shows a filled star on the row underneath.
   - Starring from the detail header and going back shows the watched star on the Stocks row and the stock at the top of the Watchlist.
   - Opening a stock from the Watchlist, unstarring it and going back shows the Watchlist without that row.
-  - A component test mounts a row, the detail header and the long-press preview for the same id. After one tick, all three show the new price and change in the same commit, and starring from one updates the others in the same render.
+  - A component test mounts a Stocks row, a Watchlist row, the detail header and the long-press preview for the same id. After one tick, each shows the new price and its own change, the day's in the rows and the week's in the preview, in the same commit, and starring from one updates every star, the preview's included, in the same render.
 
 ### 5.2 Long-press menu
 
 | | iOS | Android |
 |---|---|---|
-| Component | Native context menu through `Link.Menu`, with a `Link.Preview` | Expo UI `DropdownMenu`, one per screen, anchored to the measured position of the long-pressed row |
+| Component | Native context menu through `Link.Menu`, with a `Link.Preview` | Expo UI `DropdownMenu`, one per screen, hanging from the long-pressed row's end edge: below the row, or above it when there's no room. The row stays pressed while its menu is open. |
 | Trigger | Long-press, with the system's own feedback | Long-press, with the `menuOpen` haptic |
-| Preview | About 370 × 210 points: monogram, name, live price, 1D change and a static 1D chart | None |
-| Items | "Add to Watchlist" or "Remove from Watchlist". Tapping the preview opens the stock. | "Add to Watchlist" or "Remove from Watchlist", then "Open" |
-| Offline | The preview shows cached data marked stale, or only its header when no 1D history is cached | The menu works as usual |
+| Preview | About 370 × 210 points: the monogram, name and symbol with the watched star, the live price, the week's change with "Past week", and the week's line drawn as the row's sparkline is | None |
+| Items | "Add to Watchlist" with `star`, or "Remove from Watchlist" with `star.slash`, not styled as destructive, since one swipe undoes it and red is reserved for performance. Tapping the preview opens the stock. | "Add to Watchlist" or "Remove from Watchlist", then "Open" |
+| Loading | Press-in fetches the week. Until it arrives, a skeleton stands in for the change and the line, and "Past week" shows at once; then the skeleton fades into them. A cached week shows at once. | None |
+| Offline | The preview shows a cached week marked stale. With nothing cached and the capsule already showing a problem, or after the last request for the week failed, it shows only its header. A request that fails while it's open keeps its size, with "—" for the change. | The menu works as usual |
 
 iOS menus stay short because the preview itself opens the stock, as Apple's context menu guidance describes. Android has no preview, so it keeps "Open".
+
+**The preview shows the week, not the day,** because the row under it already shows the day's sparkline. Its change compares the live price with the week's first point, so the number and the line always agree, and the line's end follows the price as a sparkline's does. Opening the stock from it shows 1D, as every opening does. Its size is set when it opens, since iOS reads it once, so loading and failing never resize it.
 
 ### 5.3 Connection and stale prices
 
@@ -353,8 +367,8 @@ The stream counts as connected once it sends the latest prices the app asked for
 | Status capsule | A mark and one line of text, up to two lines in Spanish: a pulsing gray dot (connecting, reconnecting), a Wi-Fi-slash glyph (offline, can't reach the market), a solid accent dot (live) or a static gray dot (refresh failed). Never red or green. | About 40 points tall on iOS; at least 48 dp on Android | React Native, with `expo-glass-effect` on iOS |
 | Stale mark | Price, change and sparkline in the tertiary tone, with a clock glyph at the price's start so the end alignment holds | Inherits the row's | A variant of the row and the change label |
 | Skeletons | The same shapes as the final layout, with one shared shimmer per screen while something is loading. They hold still while the connection is down, since nothing is loading, and under reduced motion. One "Loading" element for screen readers, not one per bar. | Match the content | React Native |
-| Empty and error states | A symbol, a title, a body and at most one action, centered, with a fixed rhythm: 16 points from the symbol to the title, 8 to the body and 24 to the action. Titles and bodies wrap in balanced lines. Full-screen with no data, inline in the chart, and the route error. | The action at 44 points or 48 dp | React Native layout with an Expo UI `Button` |
-| Long-press preview | Monogram, name, live price, 1D change and a non-interactive 1D chart | About 370 × 210 points | React Native inside `Link.Preview` |
+| Empty and error states | A symbol, a title, a body and at most one action, centered, with a fixed rhythm: 16 points from the symbol to the title, 8 to the body and 24 to the action. Titles and bodies wrap in balanced lines. Full-screen with no data, inline in the chart, and the route error. One that shows on a screen's first frame, such as the empty Watchlist at launch, shows with no fade; one that replaces content fades in. | The action at 44 points or 48 dp. At the largest text sizes the full-screen state scrolls, so its action stays reachable. | React Native layout with an Expo UI `Button` |
+| Long-press preview | On `surface-elevated`: the monogram (36), the name in `row-symbol` over the symbol in `row-name` with the watched star; the live price in `price-display`, shrinking to fit; the week's change in `change-detail` with "Past week" after it in `context-label`; then the week's line, the sparkline's monotone curve stroked at 2 points with round caps in the week's tone, with no fill, axes or dot, time running left to right in every layout. Variants: loading (a block over the change and a still skeleton line in `skeleton-elevated`, the block shimmering), stale (the clock before "Past week" and the stale tone), header only, and failed ("—"). One element for screen readers. | `min(370, window width − 32)` × 210 points at the default text size: 16 at the top and sides and 12 at the bottom, 12 below the header, 4 above the change and 8 above the line, which is at least 56 tall. Its text scales up to the row's cap, and it grows taller rather than shrinking the line. The header alone is sized to it. | React Native and Skia inside `Link.Preview` |
 
 ### Icons
 
@@ -366,10 +380,12 @@ SF Symbols on iOS, through `expo-symbols`, and Material Symbols on Android, draw
 | Watchlist tab, watched star | `star`, `star.fill` | `star` |
 | Watch action | `star.fill` | `star`, outlined |
 | Unwatch and remove actions | `star.slash` | `star`, filled |
+| Menu items: add, remove | `star`, `star.slash` | `star` outlined, `star` filled, as vector drawables |
+| Empty Watchlist | `star` | `star`, outlined |
 | Stale price | `clock` | `schedule` |
 | Offline, can't reach the market | `wifi.slash` | `wifi_off` |
 | Couldn't load a range | `exclamationmark.circle` | `error` |
-| Open, in the Android menu | None | `north_east`, mirrored in right-to-left layouts |
+| Open, in the Android menu | None | `north_east`, or `north_west` in right-to-left layouts, as a vector drawable |
 | Error while connected, route error | `exclamationmark.triangle` | `warning` |
 | No stocks to show | `chart.line.uptrend.xyaxis` | `show_chart` |
 
@@ -387,6 +403,8 @@ These are directions, not final strings; each feature's catalog holds the final 
 | List caption | "Simulated market · 24-hour change", above both lists |
 | Detail footnote | "Simulated market data · Prices in USD" |
 | Empty Watchlist | "Nothing on your Watchlist yet" / "Swipe a stock, or open it and tap the star, to add it here." / "Browse Stocks"; in Spanish "Aún no hay nada en Favoritos" / "Desliza una acción, o ábrela y toca la estrella, para añadirla aquí." / "Explorar acciones" |
+| Long-press preview | "Past week" after the week's change; in Spanish "Última semana". Spoken as one element: "Apple Inc., AAPL", then "$187.42, up 3.10% over the past week"; in Spanish "187,42 US$, sube un 3,10 % en la última semana". |
+| Android menu | "Add to Watchlist" or "Remove from Watchlist", then "Open"; in Spanish "Añadir a Favoritos", "Quitar de Favoritos" and "Abrir" |
 | Swipe actions | "Watch" / "Unwatch" in Stocks, "Remove" in the Watchlist; in Spanish "Añadir" / "Quitar", up to two lines within the 88-point action. Spanish keeps the verbs of its menu items, "Añadir a Favoritos" and "Quitar de Favoritos", and the slashed star shows that "Quitar" removes a favorite, not the stock. |
 | Chart labels | "H $188.02" / "L $184.90"; in Spanish "Máx. 188,02 US$" / "Mín. 184,90 US$", kept 16 points inside the chart's edges |
 | Capsule | "Connecting…" / "Reconnecting…" / "You're offline" / "Can't reach the market" / "Live" / "Couldn't refresh"; in Spanish "Conectando…", "Reconectando…" and "En vivo", which reads naturally in every region |

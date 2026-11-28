@@ -82,9 +82,9 @@ Plan 002's [hand-offs](../../plans/002-design-spec.md#hand-offs-to-later-plans) 
 
 Plan 000 is accepted too, and plan 002's Decisions 2, 9, 10 and 11 say which of its points the spec replaces: the connection banner, the row tint, the row star, the tab's name and the change pill.
 
-Some decision records were written before this spec. Accepted records aren't rewritten: the plan that validates a record adds its result, and a changed decision gets a new record. Until then, the spec takes precedence on these points:
+Some decision records were written before this spec, and some design system cards show a design a later plan changed. Accepted records aren't rewritten: the plan that validates a record adds its result, and a changed decision gets a new record. Until then, the spec takes precedence on these points:
 
-| Record | What it says | What the spec decided |
+| Record or card | What it says | What the spec decided |
 |---|---|---|
 | [0001 Lists](../decisions/0001-lists.md) | Plan 003's spike checks fast scrolling "with live price tints" | Rows have no tint (plan 002, Decision 9), so plan 006 measures fast scrolling with live prices and one sparkline per row, as its first task, and adds the result to the record |
 | [0002 Live data](../decisions/0002-live-data.md) | Describes a "Reconnecting…" and "Offline" banner fed by the connection status | One status capsule above the tab bar (Decision 2), with the states in [`ux-foundations.md`, section 5.3](ux-foundations.md#53-connection-and-stale-prices) |
@@ -92,5 +92,6 @@ Some decision records were written before this spec. Accepted records aren't rew
 | [0004 Charts](../decisions/0004-charts.md) | Its context and check 4 describe live ticks extending the 1D chart, and check 5 a pulsing dot | The chart is still: ticks move the header, 1D gains the tail's 5-minute points, and other ranges refetch once per step, with no live dot ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)) |
 | [0005 Styling](../decisions/0005-styling.md) | Tone variants for the change pill and the price tint, and Reanimated helpers that animate colors for the tint | The change is colored text and rows have no tint, so the tone variants serve the change text, and the color-animation helpers aren't needed |
 | [0006 Localization](../decisions/0006-localization.md) | FormatJS's `PluralRules` polyfill loads with its built-in detection, only where Hermes lacks support | Number formatting uses FormatJS's `NumberFormat` polyfill on both platforms, because Hermes on iOS has no `formatToParts`, compact notation or sign display; [record 0009](../decisions/0009-number-formatting.md) records it, and 0006's header links it |
+| The `long-press` card | The iOS preview with the 1D change and a static 1D chart | The preview shows the week drawn as the row's sparkline is, with the week's change and "Past week" (plan 008, Decision 7), as [`ux-foundations.md`, section 5.2](ux-foundations.md#52-long-press-menu) describes |
 | [0008 Testing](../decisions/0008-testing.md) | Expo SDK 58 bundles jest-expo 58.0.15 | SDK 58.1.0 bundles jest-expo ~58.0.16, and plan 003 installed 58.0.16 |
 | [0010 Market API](../decisions/0010-market-api.md) | Lists among the app's needs that every chart ends at the live price | Every chart is still: ticks move the header, 1D gains the tail's 5-minute points, and other ranges refetch once per step ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)). The API is unchanged |
