@@ -7,7 +7,7 @@ import { RANGE_IDS as RANGES, type Range } from '@markets/contracts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { getDeviceSettings, useDeviceTimeZone } from '@/core/i18n';
@@ -65,11 +65,15 @@ export function changeText(change: Pick<RangeChange, 'change' | 'percent' | 'ton
   return `${ARROWS[change.tone]}${change.change}${NBSP}(${change.percent})`;
 }
 
+/**
+ * The context label's fade: a new label fades in, and the old one goes at once. An exit animation
+ * is fixed when the old label last rendered, so as a scrub started the period would fade out over
+ * the scrubbed time.
+ */
 function fade(reduced: boolean) {
   const ms = reduced ? 0 : duration.fast;
   return {
     entering: FadeIn.duration(ms).easing(easing('out')).reduceMotion(ReduceMotion.Never),
-    exiting: FadeOut.duration(ms).easing(easing('out')).reduceMotion(ReduceMotion.Never),
   };
 }
 
@@ -122,7 +126,7 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
     : stale && lastUpdated
       ? { key: 'stale', text: lastUpdated, clock: true }
       : { key: `period-${range}`, text: t(`common:period.${range}`), clock: false };
-  // The label switches at once as a scrub starts and moves, and cross-fades otherwise.
+  // The label switches at once as a scrub starts and moves, and fades in otherwise.
   const labelFade = fade(reduced || point !== undefined);
 
   const spoken = useSpokenLabel({ asset, range, dash, stale, point, live, priceText });
