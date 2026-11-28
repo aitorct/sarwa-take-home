@@ -7,7 +7,6 @@ import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { StockRowsPreview } from '@/features/markets';
-import { toggleWatched, useIsWatched } from '@/features/watchlist';
 import { LayoutDirectionProvider } from '@/ui/direction';
 
 import { ROW_SAMPLES } from '../galleryMarket';
@@ -23,18 +22,10 @@ const ROWS = [ROW_SAMPLES.up, ROW_SAMPLES.down, ROW_SAMPLES.neutral, ROW_SAMPLES
 export function StockRowSection() {
   const { t } = useTranslation('gallery');
   const [width, setWidth] = useState<number>();
-  const watchedId = ROW_SAMPLES.watched.asset.id;
-  const watched = useIsWatched(watchedId);
   const value = width === undefined ? t('stockRow.device') : t('stockRow.points', { value: width });
   return (
     <Section title={t('stockRow.title')}>
       <Note>{t('stockRow.note')}</Note>
-      <Controls>
-        <StateButton
-          label={t(watched ? 'stockRow.unwatch' : 'stockRow.watch', { symbol: watchedId })}
-          onPress={() => toggleWatched(watchedId)}
-        />
-      </Controls>
       <Note>{t('stockRow.width', { value })}</Note>
       <Controls>
         <StateButton label={t('stockRow.device')} onPress={() => setWidth(undefined)} />

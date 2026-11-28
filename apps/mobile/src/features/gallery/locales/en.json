@@ -100,12 +100,10 @@
   },
   "stockRow": {
     "title": "Stock row",
-    "note": "Up, down, unchanged and watched rows, a placeholder, and a right-to-left row. Press and hold a row for its pressed color. Stars and swipes use the real watchlist.",
+    "note": "Up, down, unchanged and watched rows, a placeholder, and a right-to-left row. Press and hold a row for its pressed color, and swipe one to watch or unwatch it: the swiped row’s star pops. Stars use the real watchlist.",
     "width": "Card width: {{value}}",
     "device": "Device",
     "points": "{{value}} pt",
-    "watch": "Watch {{symbol}}",
-    "unwatch": "Unwatch {{symbol}}",
     "rtl": "Right to left"
   },
   "sparkline": {

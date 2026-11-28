@@ -100,12 +100,10 @@
   },
   "stockRow": {
     "title": "Fila de acción",
-    "note": "Filas al alza, a la baja, sin cambios y seguida, un marcador de posición y una fila de derecha a izquierda. Mantén pulsada una fila para ver su color al pulsarla. Las estrellas y los deslizamientos usan la lista real.",
+    "note": "Filas al alza, a la baja, sin cambios y seguida, un marcador de posición y una fila de derecha a izquierda. Mantén pulsada una fila para ver su color al pulsarla, y deslízala para seguirla o dejar de seguirla: la estrella de la fila deslizada aparece con animación. Las estrellas usan la lista real.",
     "width": "Ancho de la tarjeta: {{value}}",
     "device": "Dispositivo",
     "points": "{{value}} pt",
-    "watch": "Seguir {{symbol}}",
-    "unwatch": "Dejar de seguir {{symbol}}",
     "rtl": "De derecha a izquierda"
   },
   "sparkline": {
