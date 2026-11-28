@@ -25,7 +25,7 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | Token | Value | Use |
 |---|---|---|
 | `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion; in the Biggest moves card's fade-through variant, the outgoing stock fading out |
-| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes; a logo dissolving in over its monogram (4.12) |
+| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes; a logo dissolving in over its empty circle (4.12) |
 | `duration.standard` | 200 ms | Skeleton to content cross-fade, the splash screen's exit, the loading dim, a committed Watchlist row sliding out and its slot closing, the empty Watchlist fading in, the capsule leaving, a Biggest moves tile changing stock, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
 | `duration.pulseReconnect` | 1200 ms | One loop of the connecting and reconnecting dot |
@@ -353,21 +353,21 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 ### 4.12 Logos
 
 1. **Trigger:** a company's logo arrives for a row, the iOS preview or the detail bar, from the network or from disk.
-2. **Purpose:** replaces the monogram with the company's own mark without a pop, while a logo already in memory shows at once, so scrolling and pushes never flicker.
-3. **Motion:** `expo-image`'s cross-dissolve from the monogram to the logo over `duration.fast` with `easing.fade`. A memory hit shows with no fade, through `skipOnCacheHit: 'memory'`.
+2. **Purpose:** brings in the company's own mark without a pop, from a circle in the placeholder's color, while a logo already in memory shows at once, so scrolling and pushes never flicker.
+3. **Motion:** `expo-image`'s cross-dissolve from the empty circle to the logo over `duration.fast` with `easing.fade`. A memory hit shows with no fade, through `skipOnCacheHit: 'memory'`.
 4. **Choreography:**
-   - The monogram stays underneath, so the circle is never empty, and the logo dissolves in over it, in place. The ring is drawn over both, so the edge never changes, and nothing around the logo moves or resizes.
-   - **Recycled rows** key their image by the stock's id, so a row reused for another stock never shows the previous stock's logo, even for a frame: it shows the new stock's monogram until its logo is ready, or the logo at once from memory.
+   - While the logo loads, the circle is filled with `skeleton`, the color the list's placeholder showed there, and the logo dissolves in over it, in place. A logo that arrives after the list's fade comes in from what looks like the placeholder, never from a letter: plan 009 moved the monogram to the fallback after a failure or for a company without a logo. The ring is drawn over both, so the edge never changes, and nothing around the logo moves or resizes.
+   - **Recycled rows** key their image by the stock's id, so a row reused for another stock never shows the previous stock's logo, even for a frame: it shows the empty circle until its logo is ready, or the logo at once from memory.
    - **Prefetch:** when the list arrives, every logo it names is prefetched, into memory and onto disk on iOS, and onto disk on Android, so rows further down load from the cache rather than the network. On iOS a row scrolled into view shows its logo at once. On Android, where Glide's memory cache is keyed by the image's size, a row seen for the first time since launch loads its logo from disk, and it dissolves in like any load that isn't a memory hit; from then on it shows at once.
    - **The detail bar** reuses the row's decoded image, so opened from a row its logo is in place on the push's first frame on both platforms: iOS caches each image by its address, and on Android the bar's image is laid out at the row's size and scaled down, which keeps Glide's size-keyed memory cache hitting.
    - **A failure** keeps the monogram, with no motion. A retry that succeeds dissolves in like a first load.
 5. **Haptic:** none.
 6. **Reduced motion:** the same cross-dissolve. It changes only opacity, with no movement, as 4.8's cross-fade keeps.
 7. **Acceptance criteria:**
-   - With the caches cleared and `DELAY=logos:3000`, the monogram shows, then the logo dissolves in, 50% ± 10% of the way at 75 ms ± 1 frame and opaque at 150 ms ± 1 frame, in Android's 60 fps recording; the ring and the slot move 0 px.
-   - Opened from a row, the iOS bar title's logo reports a memory hit and never shows its monogram.
+   - With the caches cleared and `DELAY=logos:3000`, the empty circle shows, then the logo dissolves in, 50% ± 10% of the way at 75 ms ± 1 frame and opaque at 150 ms ± 1 frame, in Android's 60 fps recording; the ring and the slot move 0 px.
+   - Opened from a row, the iOS bar title's logo reports a memory hit and never shows its empty circle.
    - On a cold start after one launch, every visible logo is opaque by the end of the list's skeleton fade, and none starts fading after it.
-   - Over ten flings through Stocks, no frame shows another stock's logo in a row. On iOS no row shows its monogram or fades; on Android, rows seen for the first time since launch dissolve in on the first pass, and no row fades after it.
+   - Over ten flings through Stocks, no frame shows another stock's logo in a row. On iOS no row shows its empty circle or fades; on Android, rows seen for the first time since launch dissolve in on the first pass, and no row fades after it.
 
 ### 4.13 The Biggest moves card
 
