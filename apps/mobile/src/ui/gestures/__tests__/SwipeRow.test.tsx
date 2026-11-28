@@ -192,6 +192,20 @@ describe('SwipeRow', () => {
     expect(screen.getByText('Unwatch', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
+  it('shows the next action once a drag catches the row on its way home', async () => {
+    const { rerender } = await mount();
+    const pan = await drag(SWIPE.activation + 100);
+    await step(() => pan.end({ translationX: SWIPE.activation + 100, velocityX: 0 }));
+    await act(async () => rerender({ action: UNWATCH }));
+    await wait(16);
+    expect(offset()).toBeGreaterThan(0);
+    expect(screen.getByText('Watch', { includeHiddenElements: true })).toBeOnTheScreen();
+
+    // Caught again before it covers the action: the release would unwatch, so the row says so.
+    await drag(SWIPE.activation + 20);
+    expect(screen.getByText('Unwatch', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+
   it('leaves a return alone when the row re-renders with the same key', async () => {
     const { rerender } = await mount();
     const pan = await drag(SWIPE.activation + 100);

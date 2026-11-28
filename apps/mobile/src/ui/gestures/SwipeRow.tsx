@@ -31,8 +31,9 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useLayoutDirection } from '@/ui/direction';
-import { Icon, iconScale as iconTextScale, type IconName } from '@/ui/icons';
+import { ICON_BOX_SCALE, Icon, iconScale as iconTextScale, type IconName } from '@/ui/icons';
 import { duration, feedback, spring, timing, useMotionPreference } from '@/ui/motion';
+import { ROW_TEXT_SCALE_CAP } from '@/ui/theme';
 
 import { useSwipeSlot } from './SwipeGroup';
 import {
@@ -57,10 +58,8 @@ const playToggleOn = feedback.toggleOn.play;
 const playToggleOff = feedback.toggleOff.play;
 
 /** The action's text and icon grow with the text size up to the row's cap, inside its 88 points. */
-const TEXT_SCALE_CAP = 1.3;
+const TEXT_SCALE_CAP = ROW_TEXT_SCALE_CAP;
 const ICON_SIZE = 22;
-/** How much wider than its size an icon draws: Android's glyph box, the wider of the two. */
-const ICON_BOX = 1.08;
 
 export type SwipeAction = {
   /** Tells actions apart, such as "watch" and "unwatch". */
@@ -114,14 +113,17 @@ export function SwipeRow({
   const startTravel = useSharedValue(0);
   // The icon's drawn width at the current text size, so it never fades in before it fits.
   const iconWidth =
-    ICON_SIZE * ICON_BOX * iconTextScale(useWindowDimensions().fontScale, TEXT_SCALE_CAP);
+    ICON_SIZE * ICON_BOX_SCALE * iconTextScale(useWindowDimensions().fontScale, TEXT_SCALE_CAP);
   const commitOn = useSharedValue(true);
   const width = useSharedValue(0);
   // The label's width as laid out, so it shows only once the revealed width can hold it.
   const labelWidth = useSharedValue<number>(SWIPE.width);
 
-  // The action held from the commit until the row covers it, for this row's stock only.
+  // The action held from the commit until the row covers it, for this row's stock only. `holding`
+  // mirrors it for the worklets: a drag that catches the row on its way home drops it, so the row
+  // shows the action its release would take.
   const [held, setHeld] = useState<{ key: string; action: SwipeAction } | null>(null);
+  const holding = useSharedValue(false);
   const shown = held?.key === resetKey ? held.action : action;
 
   // A recycled row shows another stock, so it drops any offset, arming and exit at once. Skipped
@@ -138,7 +140,12 @@ export function SwipeRow({
     moving.set(false);
     exiting.set(false);
     if (slot.get() === token) slot.set(null);
-  }, [resetKey, offset, armed, moving, exiting, slot, token]);
+    // A cell recycled back to the same stock mid-return mustn't show the old action again.
+    if (holding.get()) {
+      holding.set(false);
+      scheduleOnRN(setHeld, null);
+    }
+  }, [resetKey, offset, armed, moving, exiting, slot, token, holding]);
 
   // A row that unmounts while away from home, such as a removed row, frees the list's slot, or no
   // other row could swipe again.
@@ -154,6 +161,7 @@ export function SwipeRow({
     'worklet';
     armed.set(false);
     if (slot.get() === token) slot.set(null);
+    holding.set(false);
     scheduleOnRN(setHeld, null);
   };
 
@@ -179,6 +187,10 @@ export function SwipeRow({
       }
       moving.set(true);
       slot.set(token);
+      if (holding.get()) {
+        holding.set(false);
+        scheduleOnRN(setHeld, null);
+      }
       cancelAnimation(offset);
       const current = offset.get();
       startTravel.set(swipeTravel(current));
@@ -205,6 +217,7 @@ export function SwipeRow({
       if (commits) {
         if (commitOn.get()) playToggleOn();
         else playToggleOff();
+        holding.set(true);
         scheduleOnRN(commit, action);
       } else {
         // A release that doesn't commit, such as a cancel while armed, disarms at once.
