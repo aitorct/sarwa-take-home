@@ -111,6 +111,9 @@ describe('the Biggest moves card', () => {
     expect(tile(/^Biggest fall/)).toHaveAccessibilityValue({ text: 'down 2.08% over 24 hours' });
     expect(screen.getByText('▲ +3.15%')).toBeOnTheScreen();
     expect(screen.getByText('▼ −2.08%')).toBeOnTheScreen();
+    // Each tile shows its company's logo, as the rows do, which the accessible elements below leave out.
+    expect(screen.getByTestId('logo-TSLA-image', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('logo-LLY-image', { includeHiddenElements: true })).toBeTruthy();
     expect(accessibilityElements(screen.root)).toEqual([
       screen.getByRole('header'),
       tile(/^Biggest rise/),

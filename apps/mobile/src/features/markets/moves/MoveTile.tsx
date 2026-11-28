@@ -29,7 +29,7 @@ import type { ListedAsset } from '@/core/api';
 import type { Leader } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { Icon, ICON_BOX_SCALE } from '@/ui/icons';
-import { Monogram } from '@/ui/logo';
+import { AssetLogo } from '@/ui/logo';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonBlock } from '@/ui/skeleton';
 
@@ -95,7 +95,13 @@ function TileStock({
 }) {
   return (
     <View style={styles.content(textScale)}>
-      <Monogram id={asset.id} symbol={asset.symbol} scale={textScale} size={TILE_LOGO_SIZE} />
+      <AssetLogo
+        id={asset.id}
+        symbol={asset.symbol}
+        logoUrl={asset.logoUrl}
+        scale={textScale}
+        size={TILE_LOGO_SIZE}
+      />
       <View style={styles.text}>
         <Text style={styles.symbol} numberOfLines={1} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
           {asset.symbol}
