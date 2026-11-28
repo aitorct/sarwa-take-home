@@ -1,7 +1,8 @@
 // The chart and its range selector, as one section of the detail screen. It assembles the drawn
 // range's series, resamples its body once per change of the history, the tail or the reference,
-// puts the live price at its end on every tick, prepares each point's text after the commit that
-// draws it, and hands the scrub its frozen values (plan 007, Decisions 3 to 8).
+// prepares each point's text after the commit that draws it, and hands the scrub its frozen values
+// (plan 007, Decisions 3 to 8). The chart is still: live ticks move the header, never the line, so
+// the chart changes only when 1D gains a 5-minute point or a range refetches.
 import type { Range } from '@markets/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +29,7 @@ import { PriceChart, type ChartLabels } from './PriceChart';
 import { keepText, keptBody, keptSeries, keptText } from './kept';
 import { extremes, type ChartPoint } from './resample';
 import type { ScrubStore } from './scrub';
-import { liveEnd, type ChartSeries } from './series';
+import type { ChartSeries } from './series';
 import type { RangeView } from './useRangeView';
 
 export type ChartSectionProps = {
@@ -114,7 +115,7 @@ export function ChartSection({
   const series = scrubbing ? held : computed;
 
   const body = useMemo(() => (series ? keptBody(series) : undefined), [series]);
-  const end = useMemo(() => (series ? liveEnd(series, headline) : undefined), [series, headline]);
+  const end = series?.end;
   const points = useMemo<ChartPoint[] | undefined>(
     () => (body && end ? [...body, end] : undefined),
     [body, end],
@@ -122,7 +123,7 @@ export function ChartSection({
 
   // Each point's text, prepared right after the commit that first draws the body, so it never
   // delays the morph's first frame; the scrub waits for it. A body drawn before keeps its text, so
-  // switching back to a range prepares nothing, and a tick prepares the end alone.
+  // switching back to a range prepares nothing.
   const optionsKey = `${locale}|${hour12}|${timeZone}|${precision}`;
   const [prepared, setPrepared] = useState<{
     body: ChartPoint[];
@@ -174,15 +175,17 @@ export function ChartSection({
     if (range === '1D' && (moved || heldLine || spiked)) invalidate(id, '1D');
   }, [range, referenceTs, heldLine, spiked, invalidate, id]);
 
-  // The labels, and the prices the chart's spoken summary reads with them.
+  // The labels, and the prices the chart's spoken summary reads with them. On 1D they read the
+  // tiles' values, so they're equal by construction, and change only when those values do.
+  const dayHigh = range === '1D' ? dayRange?.high : undefined;
+  const dayLow = range === '1D' ? dayRange?.low : undefined;
   const labels = useMemo<
     (ChartLabels & { highPrice: string; lowPrice: string }) | undefined
   >(() => {
     if (!points || points.length === 0) return undefined;
     const { high, low } = extremes(points);
-    // On 1D the labels read the tiles' values, so they're equal by construction.
-    const highPrice = range === '1D' && dayRange ? dayRange.high : points[high]!.price;
-    const lowPrice = range === '1D' && dayRange ? dayRange.low : points[low]!.price;
+    const highPrice = dayHigh ?? points[high]!.price;
+    const lowPrice = dayLow ?? points[low]!.price;
     const highText = formatPrice(highPrice, { locale, precision });
     const lowText = formatPrice(lowPrice, { locale, precision });
     return {
@@ -193,7 +196,7 @@ export function ChartSection({
       highPrice: highText,
       lowPrice: lowText,
     };
-  }, [points, range, dayRange, t, locale, precision]);
+  }, [points, dayHigh, dayLow, t, locale, precision]);
 
   // The scrub's callback stays the same across ticks, so the chart's UI-thread reaction that calls
   // it isn't registered again on every tick; it reads the latest prepared values from a ref.
@@ -244,7 +247,6 @@ export function ChartSection({
               points={points}
               rangeKey={range!}
               dataKey={body}
-              liveDot={range === '1D'}
               stale={stale}
               dimmed={phase === 'dimmed'}
               scrubbable={phase === 'ready' && preparedAll !== undefined}

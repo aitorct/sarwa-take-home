@@ -17,14 +17,12 @@ const PLATFORM: PlatformName = Platform.OS === 'android' ? 'android' : 'ios';
 export const duration = {
   /** The star's press-in. */
   press: 100,
-  /** Label, glyph, tone and arrow swaps; star fades; the scrub cursor; capsule content swaps. */
+  /** Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps. */
   fast: 150,
   /** Skeleton to content, the loading dim, a Watchlist row sliding out, the capsule leaving. */
   standard: 200,
   /** The range morph. */
   morph: 350,
-  /** One loop of the live dot's halo. */
-  pulseLive: 1600,
   /** One loop of the connecting and reconnecting dot. */
   pulseReconnect: 1200,
   /** One skeleton sweep. */

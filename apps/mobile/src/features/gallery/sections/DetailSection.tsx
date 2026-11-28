@@ -117,7 +117,6 @@ export function DetailSection() {
             points={points}
             rangeKey={String(range)}
             dataKey={points}
-            liveDot={range === 0}
             stale={stale}
             dimmed={dimmed}
             scrubbable={!dimmed}

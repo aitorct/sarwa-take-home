@@ -1,13 +1,12 @@
 // The detail chart, as plan 007, Decisions 2 to 7 and 13, describe. Victory Native measures the
 // canvas, owns the scales and the press gesture, and hands over each point's canvas position; the
-// app draws the line, fill, reference line, live dot and scrub on those points, and morphs them
+// app draws the line, fill, reference line and scrub on those points, and morphs them
 // with its own hook, because Victory's `animate` remounts the path. The high and low labels and
 // the time chip are React Native text over the canvas, so they follow the system's text size.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
-  Canvas,
   Circle,
   DashPathEffect,
   Group,
@@ -27,8 +26,6 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
-  withDelay,
-  withRepeat,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -53,9 +50,6 @@ import { useChartMotion, type ChartShapes } from './useChartMotion';
 
 /** The plot's height: the line's travel from the high to the low. */
 export const PLOT_HEIGHT = 240;
-/** The live dot's radius; its halo grows to 2.5 times it. */
-const DOT = 4;
-const HALO = DOT * 2.5;
 /** Chart text grows with the system's text size up to this scale, so the chart keeps its height. */
 export const CHART_TEXT_SCALE_CAP = 1.3;
 /** The time chip's vertical padding. */
@@ -63,11 +57,9 @@ const CHIP_PADDING = 4;
 
 // Built once on the JavaScript thread; worklets capture the configs themselves.
 // A scrub's start and end dissolve evenly, linear over `duration.fast`: the cursor, the dim after it,
-// the fill, the labels, the time chip and the live dot all follow one value. An ease-out did most of
-// its change in the first frame and read as a snap.
+// the fill, the labels and the time chip all follow one value. An ease-out did most of its change
+// in the first frame and read as a snap.
 const SCRUB_FADE = timing(duration.fast, 'fade');
-const PULSE = timing(duration.pulseLive, 'linear');
-const DOT_FADE = timing(duration.fast, 'out');
 const DIM = timing(duration.standard, 'fade');
 const BRIGHTEN = timing(duration.morph, 'move');
 // The labels' fades in a range switch: out as the morph starts, in over its last duration.fast.
@@ -101,14 +93,12 @@ export type ChartLabels = Readonly<{
 }>;
 
 export type PriceChartProps = {
-  /** The drawn points: the same count for every range, ending at the live price. */
+  /** The drawn points: the same count for every range, ending at the range's latest point. */
   points: readonly ChartPoint[];
   /** The range drawn; a new one morphs. */
   rangeKey: string;
   /** The range's fetched data; a new one with the same range cross-fades. */
   dataKey: unknown;
-  /** The live dot, on 1D while the line follows the live price. */
-  liveDot: boolean;
   stale: boolean;
   /** The line dims while a slow range loads. */
   dimmed: boolean;
@@ -141,7 +131,7 @@ function normalized(points: readonly ChartPoint[]): Datum[] {
 }
 
 export function PriceChart(props: PriceChartProps) {
-  const { points, liveDot, scrubbable, scrub, onScrub, labels, scrollGesture } = props;
+  const { points, scrubbable, scrub, onScrub, labels, scrollGesture } = props;
   const { width, fontScale } = useWindowDimensions();
   const band = chartBand(fontScale);
   const height = PLOT_HEIGHT + band * 2;
@@ -179,15 +169,6 @@ export function PriceChart(props: PriceChartProps) {
     return Gesture.Race(pan);
   }, [scrub, scrubbable, scrollGesture]);
 
-  // The live dot draws on a canvas of its own over the chart, so its pulse redraws two circles
-  // rather than every path in the chart on each frame. The chart's layers write where the line
-  // ends, its color and its dim here.
-  const dot = {
-    end: useSharedValue({ x: -100, y: -100 }),
-    color: useSharedValue('transparent'),
-    dim: useSharedValue(1),
-  };
-
   // Where the labels sit, from Victory's scales, written on every new scale without a render.
   // Unknown until the chart's first scale, and hidden until then.
   const labelPositions = useSharedValue({ highX: NaN, highY: NaN, lowX: NaN, lowY: NaN });
@@ -210,18 +191,17 @@ export function PriceChart(props: PriceChartProps) {
         xKey="ts"
         yKeys={['value']}
         explicitSize={{ width, height }}
-        // The bands hold the labels and the time chip; with the live dot, the line ends inset by
-        // the halo's radius, so the pulse is never cut by the screen's edge. Padding rather than
-        // domain padding, which Victory's rounding would widen.
-        padding={{ top: band, bottom: band, left: 0, right: liveDot ? HALO : 0 }}
+        // The bands hold the labels and the time chip, and the line runs edge to edge. Padding
+        // rather than domain padding, which Victory's rounding would widen.
+        padding={{ top: band, bottom: band, left: 0, right: 0 }}
         customGestures={gesture}
         onScaleChange={onScaleChange}
         // No axes, ticks or frame: the line, its labels and the reference line say it all.
         xAxis={{ tickCount: 0, lineWidth: 0, labelColor: 'transparent' }}
         yAxis={[{ tickCount: 0, lineWidth: 0, labelColor: 'transparent' }]}
         frame={{ lineWidth: 0 }}
-        // Victory clips its children to the plot, which would cut the dot, its halo and the
-        // stroke at the peaks, so the chart draws outside it.
+        // Victory clips its children to the plot, which would cut the scrub's dot and the stroke
+        // at the peaks, so the chart draws outside it.
         renderOutside={({ points: drawn, yScale }) => (
           <ChartLayers
             {...props}
@@ -231,25 +211,11 @@ export function PriceChart(props: PriceChartProps) {
             referenceY={yScale(data[0]?.value ?? 0.5)}
             band={band}
             reduced={reduced}
-            dot={dot}
           />
         )}
       >
         {() => null}
       </CartesianChart>
-      <View style={styles.overlay} pointerEvents="none">
-        <Canvas style={styles.dotCanvas(width, height)}>
-          <LiveDot
-            shown={liveDot}
-            end={dot.end}
-            color={dot.color}
-            dim={dot.dim}
-            stale={props.stale}
-            scrubVisible={scrub.visible}
-            reduced={reduced}
-          />
-        </Canvas>
-      </View>
       <ExtremeLabels {...props} positions={labelPositions} band={band} reduced={reduced} />
       <TimeChip scrub={scrub} band={band} />
     </View>
@@ -277,22 +243,6 @@ function useScrubFeedback({
   const armed = useSharedValue<Armed>(ARMED);
   const lastHapticAt = useSharedValue<number | undefined>(undefined);
   const { visible } = scrub;
-
-  // A tick during a scrub moves the line's end, and can rescale every point, while the finger holds
-  // still, so the cursor follows its matched point to where the point is now drawn.
-  useAnimatedReaction(
-    () => scrub.positions.get(),
-    (positions, previous) => {
-      if (positions === previous) return;
-      const index = scrub.index.get();
-      if (index < 0) return;
-      const x = positions.xs[index];
-      const y = positions.ys[index];
-      if (x === undefined || y === undefined) return;
-      scrub.x.set(x);
-      scrub.y.set(y);
-    },
-  );
 
   useAnimatedReaction(
     () => scrub.index.get(),
@@ -327,15 +277,7 @@ function useScrubFeedback({
   );
 }
 
-/** What the chart's layers tell the live dot's canvas. */
-type DotValues = {
-  end: SharedValue<{ x: number; y: number }>;
-  color: SharedValue<string>;
-  dim: SharedValue<number>;
-};
-
 type LayersProps = PriceChartProps & {
-  dot: DotValues;
   drawn: PointsArray;
   width: number;
   height: number;
@@ -356,7 +298,6 @@ function ChartLayers({
   scrub,
   reduced,
   band,
-  dot,
 }: LayersProps) {
   const { theme } = useUnistyles();
   const { path: line } = useLinePath(drawn, { curveType: 'monotoneX' });
@@ -376,7 +317,7 @@ function ChartLayers({
   const shapes = useMemo<ChartShapes>(() => ({ line, fill, referenceY }), [line, fill, referenceY]);
   const motion = useChartMotion(shapes, { rangeKey, dataKey, reduceMotion: reduced });
 
-  // Stale turns the line and dot gray; a slow range dims the line and fill.
+  // Stale turns the line gray; a slow range dims the line and fill.
   const staleness = useSharedValue(stale ? 1 : 0);
   useEffect(() => {
     staleness.set(
@@ -412,26 +353,6 @@ function ChartLayers({
   const previousLine = useDerivedValue(() => motion.previous.get()?.line ?? motion.line.get());
   const previousFill = useDerivedValue(() => motion.previous.get()?.fill ?? motion.fill.get());
   const hasPrevious = useDerivedValue(() => (motion.previous.get() ? 1 : 0));
-
-  // The live dot's canvas follows the drawn line's end, through ticks and morphs alike, and takes
-  // the line's color and dim.
-  useAnimatedReaction(
-    () => {
-      const path = motion.line.get();
-      return typeof path?.getLastPt === 'function' ? path.getLastPt() : null;
-    },
-    (end) => {
-      if (end) dot.end.set({ x: end.x, y: end.y });
-    },
-  );
-  useAnimatedReaction(
-    () => lineColor.get(),
-    (color) => dot.color.set(color),
-  );
-  useAnimatedReaction(
-    () => dim.get(),
-    (value) => dot.dim.set(value),
-  );
 
   const referenceStart = useDerivedValue(() => vec(0, motion.referenceY.get()));
   const referenceEnd = useDerivedValue(() => vec(width, motion.referenceY.get()));
@@ -486,85 +407,6 @@ function ChartLayers({
         </Group>
       </Group>
       <ScrubCursor scrub={scrub} top={band} bottom={height} />
-    </Group>
-  );
-}
-
-/**
- * The live dot on 1D, plan 007, Decision 13, on a canvas of its own over the chart, so the pulse
- * never redraws the chart's paths: it sits on the drawn line's end, which the chart's layers read
- * from the path on the UI thread, so it follows a tick and a morph alike. A halo grows from 1 to 2.5 times the
- * dot while fading from 0.35 to 0, repeating over `duration.pulseLive`, and stops while stale. While
- * scrubbing, the header shows the scrubbed point rather than the current price, so the dot and its
- * halo fade out as the cursor fades in, and back as it fades out, the loop restarting at scale 1,
- * where the dot covers the halo.
- * Leaving 1D, the dot fades out over `duration.fast` as the line's end moves away; arriving on 1D,
- * it fades in over the morph's last `duration.fast`.
- */
-function LiveDot({
-  shown,
-  end,
-  color,
-  dim,
-  stale,
-  scrubVisible,
-  reduced,
-}: {
-  shown: boolean;
-  end: SharedValue<{ x: number; y: number }>;
-  color: SharedValue<string>;
-  dim: SharedValue<number>;
-  stale: boolean;
-  scrubVisible: SharedValue<number>;
-  reduced: boolean;
-}) {
-  const present = useSharedValue(shown ? 1 : 0);
-  useEffect(() => {
-    if (reduced) present.set(shown ? 1 : 0);
-    else if (shown) present.set(withDelay(duration.morph - duration.fast, withTiming(1, DOT_FADE)));
-    else present.set(withTiming(0, DOT_FADE));
-  }, [present, reduced, shown]);
-
-  const pulse = useSharedValue(0);
-  const pulsing = shown && !reduced && !stale;
-  const wasPulsing = useRef(false);
-  useEffect(() => {
-    if (pulsing) {
-      pulse.set(0);
-      pulse.set(withRepeat(withTiming(1, PULSE), -1, false));
-    } else if (stale && wasPulsing.current) {
-      // Going stale, the halo finishes its fade and stops, so no ring is left frozen.
-      const remaining = Math.round((1 - pulse.get()) * duration.pulseLive);
-      pulse.set(withTiming(1, timing(remaining, 'linear')));
-    } else {
-      // At rest: at the loop's end while stale, where the halo is clear, and at its start
-      // otherwise, where the dot covers it.
-      pulse.set(stale ? 1 : 0);
-    }
-    wasPulsing.current = pulsing;
-  }, [pulse, pulsing, stale]);
-  // A release starts the loop again at scale 1, so the halo never reappears mid-pulse.
-  useAnimatedReaction(
-    () => scrubVisible.get() >= 1,
-    (full, wasFull) => {
-      if (wasFull && !full && pulsing) {
-        pulse.set(0);
-        pulse.set(withRepeat(withTiming(1, PULSE), -1, false));
-      }
-    },
-  );
-
-  const cx = useDerivedValue(() => end.get().x);
-  const cy = useDerivedValue(() => end.get().y);
-  const haloRadius = useDerivedValue(() => DOT * (1 + 1.5 * pulse.get()));
-  const haloOpacity = useDerivedValue(
-    () => 0.35 * (1 - pulse.get()) * (1 - scrubVisible.get()) * present.get() * dim.get(),
-  );
-  const dotOpacity = useDerivedValue(() => (1 - scrubVisible.get()) * present.get() * dim.get());
-  return (
-    <Group>
-      <Circle cx={cx} cy={cy} r={haloRadius} color={color} opacity={haloOpacity} />
-      <Circle cx={cx} cy={cy} r={DOT} color={color} opacity={dotOpacity} />
     </Group>
   );
 }
@@ -729,7 +571,6 @@ const styles = StyleSheet.create((theme) => ({
   chart: (height: number) => ({ height, width: '100%' }),
   // The chart doesn't mirror in right-to-left layouts, so neither does what's laid over it.
   overlay: { ...StyleSheet.absoluteFill, direction: 'ltr' },
-  dotCanvas: (width: number, height: number) => ({ width, height }),
   label: {
     ...theme.typography.chartLabel,
     color: theme.colors.textSecondary,
