@@ -1,9 +1,9 @@
 // The row's one accessible element, which also handles its press, as plan 006, Decision 2, places
 // it. A tap opens the stock in the current tab's stack, and press-in prefetches its detail and 1D
-// history. Screen readers get the name and
-// symbol as the label, the live price and change in words as the value, and watching as an action,
-// so the swipe is never the only way (docs/design/ux-foundations.md, section 2). The row's parts
-// arrive as children, so a tick re-renders this element without re-rendering them.
+// history. Screen readers get the name and symbol as the label, the live price and change in words
+// as the value, and watching as an action, so the swipe is never the only way
+// (docs/design/ux-foundations.md, section 2). The row's parts arrive as children, so a tick
+// re-renders this element without re-rendering them.
 //
 // The long-press is the recycled-row check's stand-in until plan 008 builds the menus: one action
 // on iOS through Link.Menu, a press on Android, both toggling the watchlist in development builds
@@ -129,8 +129,8 @@ export function RowA11y({
       </Link.Trigger>
       {__DEV__ && Platform.OS === 'ios' ? (
         <Link.Menu>
-          <Link.MenuAction icon="star" onPress={() => toggleWatched(id)}>
-            {t('watchlist:actions.add')}
+          <Link.MenuAction icon={watched ? 'star.slash' : 'star'} onPress={() => toggleWatched(id)}>
+            {t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}
           </Link.MenuAction>
         </Link.Menu>
       ) : null}
