@@ -343,7 +343,11 @@ function ChartLayers({
     interpolateColor(staleness.get(), [0, 1], [theme.colors.chartLine, theme.colors.stale]),
   );
   const fillTop = useDerivedValue(() =>
-    interpolateColor(staleness.get(), [0, 1], [theme.colors.chartFill, `${theme.colors.stale}29`]),
+    interpolateColor(
+      staleness.get(),
+      [0, 1],
+      [theme.colors.chartFill, theme.colors.chartFillStale],
+    ),
   );
   const fillColors = useDerivedValue(() => [
     fillTop.get(),

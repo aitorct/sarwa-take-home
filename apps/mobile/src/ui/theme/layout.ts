@@ -9,6 +9,9 @@ export const ROW_TEXT_SCALE_CAP = 1.3;
 /** The watched star's size in a row, before the text scale. */
 export const STAR_SIZE = 14;
 
+/** A row's monogram or logo circle, before the text scale. */
+export const MONOGRAM_SIZE = 36;
+
 export const space = {
   /** Gap between a symbol and its watched star; between price and change. */
   1: 4,
@@ -38,6 +41,10 @@ export const radius = {
   tile: 14,
   /** Grouped cards: the list card and About. */
   card: 16,
+  /** The Biggest moves card's tonal frame. */
+  frame: 20,
+  /** The Biggest moves tiles, concentric with the frame across its 8-point padding. */
+  frameTile: 12,
   /** The long-press preview. */
   preview: 22,
   /** Android's status snackbar, Material's extra-small corner. */

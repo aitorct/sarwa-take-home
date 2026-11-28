@@ -13,19 +13,24 @@ const PAIRS: [keyof ColorTokens, keyof ColorTokens, number][] = [
           [foreground, background, TEXT] as [keyof ColorTokens, keyof ColorTokens, number],
       ),
   ),
+  ...(['textPrimary', 'textSecondary', 'textTertiary', 'accent', 'up', 'down'] as const).map(
+    (foreground) =>
+      [foreground, 'surfacePressed', TEXT] as [keyof ColorTokens, keyof ColorTokens, number],
+  ),
+  ['textPrimary', 'appBarScrolled', TEXT],
+  ['textSecondary', 'appBarScrolled', TEXT],
   ['onAccent', 'accent', TEXT],
   ['onInverseSurface', 'inverseSurface', TEXT],
   ['onInverseSecondary', 'inverseSurface', CONTROL],
   ['inverseAccent', 'inverseSurface', CONTROL],
   ['accent', 'navIndicator', CONTROL],
+  // The Biggest moves card's title and period on its frame.
+  ['onTonalFrame', 'tonalFrame', TEXT],
+  ['textSecondary', 'tonalFrame', TEXT],
   ['monogramInk', 'monogram1', TEXT],
   ['monogramInk', 'monogram2', TEXT],
   ['monogramInk', 'monogram3', TEXT],
   ['monogramInk', 'monogram4', TEXT],
-  ['monogramInk', 'monogram5', TEXT],
-  ['monogramInk', 'monogram6', TEXT],
-  ['monogramInk', 'monogram7', TEXT],
-  ['monogramInk', 'monogram8', TEXT],
   ['textSecondary', 'separator', TEXT],
   ['textPrimary', 'separator', TEXT],
 ];
@@ -45,7 +50,7 @@ function contrastRatio(foreground: string, background: string): number {
 
 describe('contrast', () => {
   it('covers every pair in the spec', () => {
-    expect(PAIRS).toHaveLength(33);
+    expect(PAIRS).toHaveLength(39);
   });
 
   describe.each([
@@ -58,7 +63,7 @@ describe('contrast', () => {
     });
 
     it('shows skeleton-elevated on surface-elevated as skeleton shows on surface', () => {
-      // tokens.md: 1.16 and 1.19 against 1.16 and 1.22; skeleton itself would be 1.09 in dark.
+      // tokens.md: 1.18 and 1.26 against 1.18 and 1.24.
       const elevated = contrastRatio(colors.skeletonElevated, colors.surfaceElevated);
       const card = contrastRatio(colors.skeleton, colors.surface);
       expect(Math.abs(elevated - card)).toBeLessThan(0.05);
@@ -66,7 +71,7 @@ describe('contrast', () => {
   });
 
   it('matches the spec for a known pair', () => {
-    // tokens.md gives 17.18:1 for text-primary on bg in light.
-    expect(contrastRatio(lightColors.textPrimary, lightColors.bg)).toBeCloseTo(17.18, 2);
+    // tokens.md gives 16.75:1 for text-primary on bg in light.
+    expect(contrastRatio(lightColors.textPrimary, lightColors.bg)).toBeCloseTo(16.75, 2);
   });
 });
