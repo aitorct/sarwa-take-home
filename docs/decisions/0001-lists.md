@@ -6,6 +6,7 @@
 | Date | 2026-11-26 |
 | Decided in | [000 Approach](../../plans/000-approach.md) |
 | Validated by | The spike in plan 003 |
+| Partly replaced by | [0012](0012-watchlist-list.md), for the Watchlist |
 
 ## Context
 
