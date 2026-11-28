@@ -16,7 +16,7 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { duration, timing, useMotionPreference } from '@/ui/motion';
+import { duration, timing } from '@/ui/motion';
 
 import { CapsuleBody } from './CapsuleBody';
 import { useReduceTransparency } from './reduceTransparency';
@@ -34,10 +34,10 @@ type Size = { width: number; height: number };
 
 /**
  * The capsule's size: set at once for its first message, then moving to each new one's measured
- * size, or set at once under reduced motion.
+ * size. It moves under reduced motion too, as motion.md, section 4.9, keeps it: a size change moves
+ * nothing across the screen.
  */
 function useCapsuleSize(showing: boolean) {
-  const reduced = useMotionPreference();
   const [target, setTarget] = useState<Size>();
   const width = useSharedValue(0);
   const height = useSharedValue(0);
@@ -46,7 +46,7 @@ function useCapsuleSize(showing: boolean) {
 
   const onMeasure = (event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout;
-    if (target === undefined || reduced) {
+    if (target === undefined) {
       width.set(next.width);
       height.set(next.height);
     } else {
