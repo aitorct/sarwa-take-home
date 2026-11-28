@@ -148,8 +148,8 @@ The check ran while this plan was drafted, on the real Watchlist on both devices
 
 **Decision,** Aitor's: the preview shows the 1W range drawn like the row's sparkline.
 
-- **Anatomy,** on `surface-elevated`: the monogram at 36 points; the name in `row-symbol` over the symbol in `row-name` with the watched star; the live price in `price-display`, shrinking to fit rather than truncating; the 1W change, such as "▲ +3.10%", in `change-detail` in its tone, with "Past week" after it in `context-label` and `text-secondary`; then the week's line.
-- **Spacing:** 16 points at the top and sides and 12 at the bottom; 12 below the header, 4 between the price and the change, 8 above the line. The line is at least 56 points tall. The preview is `min(370, window width − 32)` wide and 210 points tall at the default text size; its text scales up to the row's cap, and it grows taller rather than shrinking the line.
+- **Anatomy,** on `surface-elevated`: the row's own header, the monogram at 36 points, growing with the text as in the row, and the symbol in `row-symbol` with the watched star over the name in `row-name`, one line, truncating, so the bold word stays the same as the preview lifts out of the row; the live price in `price-display`, shrinking to fit rather than truncating; the 1W change, such as "▲ +3.10%", in `change-detail` in its tone, with "Past week" after it in `context-label` and `text-secondary`; then the week's line.
+- **Spacing:** 16 points on every side; 12 below the header, 4 between the price and the change, 12 above the line. The line is 96 points tall at every text size, about 3.5:1 at full width, near the app's other charts. The preview is `min(370, window width − 32)` wide and 256 points tall at the default text size; its text scales up to the row's cap, and it grows taller, to 291 points, rather than shrinking the line. The header alone is 124 points.
 - **The line** uses the sparkline's renderer: d3-shape's monotone curve through `drawSparkline` into a Skia path, stroked at 2 points with round caps, since 1.6 reads as a hairline next to a 40-point price, inset by half its stroke, with no fill, axes or dot, and time running left to right in every layout. Its tone comes from the week's displayed change, `up`, `down` or `neutral`.
 - **The data:** `useAssetHistory(id, '1W')`. A pure `weekLine(history, headline)` appends the live price after the last point, at the later of its time and the last point's, so the line ends where the price is and its end follows ticks, as a sparkline's does; a new weekly high or low rescales it at once. The change compares the live price with the week's first point through `changeRatio`, so the number and the line always agree, and its tone comes from the displayed value, as record 0009 decides.
 - **Loading:** press-in on iOS prefetches the 1W history with the detail and the 1D history. Until the week arrives, the change shows a block sized to "▲ +00.00%" and the line a still skeleton line, as one opaque layer over the content; "Past week" shows at once. Once the week has laid out, the layer fades over `duration.standard` with `easing.fade`, as `motion.md` 4.8 describes. The block shimmers after `delay.dimLoading`. A cached week shows with no skeleton. In dark mode the skeleton uses a new `skeleton-elevated` token, `#2B303A`, since `skeleton` nearly vanishes on `surface-elevated` (about 1.09:1); light keeps `skeleton`'s value.
@@ -164,6 +164,8 @@ The check ran while this plan was drafted, on the real Watchlist on both devices
 - **The 24-hour change beside a 1W line,** where the number and the line would disagree.
 - **A line with no live end,** which would stop short of the price shown above it.
 - **Skeleton blocks for the whole line area,** a heavy slab standing in for a 2-point stroke.
+- **A 56-point line in a 210-point preview,** about 6:1, which flattened the week next to the app's other charts at about 2:1. Aitor asked for more height after testing, and the product designer proposed 96.
+- **The name over the symbol,** as plan 002's `long-press` card drew it, which swapped the row's bold word as the preview lifted. Aitor asked why it differed from the row, and the product designer found no reason for it.
 
 ### 8. A screen reader's removal moves focus once the row has gone and the confirmation has been spoken
 
@@ -252,18 +254,18 @@ RowA11y ─▶ press-in prefetch: detail, 1D, and 1W on iOS
 
 ```
 ┌──────────────────────────────────────────┐
-│ (A)  Apple Inc.                          │  16 top and sides; monogram 36; name in row-symbol
-│      AAPL ★                              │  symbol in row-name with the watched star
+│ (A)  AAPL ★                              │  16 on every side; monogram 36; the row's identity:
+│      Apple Inc.                          │  symbol in row-symbol with the star, name in row-name
 │                                          │  12
 │ $187.42                                  │  price-display, live, shrinks to fit
 │ ▲ +3.10%  Past week                      │  4 above; change-detail in its tone, context-label
-│                         ╭─╮   ╭──╮       │  8 above
-│  ╭──╮     ╭───╮   ╭────╯  ╰───╯   ╰─     │  the week's line, 2 points, at least 56 tall
-│ ─╯  ╰─────╯   ╰───╯                      │  12 bottom
+│                         ╭─╮   ╭──╮       │  12 above
+│  ╭──╮     ╭───╮   ╭────╯  ╰───╯   ╰─     │  the week's line, 2 points, 96 tall
+│ ─╯  ╰─────╯   ╰───╯                      │  16 bottom
 └──────────────────────────────────────────┘
 ```
 
-Header only: the monogram, name, symbol and price, sized to them.
+Header only: the monogram, symbol, name and price, 124 points.
 
 ### Microinteractions
 
@@ -402,7 +404,7 @@ Also on removing:
 
 **The preview:**
 
-- It shows the monogram, name, symbol with the watched star, live price, the 1W change with "Past week" and the week's line, green for a rising week and red for a falling one, with no fill, axes or dot.
+- It shows the monogram, the symbol with the watched star over the name, live price, the 1W change with "Past week" and the week's line, green for a rising week and red for a falling one, with no fill, axes or dot.
 - The change equals the live price against the week's first point, and the line ends at the live price; both update with ticks.
 - With `DELAY=history:1W:3000`, the skeleton shows, then fades into the line, and the preview's size doesn't change.
 - With `FAIL=history:1W` set before the press, the preview shows the header only; set while it's open, the size holds and the change shows "—".
