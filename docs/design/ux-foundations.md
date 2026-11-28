@@ -342,7 +342,7 @@ The stream counts as connected once it sends the latest prices the app asked for
 
 ### 5.4 Cold launch
 
-1. The splash screen hides on the first frame, without waiting for the network.
+1. The splash screen shows the mark's line, about 100 points or dp wide, on the theme's `bg`: in the accent in light, and in the dark accent in dark, where the light one would reach only 3.3:1. It cross-fades into the first frame over `duration.standard`, without waiting for the network. On Android, the window behind the first render takes the same `bg`, so no gray shows between the splash screen and Stocks.
 2. Stocks shows skeleton rows. Stars and an empty Watchlist are already known from storage.
 3. The list arrives, and the Biggest moves card and the rows cross-fade in with the list's prices.
 4. The stream's snapshot updates prices, and ticks keep them live from then on.
