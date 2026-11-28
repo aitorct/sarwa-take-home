@@ -24,6 +24,7 @@ import { direction } from '@/lib/decimal';
 import { formatPrice } from '@/lib/format';
 import { duration, easing } from '@/ui/motion';
 import { RangeSelector } from '@/ui/native';
+import { SkeletonProvider } from '@/ui/skeleton';
 
 import { useRangeChange } from '../header/rangeChange';
 import { useRangeOptions } from '../rangeOptions';
@@ -289,7 +290,13 @@ export function ChartSection({
             />
           </Animated.View>
         ) : (
-          <ChartPlaceholder error={phase === 'error'} onRetry={view.retry} />
+          // The line shimmers while the range loads, as the screen's other skeletons do, and holds
+          // still while the capsule explains an outage or after an error.
+          <SkeletonProvider
+            state={phase === 'loading' && view.fetching && !stale ? 'running' : 'stopped'}
+          >
+            <ChartPlaceholder error={phase === 'error'} onRetry={view.retry} />
+          </SkeletonProvider>
         )}
       </LayoutAnimationConfig>
       <View style={styles.selector}>

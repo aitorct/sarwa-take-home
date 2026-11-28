@@ -18,6 +18,7 @@ import Animated, {
   Easing,
   ReduceMotion,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -100,6 +101,32 @@ export function SkeletonProvider({
   }, [state, run, progress, shown, showing]);
 
   return <SkeletonClock value={{ progress, shown }}>{children}</SkeletonClock>;
+}
+
+export type SkeletonBand = {
+  /** The band's start edge, in screen points, flipped in right-to-left layouts. */
+  start: SharedValue<number>;
+  /** The band's width, in points. */
+  width: number;
+  /** The band's opacity, faded out when the shimmer stops. */
+  shown: SharedValue<number>;
+};
+
+/**
+ * The screen's band, for a placeholder that draws its own sheen, such as the chart's Skia line; null
+ * outside a provider, where nothing shimmers.
+ */
+export function useSkeletonBand(): SkeletonBand | null {
+  const clock = use(SkeletonClock);
+  const window = useWindowDimensions().width;
+  const rtl = useLayoutDirection() === 'rtl';
+  const band = window * BAND_SHARE;
+  const start = useDerivedValue(() => {
+    if (!clock) return -band;
+    const travel = -band + clock.progress.get() * (window + band);
+    return rtl ? window - travel - band : travel;
+  });
+  return clock ? { start, width: band, shown: clock.shown } : null;
 }
 
 /** A placeholder block in the `skeleton` color, swept by the screen's band. */
