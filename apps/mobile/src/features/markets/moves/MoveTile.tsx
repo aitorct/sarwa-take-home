@@ -353,7 +353,7 @@ const styles = StyleSheet.create((theme) => ({
   // Side by side, each takes half the frame; stacked, each takes its whole width.
   slot: (tiles: TileLayout) => (tiles === 'stacked' ? {} : { flex: 1, minWidth: 0 }),
   tile: {
-    paddingTop: 10,
+    paddingTop: TILE_PADDING,
     paddingBottom: theme.space[3],
     paddingHorizontal: TILE_PADDING,
     gap: theme.space[1],

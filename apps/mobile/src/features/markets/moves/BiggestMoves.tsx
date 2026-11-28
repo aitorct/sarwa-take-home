@@ -21,7 +21,7 @@ import { delay } from '@/ui/motion';
 
 import { ROW_TEXT_SCALE_CAP, type RowLayout } from '../row/layout';
 import { MoveTile, TilePlaceholder } from './MoveTile';
-import { FRAME_PADDING, TILE_GAP, type TileLayout } from './tileLayout';
+import { FRAME_PADDING, TILE_GAP, type TileLayout, TILE_PADDING } from './tileLayout';
 
 /** The frame, its header and its tiles. While loading, it's hidden from screen readers. */
 function Frame({
@@ -122,7 +122,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     columnGap: theme.space[2],
-    paddingTop: 10,
+    paddingTop: TILE_PADDING,
     paddingBottom: theme.space[2],
     paddingHorizontal: theme.space[2],
   },

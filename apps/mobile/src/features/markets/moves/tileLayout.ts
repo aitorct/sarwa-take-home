@@ -6,22 +6,27 @@
 // The spacing is 2 points tighter than the exploration canvas drew it, at Aitor's call: with the
 // canvas's, a double-digit move such as "▲ +13.64%", 68 points on a 402-point iPhone, didn't fit
 // beside the sparkline, so no phone would have shown one.
+import { space } from '@/ui/theme';
+
 import { SPARKLINE_WIDTH } from '../sparkline/Sparkline';
 
 /** The card's margin on each side of the screen, as the list card's. */
-const CARD_MARGIN = 16;
+const CARD_MARGIN = space[4];
 /** The tonal frame's padding at its sides, around the tiles. */
-export const FRAME_PADDING = 8;
+export const FRAME_PADDING = space[2];
 /** Between the two tiles. */
-export const TILE_GAP = 8;
-/** A tile's padding at its sides. */
+export const TILE_GAP = space[2];
+/**
+ * A tile's padding at its sides and top, and the card header's top padding: the card's own inset,
+ * between the spacing scale's 8 and 12, as the design system's card specifies.
+ */
 export const TILE_PADDING = 10;
 /** A tile's logo or monogram, before the text scale. */
 export const TILE_LOGO_SIZE = 24;
 /** Between the logo and the text. */
 export const TILE_INNER_GAP = 6;
 /** The least space between the text and the sparkline. */
-export const TILE_SPARKLINE_GAP = 4;
+export const TILE_SPARKLINE_GAP = space[1];
 
 export type TileLayout = 'sparkline' | 'compact' | 'stacked';
 
