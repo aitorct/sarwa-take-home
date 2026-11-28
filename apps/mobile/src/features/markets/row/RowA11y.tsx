@@ -33,6 +33,7 @@ import { feedback } from '@/ui/motion';
 
 import { useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
 import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
+import { useRowFocus } from '../watchlist/focus';
 import { useRemoval } from '../watchlist/removal';
 import { useDayPercent } from './dayChange';
 
@@ -113,20 +114,28 @@ export function RowA11y({
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
   const removal = useRemoval();
+  const focus = useRowFocus();
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
     if (event.nativeEvent.actionName !== 'toggleWatch' || leaving) return;
     if (removal && watched) removal.remove(id, 'screenReader');
     else toggleWatched(id);
-    AccessibilityInfo.announceForAccessibility(
-      t(watched ? 'watchlist:announce.removed' : 'watchlist:announce.added'),
-    );
+    const text = t(watched ? 'watchlist:announce.removed' : 'watchlist:announce.added');
+    // Queued on iOS, so it's spoken in full before anything that follows, such as a focus move.
+    if (Platform.OS === 'ios')
+      AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+    else AccessibilityInfo.announceForAccessibility(text);
+  };
+  // The row's element, for the menu's anchor and, in the Watchlist, for moving focus to it.
+  const setPressable = (node: HostInstance | null) => {
+    pressable.current = node;
+    focus?.register(id, node);
   };
 
   return (
     <Link href={{ pathname: '/asset/[id]', params: { id } }} asChild>
       <Link.Trigger>
         <Pressable
-          ref={pressable}
+          ref={setPressable}
           onPressIn={onPressIn}
           onLongPress={onLongPress}
           unstable_pressDelay={Platform.OS === 'ios' ? IOS_PRESS_DELAY_MS : undefined}

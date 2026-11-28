@@ -15,9 +15,15 @@
 //   holding still while the capsule shows a problem; the error view with Try again for a failure
 //   while connected; pull to refresh while there are rows; and the Android app bar's color.
 import { router, useIsFocused, useNavigation } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Text, useWindowDimensions } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  Text,
+  useWindowDimensions,
+  type HostInstance,
+} from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
@@ -29,6 +35,7 @@ import { StateView } from '@/ui/state';
 
 import { RowMenuProvider } from './menu/RowMenuProvider';
 import { useListRefresh } from './useListRefresh';
+import { focusTarget, RowFocusContext, type RowFocus } from './watchlist/focus';
 import { sameIds, withLeaving } from './watchlist/leaving';
 import { RemovalContext, type Removal, type RemovalVia } from './watchlist/removal';
 import { useLeaving, type Leaving } from './watchlist/useLeaving';
@@ -115,6 +122,53 @@ export function WatchlistScreen() {
     });
   }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
 
+  // A screen reader's removal moves focus once the row has gone and, on iOS, once the
+  // confirmation has been spoken (plan 008, Decision 8).
+  const rowNodes = useRef(new Map<string, HostInstance>());
+  const emptyTitle = useRef<HostInstance | null>(null);
+  const focusAfter = useRef<{ id: string; index: number; gone: boolean; spoken: boolean }>(null);
+  const rowFocus: RowFocus = {
+    register: (id, node) => {
+      if (node) rowNodes.current.set(id, node);
+      else rowNodes.current.delete(id);
+    },
+  };
+  const [focusCheck, setFocusCheck] = useState(0);
+  useEffect(() => {
+    const pending = focusAfter.current;
+    if (!pending?.gone || !pending.spoken) return;
+    focusAfter.current = null;
+    const target = focusTarget(shownIds, pending.id, pending.index);
+    const node = target ? rowNodes.current.get(target) : undefined;
+    if (node) {
+      AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
+      return;
+    }
+    // The empty state's title, once its fade has ended.
+    const timer = setTimeout(() => {
+      if (emptyTitle.current) AccessibilityInfo.sendAccessibilityEvent(emptyTitle.current, 'focus');
+    }, duration.fast + duration.standard);
+    return () => clearTimeout(timer);
+    // Runs when a removal's row has gone or its confirmation has been spoken.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusCheck]);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const subscription = AccessibilityInfo.addEventListener('announcementFinished', () => {
+      if (!focusAfter.current) return;
+      focusAfter.current.spoken = true;
+      setFocusCheck((count) => count + 1);
+    });
+    return () => subscription.remove();
+  }, []);
+  const onClosed = (id: string) => {
+    end(id);
+    if (focusAfter.current?.id === id) {
+      focusAfter.current.gone = true;
+      setFocusCheck((count) => count + 1);
+    }
+  };
+
   // A committed swipe: its row is already sliding out.
   const onLeave = (id: string) => {
     if (isFocused) begin(id, 'sliding');
@@ -127,6 +181,13 @@ export function WatchlistScreen() {
         exitAfter(id, MENU_CLOSE_MS);
       } else if (isFocused) {
         begin(id, 'exiting');
+        focusAfter.current = {
+          id,
+          index: shownIds.indexOf(id),
+          gone: false,
+          // Android speaks the confirmation before the focus move; iOS reports when it's done.
+          spoken: Platform.OS !== 'ios',
+        };
       }
       watchlistStore.getState().remove(id);
     },
@@ -142,6 +203,7 @@ export function WatchlistScreen() {
       // the last row leaves it fades in while the card fades out.
       entering={openedEmpty && !hadContent ? 'none' : 'fade'}
       fadeDelayMs={rows.length > 0 ? duration.fast : 0}
+      titleRef={emptyTitle}
     />
   ) : failed ? (
     <StateView
@@ -154,27 +216,29 @@ export function WatchlistScreen() {
 
   return (
     <RemovalContext value={removal}>
-      <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>
-        <WatchlistList
-          assets={empty ? rows : loading ? undefined : failed ? [] : rows}
-          placeholders={placeholders}
-          market={list.data ?? []}
-          leaving={leaving}
-          // The last row's card keeps its caption while both fade out.
-          header={
-            rows.length > 0 || (loading && !empty) ? (
-              <Text style={styles.caption}>{t('markets:caption')}</Text>
-            ) : undefined
-          }
-          emptyView={emptyView}
-          shimmer={shimmer}
-          refreshing={pull.refreshing}
-          onRefresh={offersRefresh ? pull.onRefresh : undefined}
-          onScrolledChange={setScrolled}
-          onLeave={onLeave}
-          onClosed={end}
-        />
-      </RowMenuProvider>
+      <RowFocusContext value={rowFocus}>
+        <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>
+          <WatchlistList
+            assets={empty ? rows : loading ? undefined : failed ? [] : rows}
+            placeholders={placeholders}
+            market={list.data ?? []}
+            leaving={leaving}
+            // The last row's card keeps its caption while both fade out.
+            header={
+              rows.length > 0 || (loading && !empty) ? (
+                <Text style={styles.caption}>{t('markets:caption')}</Text>
+              ) : undefined
+            }
+            emptyView={emptyView}
+            shimmer={shimmer}
+            refreshing={pull.refreshing}
+            onRefresh={offersRefresh ? pull.onRefresh : undefined}
+            onScrolledChange={setScrolled}
+            onLeave={onLeave}
+            onClosed={onClosed}
+          />
+        </RowMenuProvider>
+      </RowFocusContext>
     </RemovalContext>
   );
 }

@@ -1,3 +1,4 @@
+import { focusTarget } from '../watchlist/focus';
 import { sameIds, withLeaving } from '../watchlist/leaving';
 
 describe('withLeaving', () => {
@@ -57,5 +58,21 @@ describe('sameIds', () => {
     expect(sameIds(['A', 'B'], ['A', 'B'])).toBe(true);
     expect(sameIds(['A', 'B'], ['B', 'A'])).toBe(false);
     expect(sameIds(['A'], ['A', 'B'])).toBe(false);
+  });
+});
+
+describe('focusTarget', () => {
+  it('moves focus to the row that took the removed row’s place', () => {
+    expect(focusTarget(['A', 'B', 'C'], 'B', 1)).toBe('C');
+    expect(focusTarget(['A', 'C'], 'B', 1)).toBe('C');
+  });
+
+  it('moves focus to the row above when the last row went', () => {
+    expect(focusTarget(['A', 'B', 'C'], 'C', 2)).toBe('B');
+  });
+
+  it('has no row to move to when the list empties', () => {
+    expect(focusTarget(['A'], 'A', 0)).toBeUndefined();
+    expect(focusTarget([], 'A', 0)).toBeUndefined();
   });
 });

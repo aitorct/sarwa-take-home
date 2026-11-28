@@ -3,6 +3,7 @@ import * as fixtures from '@markets/contracts/fixtures';
 import { Stack } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
@@ -181,6 +182,39 @@ describe('WatchlistScreen', () => {
     expect(rows()).toEqual([]);
     expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
     expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
+  });
+
+  it('moves a screen reader’s focus to the next row once the row has gone and the confirmation was spoken', async () => {
+    const listeners: Record<string, () => void> = {};
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockImplementation((event: string, handler: unknown) => {
+        listeners[event] = handler as () => void;
+        return { remove: () => {} } as ReturnType<typeof AccessibilityInfo.addEventListener>;
+      });
+    const focus = jest
+      .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+      .mockImplementation(() => {});
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockImplementation(() => {});
+    await mountScreen(setup);
+
+    await act(async () =>
+      fireEvent(row('Microsoft Corp.'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'toggleWatch' },
+      }),
+    );
+    expect(announce).toHaveBeenCalledWith('Removed from Watchlist', { queue: true });
+    await wait(600);
+    // The row has gone, but the confirmation is still being spoken.
+    expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Apple Inc., AAPL']);
+    expect(focus).not.toHaveBeenCalled();
+
+    await act(async () => listeners.announcementFinished?.());
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus.mock.calls[0]?.[1]).toBe('focus');
+    jest.restoreAllMocks();
   });
 
   it('hides a starred stock the market no longer lists, keeping it saved', async () => {
