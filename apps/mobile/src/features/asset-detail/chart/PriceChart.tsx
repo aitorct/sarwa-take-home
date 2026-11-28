@@ -491,8 +491,10 @@ function ChartLayers({
  * The live dot on 1D, plan 007, Decision 13, on a canvas of its own over the chart, so the pulse
  * never redraws the chart's paths: it sits on the drawn line's end, which the chart's layers read
  * from the path on the UI thread, so it follows a tick and a morph alike. A halo grows from 1 to 2.5 times the
- * dot while fading from 0.35 to 0, repeating over `duration.pulseLive`; it fades out while the
- * cursor shows and restarts at scale 1, where the dot covers it, on release, and stops while stale.
+ * dot while fading from 0.35 to 0, repeating over `duration.pulseLive`, and stops while stale. While
+ * scrubbing, the header shows the scrubbed point rather than the current price, so the dot and its
+ * halo fade out as the cursor fades in, and back as it fades out, the loop restarting at scale 1,
+ * where the dot covers the halo.
  * Leaving 1D, the dot fades out over `duration.fast` as the line's end moves away; arriving on 1D,
  * it fades in over the morph's last `duration.fast`.
  */
@@ -555,9 +557,7 @@ function LiveDot({
   const haloOpacity = useDerivedValue(
     () => 0.35 * (1 - pulse.get()) * (1 - scrubVisible.get()) * present.get() * dim.get(),
   );
-  const dotOpacity = useDerivedValue(
-    () => (1 - 0.7 * scrubVisible.get()) * present.get() * dim.get(),
-  );
+  const dotOpacity = useDerivedValue(() => (1 - scrubVisible.get()) * present.get() * dim.get());
   return (
     <Group>
       <Circle cx={cx} cy={cy} r={haloRadius} color={color} opacity={haloOpacity} />
