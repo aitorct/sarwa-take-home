@@ -115,7 +115,8 @@ export function AssetDetailScreen() {
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           style={styles.screen}
-          contentContainerStyle={styles.content}
+          // Only the error view fills the screen; content keeps its own height.
+          contentContainerStyle={[styles.content, failed && styles.fill]}
           scrollEventThrottle={16}
           // Only Android's app bar changes color; iOS keeps the system's scroll-edge effect.
           onScroll={
@@ -186,6 +187,10 @@ export function AssetDetailScreen() {
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.bg },
-  content: { flexGrow: 1, paddingTop: 16, gap: 24 },
+  // No flex growth: on iOS the scroll view spans the whole screen under the bars, so growing would
+  // add the screen's leftover height below About as empty space.
+  content: { paddingTop: 16, gap: 24 },
+  // The full-screen error view centers in the screen.
+  fill: { flexGrow: 1 },
   bottom: { height: 32 },
 }));
