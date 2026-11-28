@@ -37,6 +37,14 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** Clears every mark and its timer, so each test starts with none. */
+export function resetSwipeMarks(): void {
+  for (const timer of timers.values()) clearTimeout(timer);
+  timers.clear();
+  marks.clear();
+  notify();
+}
+
 /** Whether a swipe toggled `id` a moment ago. */
 export function useSwipeMark(id: string): boolean {
   return useSyncExternalStore(subscribe, () => marks.has(id));

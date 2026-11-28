@@ -1,15 +1,17 @@
 import { act, cleanup, render, screen } from '@testing-library/react-native';
 import {
   makeMutable,
+  ReduceMotion,
   withDelay,
   withSpring,
   type EntryAnimationsValues,
 } from 'react-native-reanimated';
 
-import { delay, spring } from '@/ui/motion';
+import { delay } from '@/ui/motion';
+import { SPRINGS } from '@/ui/motion/tokens';
 
 import { watchlistStore } from '../store';
-import { markSwiped } from '../swipeMarks';
+import { markSwiped, resetSwipeMarks } from '../swipeMarks';
 import { starEntrance, STAR_SMALL, WatchedStar } from '../WatchedStar';
 
 async function wait(ms: number) {
@@ -30,6 +32,7 @@ describe('WatchedStar', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     watchlistStore.setState({ ids: [] });
+    resetSwipeMarks();
   });
 
   afterEach(async () => {
@@ -96,20 +99,41 @@ describe('WatchedStar', () => {
     expect(entrance.animations.transform).toEqual([{ scale: 1 }]);
   });
 
-  it('holds for `delay.starPop`, then springs past 1 once, to about 1.076 on iOS, and settles', () => {
-    const scale = makeMutable(STAR_SMALL);
-    scale.value = withDelay(delay.starPop, withSpring(1, spring('pop')));
-    const samples: { at: number; value: number }[] = [];
-    for (let at = 16; at <= 1000; at += 16) {
-      jest.advanceTimersByTime(16);
-      samples.push({ at, value: scale.value });
-    }
-    const beforeDelay = samples.filter((sample) => sample.at < delay.starPop - 16);
-    for (const sample of beforeDelay) expect(sample.value).toBeCloseTo(STAR_SMALL);
+  // The plan's peaks: about 1.076 on iOS and 1.056 on Android, each within 0.01.
+  it.each([
+    ['iOS', SPRINGS.ios.pop, 1.076],
+    ['Android', SPRINGS.android.pop, 1.056],
+  ] as const)(
+    'holds for `delay.starPop`, then springs past 1 once on %s, to its peak, and settles',
+    (_platform, pop, expectedPeak) => {
+      const scale = makeMutable(STAR_SMALL);
+      scale.value = withDelay(
+        delay.starPop,
+        withSpring(1, { ...pop, reduceMotion: ReduceMotion.Never }),
+        ReduceMotion.Never,
+      );
+      const samples: { at: number; value: number }[] = [];
+      for (let at = 16; at <= 1000; at += 16) {
+        jest.advanceTimersByTime(16);
+        samples.push({ at, value: scale.value });
+      }
+      const beforeDelay = samples.filter((sample) => sample.at < delay.starPop - 16);
+      for (const sample of beforeDelay) expect(sample.value).toBeCloseTo(STAR_SMALL);
 
-    const peak = Math.max(...samples.map((sample) => sample.value));
-    expect(peak).toBeGreaterThan(1.06);
-    expect(peak).toBeLessThan(1.09);
-    expect(samples.at(-1)?.value).toBeCloseTo(1, 2);
+      const peak = Math.max(...samples.map((sample) => sample.value));
+      expect(Math.abs(peak - expectedPeak)).toBeLessThanOrEqual(0.01);
+      expect(samples.at(-1)?.value).toBeCloseTo(1, 2);
+    },
+  );
+
+  it('is fully opaque 270 ms after the release', () => {
+    const opacity = makeMutable(0);
+    const { animations } = starEntrance(false)({} as EntryAnimationsValues);
+    opacity.value = animations.opacity as unknown as number;
+    // 80 ms into the 150 ms fade, it's still fading in.
+    jest.advanceTimersByTime(200);
+    expect(opacity.value).toBeLessThan(1);
+    jest.advanceTimersByTime(70);
+    expect(opacity.value).toBe(1);
   });
 });

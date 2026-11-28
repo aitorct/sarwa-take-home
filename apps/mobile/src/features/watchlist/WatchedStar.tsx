@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -21,11 +22,11 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icon } from '@/ui/icons';
 import { delay, duration, spring, timing, useMotionPreference } from '@/ui/motion';
+import { STAR_SIZE } from '@/ui/theme';
 
 import { useIsWatched } from './store';
 import { useSwipeMark } from './swipeMarks';
 
-const STAR_SIZE = 14;
 // A five-pointed star carries its weight below its box's center, so centering the boxes makes it
 // look low beside the symbol. Raising it by half a point centers its body on the capitals.
 const OPTICAL_LIFT = 0.5;
@@ -46,8 +47,10 @@ export function starEntrance(reduced: boolean) {
     return {
       initialValues: { opacity: 0, transform: [{ scale: reduced ? 1 : STAR_SMALL }] },
       animations: {
-        opacity: withDelay(delay.starPop, withTiming(1, FADE)),
-        transform: [{ scale: reduced ? 1 : withDelay(delay.starPop, withSpring(1, POP)) }],
+        opacity: withDelay(delay.starPop, withTiming(1, FADE), ReduceMotion.Never),
+        transform: [
+          { scale: reduced ? 1 : withDelay(delay.starPop, withSpring(1, POP), ReduceMotion.Never) },
+        ],
       },
     };
   };
@@ -74,9 +77,11 @@ function LeavingStar({
         withTiming(0, FADE, (finished) => {
           if (finished) scheduleOnRN(onDone);
         }),
+        ReduceMotion.Never,
       ),
     );
-    if (!reduced) scale.set(withDelay(delay.starPop, withTiming(STAR_SMALL, FADE)));
+    if (!reduced)
+      scale.set(withDelay(delay.starPop, withTiming(STAR_SMALL, FADE), ReduceMotion.Never));
   }, [opacity, scale, onDone, reduced]);
   const style = useAnimatedStyle(() => ({
     opacity: opacity.get(),

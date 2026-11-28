@@ -7,6 +7,5 @@ export const watchlistCatalogs = { en, es };
 export { WatchlistScreen } from './WatchlistScreen';
 export { HoldWatched } from './HoldWatched';
 export { toggleWatched, useIsWatched, useWatchedIds, watchlistStore } from './store';
-export { markSwiped, useSwipeMark } from './swipeMarks';
 export { WatchedStar } from './WatchedStar';
 export { WatchSwipe } from './WatchSwipe';
