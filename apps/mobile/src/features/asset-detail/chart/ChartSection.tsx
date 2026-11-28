@@ -213,7 +213,7 @@ export function ChartSection({
             points={points}
             rangeKey={range!}
             dataKey={body}
-            liveDot={range === '1D' && !series?.held}
+            liveDot={range === '1D'}
             stale={stale}
             dimmed={phase === 'dimmed'}
             scrubbable={phase === 'ready' && preparedAll !== undefined}
