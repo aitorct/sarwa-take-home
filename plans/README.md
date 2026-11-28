@@ -12,7 +12,7 @@ Every unit of work starts here: a plan is drafted, refined and committed before 
 | [005](005-realtime-client.md) | Realtime client | MarketStream, QuoteStore, hooks, tests | Done |
 | [006](006-markets-list.md) | Markets list | Opens with the list checks; then live rows with sparklines and the swipe to watch, the watchlist store, the status capsule, every list state, the route error view and the first profile | Done |
 | [007](007-stock-detail.md) | Stock detail | Opens with the chart checks; then the Victory Native chart with the range morph and scrubbing, still as prices tick, the rolling header price, the range selector, the stats and About, the header star, every detail state, the chart for screen readers and the detail screen's profile | Done |
-| [008](008-watchlist.md) | Watchlist | Opens with the check for animated rows; then the Watchlist tab: order, empty state and the animated removal; and the long-press menus with the iOS week preview | Accepted |
+| [008](008-watchlist.md) | Watchlist | Opens with the check for animated rows; then the Watchlist tab: order, empty state and the animated removal; and the long-press menus with the iOS week preview | Done |
 | 009 | Brand and platform polish | Cobalt day and night palettes, the Biggest moves card on Stocks, the corrected iOS header mockups and Android's large app bar, the app icon and splash screen, motion tuning on device, and a review against the design spec. | Planned |
 | 010 | QA and performance | Argent flows on both platforms, check against the performance goals | Planned |
 | 011 | Submission | README, AI workflow summary, demo recordings, final review | Planned |

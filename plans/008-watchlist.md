@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-28 |
 | Scope | The Watchlist tab: its order, states and empty state; removing a stock with a measured animation that closes the gap with no layout shift; the long-press menus on both platforms, with the iOS preview showing the week in the sparkline style; gallery sections and the spec updates they need |
 | Depends on | [000 Approach](000-approach.md), [002 Design spec](002-design-spec.md), [003 Foundation](003-foundation.md), [004 Contracts and mock server](004-contracts-mock-server.md), [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md) |
@@ -466,7 +466,7 @@ The Watchlist tab shows the starred stocks, newest first, in the same live rows 
 - **`core`:** `usePrefetch().historyState`, and `useCapsuleProblem` with its reader in `core/status`, so rows ask about the week and the capsule through hooks.
 - **The gallery:** "Watchlist removal" and "Long-press preview" sections, and the empty Watchlist in States, on the gallery's own market.
 - **Docs:** [record 0012](../docs/decisions/0012-watchlist-list.md), partly replacing record 0001 for the Watchlist, with this plan's results in its Validation; the spec refinements listed under Design, plus the preview's final anatomy in `ux-foundations.md` sections 5.2 and 6; `CLAUDE.md`, the Expo UI and testing rules, `perf-check`, and `verify-on-device` with two scripts that extract a recording's frames and measure a removal against the criteria.
-- **Tests:** 634 in the app. The server's 114 and `contracts`' 66 are unchanged.
+- **Tests:** 634 in the app before plan 007 merged, and 723 after the rebase onto it, with plan 007's tests and one added below. The server's 114 and `contracts`' 66 are unchanged.
 
 The differences from the plan, and why:
 
@@ -482,17 +482,26 @@ The differences from the plan, and why:
 - **A resting sparkline draws without shared values.** On Android's release build, Skia started a Reanimated mapper for every canvas render whose drawing held a shared value, and each mapper redrew its canvas on the main thread in the next frame. With 40 hidden Watchlist rows ticking, ten removals had 14 late frames. Sparklines now pass shared values only while they cross-fade, and the same removals had none.
 - **Every watched row mounts at launch.** Decision 1 kept rendering the card's rows only after the tab's first focus as a fallback, should 40 mounted rows show a cost; the release cold start with 40 watched measured 104 to 117 ms, so it wasn't needed.
 
+After plan 007 merged, the branch was rebased onto it. Both plans had changed `CLAUDE.md`, `plans/README.md`, `verify-on-device`, the design spec, the gallery's screen and catalogs, the icon set and the Watchlist feature's exports, and each conflict kept both plans' changes. Merging second, this plan ran the checks the two plans handed each other:
+
+- **The detail header's 1W change uses the preview's formula,** the week's first point against the live price. On the iPhone both showed −4.19% at $264.07. The detail header joins the same-commit test on 1W, with Android's header star: one tick moves the rows, the preview and the header, and one star toggle changes all four stars.
+- **Unstarring from the detail header and going back** shows the Watchlist without the row, on both platforms.
+- **"Past week" comes from plan 007's shared period names,** in the common catalog, and the markets catalog drops its copy.
+- **"Browse Stocks" opens the Stocks list itself.** It navigated to `/`, as plan 003's hand-off says, which pushed a second list over a detail left open in the Stocks tab, with a back button to it. It now pops the Stocks stack to its list before switching tabs, as the tab bar does when its selected tab is tapped; `router.dismissTo` doesn't cross tabs. The smoke test after the rebase found it, since plan 007's detail screen is the first screen that stays open in the Stocks tab.
+
 Findings for later plans:
 
 - **The true minus sign** is in plan 009's hand-offs: written app-wide, it keeps a falling week's change in the loading block's place.
 - **A watch swipe in Stocks pops the star on the stock's new Watchlist row** in the hidden tab, since the swipe's mark is per stock. It shows only when switching tabs within the mark's 500 ms; scoping the mark to the swiped row would remove it.
+- **Two results seen once in the smoke test, not reproduced:** on iOS, a detail screen opened from the preview listed the header price's rolling digits in the accessibility tree, which a second opening didn't, and is for plan 009's VoiceOver pass; on Android, two quick swipe removals on the Watchlist left both stocks back on it, in reverse order, which the same gestures didn't repeat in two more tries.
 - **Tests the plan listed and the branch doesn't have:** every commit holding a removed row, checked with `Profiler`; no refresh control while empty; the placeholder count with every stock starred; and the layout unchanged when the widest stock leaves. The iOS menu's action is checked on device, since Jest's `Link.Preview` mock renders no menu; the Android menu's path is tested.
 
 ### Verification
 
 | Check | Result |
 |---|---|
-| Commands | `pnpm typecheck` and `pnpm lint` pass; `pnpm test` passes 634 app tests, 114 server tests and 66 `contracts` tests |
+| Commands | `pnpm typecheck` and `pnpm lint` pass; `pnpm test` passes 634 app tests, 114 server tests and 66 `contracts` tests, and 723 app tests after the rebase onto plan 007 |
+| After plan 007 merged | On both devices, from the rebased branch: a stock starred from the detail header joins the Watchlist, and unstarred there leaves it on going back; the iOS preview's week and the detail header on 1W show the same change; the Android menu's Open reaches the detail screen; a swipe removal down to the empty state; and "Browse Stocks" with a detail left open in Stocks, on iOS before its fix and on both after it |
 | The animated-rows check | (a) opened a background gap inside the card, 62 points on iOS and 73 dp on Android, the frame the row left the data; (b) kept the rows below against the closing slot on both. Records 0001 and 0012 hold the recordings' results |
 | Removal geometry | iOS, middle row by swipe: the rows above moved 0.00 points, the rows below and the card's edge stayed within 0.17 and 0.33 points of the closing slot, and the collapse within 1.1 points of `easing.move`. The first row matched it, and the last row's rows above stayed within one device pixel. At the end of a scrolled 12-row list, nothing above moved and the spacer opened below. Android, middle row from the menu: nothing above moved, the rows below within 0.75 dp of the slot, the edge within 1.11 dp and the collapse within 1.8 dp of its curve. The only row from the menu stayed at rest until the menu had gone, then the card faded while the empty state faded in, with no overlap |
 | Menus | iOS: the dimming is gone about 230 ms after the action, 228 ms at the preview's final size, and the row slides 2 to 3 frames later. Under Reduce Motion the cross-fade ends 315 to 340 ms after the action over three runs; a 340 ms wait started the row 3.4 frames after it, so the wait is 330. Android: the menu is gone about 116 ms after the tap; with animations off it closes in the next frame, and the row goes 2 frames after its last frame, in one frame |
@@ -503,7 +512,7 @@ Findings for later plans:
 | Screen readers | TalkBack: the row's "Remove from Watchlist" action from the Actions menu, focus on the row that took its place; iOS through the accessibility tree, with the preview as one element and its spoken value in both languages |
 | Gallery | Both sections, with the right-to-left card and preview, two removals in a row and the preview's loading state |
 | Logs | Nothing from the app at `warn` or `error`; only Legend List's "No unused container available" on Stocks, which `verify-on-device` lists |
-| Not checked on device | From the removal matrix: a middle row with the list scrolled to its middle, five removals from the end, `TICK_RATE=20`, rapid removals frame by frame, the only row at the largest text, the screen-reader path frame by frame, and the only row under reduced motion, which is tested. Also the haptics, `DELAY=list`'s placeholders, a hidden starred stock, a force quit, `FAIL=history:1W`, the large title's collapse and pull to refresh on the Watchlist, the Android app bar's scrolled color, "Browse Stocks", the Reduce Motion menu wait at the preview's final size, an iPhone SE and Display Zoom, and VoiceOver, which is plan 009's |
+| Not checked on device | From the removal matrix: a middle row with the list scrolled to its middle, five removals from the end, `TICK_RATE=20`, rapid removals frame by frame, the only row at the largest text, the screen-reader path frame by frame, and the only row under reduced motion, which is tested. Also the haptics, `DELAY=list`'s placeholders, a hidden starred stock, a force quit, `FAIL=history:1W`, the large title's collapse and pull to refresh on the Watchlist, the Android app bar's scrolled color, the Reduce Motion menu wait at the preview's final size, an iPhone SE and Display Zoom, and VoiceOver, which is plan 009's |
 | Reviews | `/code-review` and the `code-reviewer` subagent, side by side. Fixed in `37404e4` to `923b30e`: the only row removed from the menu fading while the empty state already showed; a blank 150 ms before the empty state under reduced motion; the end spacer never resetting, and undercounting the scroll under iOS's large title; focus aimed at a hidden row, and moving at the end of any announcement; a Watchlist removal popping the Stocks star; the iOS menu's label changing while it closed; the loading placeholder's locale; rows reading the query client and the capsule's state directly rather than through hooks; the React Compiler skipping three components over lint suppressions; record 0012's results; the gallery writing to the real watchlist; and the nits. Answered: the Stocks swipe's star pop and the missing tests, under Findings |
 
 ### AI notes
@@ -529,6 +538,7 @@ Findings for later plans:
   - **"should the clock be next to the price matching what we show in the list instead? … I Feel like it's pretty small in the preview so the user might not understand?"** The product designer agreed it belongs by the price, after it rather than before, at 32 points, and found two more issues in the agent's build: the header-only preview's stale price marked by color alone, and "Past week" jumping about 17 points when the clock appeared. Aitor chose the recommended placement and size.
   - **"what happens if we don't have the chart cached, we open the preview, and then the internet connection comes back?"** The agent explained it from the code, checked it on the iPhone, and found the header-only preview speaking the week's change once it arrived; the fix is committed. Aitor asked to see the case; the agent recorded it, and Aitor replied "all good!"
   - **"what's this - thing?"** The agent explained the hyphen against the true minus sign "−" and why switching is an app-wide change. Aitor: "leave it for plan 009".
+  - **After plan 007 merged,** Aitor asked the agent to rebase and open the pull request, then for smoke tests on the devices and which conflicts had been hard. The smoke tests found "Browse Stocks" pushing a second Stocks list over a detail left open in that tab, now fixed and tested.
 - **Choices the agent made in Aitor's place,** recorded in the plan for him:
   - the Watchlist on approach (b), measured against (a), as record 0012;
   - at the end of a scrolled list, space opening below the card, following Aitor's rule that nothing above moves, where the product manager recommended the native behavior of moving the rows above down;
@@ -555,6 +565,7 @@ Findings for later plans:
     - one menu wait that couldn't meet both motion settings;
     - the Android menu opening in the previous theme after a runtime theme change, since it rendered nothing while closed and tracked no theme value;
     - TalkBack replacing the app's focus move;
-    - the per-tick re-render of every row's menu and preview host, found by `perf-check`, and the sparklines' main-thread redraws, traced through the release profile's hang stacks.
+    - the per-tick re-render of every row's menu and preview host, found by `perf-check`, and the sparklines' main-thread redraws, traced through the release profile's hang stacks;
+    - "Browse Stocks" navigating to `/` without dismissing a detail open in Stocks, found in the smoke test after the rebase; the agent's first fix, `router.dismissTo`, did nothing across tabs, which the device showed before the second fix was committed.
   - **By the tests:** the agent committed task 6 with a failing test, because its command piped the test run through a filter that hid the failure. The next commit fixed the test, and the agent stopped chaining commits after test runs. A test spy that carried calls between tests now clears after each one.
   - **By the branch reviews:** the bugs in the Verification table's Reviews row, all in the agent's code.
