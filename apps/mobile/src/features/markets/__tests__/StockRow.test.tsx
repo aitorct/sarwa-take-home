@@ -193,7 +193,8 @@ describe('the stock row', () => {
   });
 
   it('toggles the watchlist from the action, announcing the change', async () => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    // Queued on iOS, so the confirmation is spoken in full.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
     const { market } = await mountRow();
     await act(async () => market.store.apply([quote()], 'snapshot'));
 
@@ -201,7 +202,7 @@ describe('the stock row', () => {
       fireEvent(row(), 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
     );
     expect(watchlistStore.getState().ids).toEqual(['AAPL']);
-    expect(announce).toHaveBeenLastCalledWith('Added to Watchlist');
+    expect(announce).toHaveBeenLastCalledWith('Added to Watchlist', { queue: true });
     expect(row()).toHaveAccessibilityValue({
       text: '$189.23, up 0.92% over 24 hours, on your Watchlist',
     });
@@ -213,7 +214,7 @@ describe('the stock row', () => {
       fireEvent(row(), 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
     );
     expect(watchlistStore.getState().ids).toEqual([]);
-    expect(announce).toHaveBeenLastCalledWith('Removed from Watchlist');
+    expect(announce).toHaveBeenLastCalledWith('Removed from Watchlist', { queue: true });
   });
 
   it('says a stale price may be out of date, and marks it with the clock', async () => {
