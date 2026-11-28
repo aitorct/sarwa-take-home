@@ -7,7 +7,7 @@
 // right-to-left layouts take the mirrored arrow; Expo UI's drawable parser ignores autoMirrored.
 import { Host } from '@expo/ui';
 import { DropdownMenu, DropdownMenuItem, Icon, Text } from '@expo/ui/jetpack-compose';
-import { I18nManager, StyleSheet as RNStyleSheet, View } from 'react-native';
+import { StyleSheet as RNStyleSheet, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import type { RowMenuIcon, RowMenuProps } from './RowMenu.types';
@@ -15,10 +15,11 @@ import type { RowMenuIcon, RowMenuProps } from './RowMenu.types';
 const ICONS: Record<RowMenuIcon, number> = {
   star: require('./icons/star.xml'),
   starFilled: require('./icons/star-filled.xml'),
-  open: I18nManager.isRTL ? require('./icons/north-west.xml') : require('./icons/north-east.xml'),
+  open: require('./icons/north-east.xml'),
 };
+const OPEN_RTL: number = require('./icons/north-west.xml');
 
-export function RowMenu({ anchor, items, onDismiss }: RowMenuProps) {
+export function RowMenu({ anchor, direction, items, onDismiss }: RowMenuProps) {
   const { theme, rt } = useUnistyles();
   if (!anchor) return null;
   return (
@@ -29,7 +30,7 @@ export function RowMenu({ anchor, items, onDismiss }: RowMenuProps) {
       <Host
         style={RNStyleSheet.absoluteFill}
         colorScheme={rt.themeName}
-        layoutDirection={I18nManager.isRTL ? 'rightToLeft' : 'leftToRight'}
+        layoutDirection={direction === 'rtl' ? 'rightToLeft' : 'leftToRight'}
       >
         <DropdownMenu expanded onDismissRequest={onDismiss} color={theme.colors.surfaceElevated}>
           <DropdownMenu.Trigger>
@@ -49,7 +50,13 @@ export function RowMenu({ anchor, items, onDismiss }: RowMenuProps) {
                 }}
               >
                 <DropdownMenuItem.LeadingIcon>
-                  <Icon source={ICONS[item.icon]} size={24} tint={theme.colors.textSecondary} />
+                  <Icon
+                    source={
+                      item.icon === 'open' && direction === 'rtl' ? OPEN_RTL : ICONS[item.icon]
+                    }
+                    size={24}
+                    tint={theme.colors.textSecondary}
+                  />
                 </DropdownMenuItem.LeadingIcon>
                 <DropdownMenuItem.Text>
                   <Text color={theme.colors.textPrimary}>{item.label}</Text>

@@ -18,10 +18,13 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, View, type HostInstance } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { toggleWatched, watchlistStore } from '@/features/watchlist';
 import { useLayoutDirection } from '@/ui/direction';
 import { feedback } from '@/ui/motion';
-import { RowMenu, type RowMenuAnchor, type RowMenuItem } from '@/ui/native';
-import { toggleWatched, watchlistStore } from '@/features/watchlist';
+import { RowMenu, type RowMenuProps } from '@/ui/native';
+
+type RowMenuAnchor = NonNullable<RowMenuProps['anchor']>;
+type RowMenuItem = RowMenuProps['items'][number];
 
 type RowMenuApi = {
   /** Opens the menu for a stock, at the row the ref points to. */
@@ -58,8 +61,8 @@ export function RowMenuProvider({
   children,
 }: {
   /**
-   * Called for "Remove from Watchlist" once the menu has closed, so the Watchlist can slide the
-   * row out. Without it, the menu toggles the store at once, as in Stocks.
+   * Called for "Remove from Watchlist" at the action; the Watchlist then waits for the menu to
+   * close before the row slides out. Without it, the menu toggles the store at once, as in Stocks.
    */
   onRemove?: (id: string) => void;
   children: ReactNode;
@@ -115,9 +118,11 @@ export function RowMenuProvider({
     const row = open?.row.current;
     show(null);
     if (chosen.current || !row) return;
-    void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
-      if (enabled) AccessibilityInfo.sendAccessibilityEvent(row, 'focus');
-    });
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((enabled) => {
+        if (enabled) AccessibilityInfo.sendAccessibilityEvent(row, 'focus');
+      })
+      .catch(() => undefined);
   };
   const choose = (run: () => void) => () => {
     chosen.current = true;
@@ -161,7 +166,12 @@ export function RowMenuProvider({
     <RowMenuContext value={api}>
       <View ref={root} style={styles.root} collapsable={false}>
         {children}
-        <RowMenu anchor={open?.anchor ?? null} items={items} onDismiss={onDismiss} />
+        <RowMenu
+          anchor={open?.anchor ?? null}
+          direction={rtl ? 'rtl' : 'ltr'}
+          items={items}
+          onDismiss={onDismiss}
+        />
       </View>
     </RowMenuContext>
   );

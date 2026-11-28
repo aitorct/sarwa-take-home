@@ -1,4 +1,4 @@
-// The week the iOS long-press preview draws, as plan 008, Decision 6, describes: the 1W history with
+// The week the iOS long-press preview draws, as plan 008, Decision 7, describes: the 1W history with
 // the live price after its last point, so the line ends where the price is, and the change from the
 // week's first point to the live price, so the number and the line always agree.
 import type { HistoryPoint } from '@markets/contracts';
