@@ -24,9 +24,9 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 
 | Token | Value | Use |
 |---|---|---|
-| `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion |
+| `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion; in the Biggest moves card's fade-through variant, the outgoing stock fading out |
 | `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps; a removed Watchlist row's action content fading, and the wait before its slot closes |
-| `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out and its slot closing, the empty Watchlist fading in, the capsule leaving, reduced-motion cross-fades |
+| `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out and its slot closing, the empty Watchlist fading in, the capsule leaving, a Biggest moves tile changing stock, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
 | `duration.pulseReconnect` | 1200 ms | One loop of the connecting and reconnecting dot |
 | `duration.shimmer` | 1300 ms | One skeleton sweep |
@@ -36,6 +36,7 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | `delay.liveConfirm` | 1500 ms | How long "Live" shows |
 | `delay.refreshNotice` | 3000 ms | How long "Couldn't refresh" shows |
 | `delay.capsuleMinDwell` | 1000 ms | The shortest time a connection state stays in the capsule |
+| `delay.leaderHold` | 5000 ms | How long a stock keeps a Biggest moves tile before another can take it |
 | `interval.hapticMin` | 80 ms | The shortest time between two scrub haptics |
 
 ### Curves
@@ -325,7 +326,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **150 ms:** the content has faded. The slot's height closes from its laid-out height to 0 over `duration.standard` with `easing.move`, clipping the accent band from its bottom edge. The rows below and the card's bottom edge follow in the same frames.
    - **200 ms:** the slide ends, out of sight.
    - **350 ms:** the slot reaches 0, and the row unmounts, which changes no pixel.
-   - **The only row** has nothing below it, so it gets no collapse: at 150 ms the card and the caption fade out over `duration.standard` with `easing.fade` while the empty state fades in over the same 200 ms, in its own place.
+   - **The only row** has nothing below it, so it gets no collapse: at 150 ms the card fades out over `duration.standard` with `easing.fade` while the empty state fades in over the same 200 ms, in its own place.
 4. **Choreography:**
    - The store updates at the commit, so every other instance switches at once (4.3). The Watchlist keeps the leaving row, as it was and watched, until its slot has closed, and the row takes no touches meanwhile.
    - One UI-thread call starts the slide, the fade and the delayed collapse. The slot's start height is measured on the UI thread, and only the end goes back to JavaScript, to unmount the row. No `setState` and no `onLayout` run during the motion. Live ticks keep updating every other row.
@@ -335,15 +336,36 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **From the menu,** the row stays at rest until the menu, its preview and its dimming have gone, then slides from rest. Neither platform reports when its menu has closed, so each waits a constant measured on device, from the action to the last frame showing any of them, plus a frame: on iOS 250 ms, or 330 ms under Reduce Motion, where the menu cross-fades; on Android 130 ms, or none with Remove animations on, where the menu closes in the next frame.
    - **From a screen reader,** the slide starts at once. Once the row has unmounted, and on iOS once the queued "Removed from Watchlist" has been spoken, focus moves to the row that took its place, to the row above when the last row went, or to the empty state's title once its fade has ended.
 5. **Haptic:** `toggleOff` in the swipe's release frame, from its worklet, and at the menu's action. None for the screen-reader action, the slide, the collapse or the empty state.
-6. **Reduced motion:** the row, its slot and the accent go in one frame: within two frames of the release, of the menu's close, or with the screen reader's action. The rows below are in place in that frame; for the only row, the card and the caption go and the empty state shows in it; at the end of a scrolled list, the spacer is set in that frame. Nothing moves afterward.
+6. **Reduced motion:** the row, its slot and the accent go in one frame: within two frames of the release, of the menu's close, or with the screen reader's action. The rows below are in place in that frame; for the only row, the card goes and the empty state shows in it; at the end of a scrolled list, the spacer is set in that frame. Nothing moves afterward.
 7. **Acceptance criteria,** from 60 fps recordings measured on their own frame times:
    - Nothing above the slot moves, and no frame shows background inside the card's outline, an overlap, or a row moving back.
    - The rows below and the card's bottom edge share one displacement within 1 px on every frame, which never decreases, stays within 3 points of `easing.move` and is final at 350 ms ± 1 frame.
    - The action's icon and label are gone by 150 ms ± 1 frame and show no pixel once the rows below move.
    - From the menu, the slide starts 1 to 3 frames after the last frame showing the menu, its preview or its dimming.
-   - The only row's card and caption are at 50% ± 10% opacity 100 ms into their fade, and the empty state lands at its first-frame position.
+   - The only row's card is at 50% ± 10% opacity 100 ms into its fade, and the empty state lands at its first-frame position.
    - Under reduced motion the slot goes between two consecutive frames.
    - One `toggleOff` per swipe or menu removal, and none for the screen-reader path.
+
+### 4.13 The Biggest moves card
+
+1. **Trigger:** the card's leaders change, its stocks tick, or the list it heads loads.
+2. **Purpose:** shows which stock now leads a tile without a flash at the most prominent spot on Stocks, and keeps the card as calm as the rows under it.
+3. **Motion:**
+   - **A tick** in a tile has none: the change and the sparkline's end update in place, in the row's commit, as 4.1 describes for rows.
+   - **A new leader from a tick** replaces the old over `duration.standard` with `easing.fade`, after the stock has held the tile for `delay.leaderHold`. Two variants are built for choosing on the simulator: the cross-fade, where the incoming stock on an opaque `surface` layer fades in over the outgoing; and the fade-through, where the outgoing fades out over `duration.press` before the incoming fades in. Either way only the layers' opacity animates, never the sparkline's shared values, and the tile's frame, label and height move 0 px.
+   - **A new leader from a snapshot,** at launch, on a reconnect, back from another screen or a new 24-hour reference, shows at once, as prices update on a snapshot with no roll.
+4. **Choreography:**
+   - **First load:** the card's placeholder shows its real header and tile labels, with blocks only for each stock's logo, symbol, change and sparkline, on the rows' shimmer. As the list arrives, each tile's stock wears an opaque overlay that fades with the rows' overlays, on the same progress (4.8).
+   - **A pressed tile,** or one whose Android menu is open, keeps its stock until it's let go, so a tap opens the stock the user saw; a press also finishes a running fade.
+   - **A fade whose end never reports,** as when the app goes to the background mid-fade, drops its outgoing layer after twice its length.
+   - **A tile with no stock on its side** shows "No rises" or "No falls" at once, at the same height.
+5. **Haptic:** none. A leader change isn't the user's doing, and pressing a tile plays nothing, as pressing a row doesn't.
+6. **Reduced motion:** the blocks hold still, and the fades stay, with `ReduceMotion.Never`, as the app's other cross-fades do.
+7. **Acceptance criteria:**
+   - Over 5 minutes at `TICK_RATE=20`, no tile changes stock twice within `delay.leaderHold`.
+   - With the leaders changed through the gallery, the incoming stock is at 50% ± 5% opacity 100 ms ± 1 frame into the cross-fade, and the tile's frame, label and height move 0 px.
+   - After press-in, a leader change doesn't change the tile, and the tap opens the stock that was pressed.
+   - On the first load, the card's overlays and the first row's stay within 2% of each other's opacity on every frame.
 
 ## 5. Reduced motion and haptics settings
 
