@@ -151,11 +151,14 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
   // Formatted in the user's locale, so "Past week" sits where the real change will leave it.
   const placeholder = `${ARROWS.up}${formatPercent(PLACEHOLDER_RATIO, { locale }).text}`;
 
+  // What the preview shows: the header alone speaks only its price, even once the week arrives.
   const value =
     price === undefined
       ? undefined
       : [
-          spoken ? t(`preview.value.${spoken.tone}`, { price, percent: spoken.text }) : price,
+          spoken && layout === 'full'
+            ? t(`preview.value.${spoken.tone}`, { price, percent: spoken.text })
+            : price,
           stale ? t('row.stale') : '',
         ].join('');
 

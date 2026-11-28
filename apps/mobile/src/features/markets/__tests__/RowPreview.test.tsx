@@ -100,10 +100,14 @@ describe('RowPreview', () => {
     });
   });
 
-  it('shows only its header when decided so at press-in', async () => {
+  it('shows only its header when decided so at press-in, and speaks only what it shows', async () => {
+    // The week is cached, as when it arrives after the connection returns while the preview is open.
     await mountPreview('header', ['180.00', '185.00']);
     expect(screen.getByText('$190.00')).toBeOnTheScreen();
     expect(screen.queryByText('Past week')).toBeNull();
+    expect(screen.getByLabelText('Apple Inc., AAPL').props.accessibilityValue).toEqual({
+      text: '$190.00',
+    });
   });
 
   it.each(['full', 'header'] as const)(
