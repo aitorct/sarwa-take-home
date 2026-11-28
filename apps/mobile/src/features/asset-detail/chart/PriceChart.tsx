@@ -63,12 +63,14 @@ const SCRUB_FADE = timing(duration.fast, 'fade');
 const DIM = timing(duration.standard, 'fade');
 const BRIGHTEN = timing(duration.morph, 'move');
 // The labels' fades in a range switch: out as the morph starts, in over its last duration.fast.
+// Linear, as the scrub's are, so each spreads evenly across its frames; an ease-out did most of
+// the change in the first frame, and the labels seemed to appear without a fade.
 const LABELS_OUT = FadeOut.duration(duration.fast)
-  .easing(easing('out'))
+  .easing(easing('fade'))
   .reduceMotion(ReduceMotion.Never);
 const LABELS_IN = FadeIn.delay(duration.morph - duration.fast)
   .duration(duration.fast)
-  .easing(easing('out'))
+  .easing(easing('fade'))
   .reduceMotion(ReduceMotion.Never);
 // Under reduced motion they cross-fade with the lines.
 const LABELS_OUT_REDUCED = FadeOut.duration(duration.standard)
