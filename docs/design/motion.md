@@ -401,7 +401,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 4. **Choreography:**
    - The local `large-app-bar` module reads the list's native scroll position in Kotlin and sets the bar's offset on the UI thread, so no JavaScript runs per frame, and the bar can't be dragged on its own.
    - A touch on the list stops the settle, and a touch that ends without a drag lets it settle again; anything else that scrolls the list, such as a tab re-tap, takes over.
-   - The list's top inset, the refresh indicator and the empty and error views follow the bar's measured heights, so they stay right at every text size. A list that scrolls less than the collapse gets bottom room to scroll all of it, and one that can't scroll keeps the bar expanded.
+   - The list's top inset, the refresh indicator and the empty and error views follow the bar's measured heights, so they stay right at every text size. The list starts below the bar on its first frame, with the default heights until the bar has measured, though the stack mounts the bar a commit later. A list that scrolls less than the collapse gets bottom room to scroll all of it, and one that can't scroll keeps the bar expanded.
    - The bar keeps its state through pull to refresh, a tab switch, a push and pop and a theme switch.
 5. **Haptic:** none.
 6. **Reduced motion:** following is unchanged, since the bar moves with the finger. The settle reads the system's animator duration scale, so with Remove animations on it reaches the nearer end in one frame, as Compose's own snap would.
