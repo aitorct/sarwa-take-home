@@ -62,7 +62,10 @@ export const CHART_TEXT_SCALE_CAP = 1.3;
 const CHIP_PADDING = 4;
 
 // Built once on the JavaScript thread; worklets capture the configs themselves.
-const CURSOR_FADE = timing(duration.fast, 'out');
+// A scrub's start and end dissolve evenly over `duration.standard`: the cursor, the dim after it, the
+// fill, the labels, the time chip and the live dot all follow one value. An ease-out at
+// `duration.fast` did most of its change in the first frame and read as a snap.
+const SCRUB_FADE = timing(duration.standard, 'fade');
 const PULSE = timing(duration.pulseLive, 'linear');
 const DOT_FADE = timing(duration.fast, 'out');
 const DIM = timing(duration.standard, 'fade');
@@ -303,7 +306,7 @@ function useScrubFeedback({
         const landed = extremes.get();
         frozen.set(landed);
         armed.set(boundaryCrossed(-1, index, landed.high, landed.low, ARMED).armed);
-        visible.set(reduced ? 1 : withTiming(1, CURSOR_FADE));
+        visible.set(reduced ? 1 : withTiming(1, SCRUB_FADE));
         if (hapticAllowed(now, lastHapticAt.get(), interval.hapticMin)) {
           feedback.scrubStart.play();
           lastHapticAt.set(now);
@@ -317,7 +320,7 @@ function useScrubFeedback({
           lastHapticAt.set(now);
         }
       } else {
-        visible.set(reduced ? 0 : withTiming(0, CURSOR_FADE));
+        visible.set(reduced ? 0 : withTiming(0, SCRUB_FADE));
       }
       scheduleOnRN(onScrub, index >= 0 ? index : null);
     },
