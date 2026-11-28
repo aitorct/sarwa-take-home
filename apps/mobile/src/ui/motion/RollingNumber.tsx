@@ -54,8 +54,10 @@ type RollState = {
   targets: Record<string, number>;
   animate: boolean;
   /**
-   * Counts changes that don't animate. Their slots mount afresh under a new key, so no slot rolls,
-   * fades or shifts, as a snapshot, a stale price or a scrub's jump asks (motion.md, section 4.2).
+   * Counts changes that don't animate and add or remove a slot. Their slots mount afresh under a
+   * new key, so no slot rolls, fades or shifts, as a snapshot, a stale price or a scrub's jump asks
+   * (motion.md, section 4.2). With the same slots, the digits jump in place instead, so a scrub
+   * mounts nothing.
    */
   generation: number;
 };
@@ -102,13 +104,16 @@ export function RollingNumber({
     const rollMode = reduceMotion ? 'none' : mode;
     const slots = diffSlots(state.parts, parts, rollMode);
     const animate = rollMode !== 'none';
+    const sameSlots =
+      slots.length === state.slots.length &&
+      slots.every((slot, index) => slot.key === state.slots[index]?.key);
     setState({
       text,
       parts,
       slots,
       targets: nextTargets(state.targets, slots),
       animate,
-      generation: animate ? state.generation : state.generation + 1,
+      generation: animate || sameSlots ? state.generation : state.generation + 1,
     });
   }
 
@@ -156,7 +161,8 @@ export function RollingNumber({
           </Text>
         ) : (
           // Glyphs fade only as slots change inside a mounted number, never when it unmounts. A
-          // change that doesn't animate remounts the slots under a new key, so nothing moves.
+          // change that doesn't animate jumps its digits, or remounts the slots under a new key
+          // when it adds or removes one, so nothing moves.
           <LayoutAnimationConfig key={state.generation} skipEntering skipExiting>
             {state.slots.map((slot) =>
               slot.kind === 'digit' ? (
