@@ -109,6 +109,7 @@ System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scal
 | `segment` | 13px / 18px | 600 | iOS range selector labels; native controls keep their own type. Android's buttons use 14/20 medium. |
 | `capsule` | 13px / 18px | 500 | Status capsule and snackbar text. |
 | `action-label` | 13px / 18px | 600 | The swipe action's label, up to two lines within 88 points. |
+| `identity` | 13px / 18px | 400 | The detail screen's identity line, "Apple Inc. · Technology" (Footnote), with the name at 600 in `text-primary` and the sector in `text-secondary`. |
 | `row-name` | 12px / 16px | 400 | The company name in a row (Caption 1). |
 | `caption` | 12px / 16px | 400 | List caption, footnote and tile labels (Caption 1). |
 | `price-display` | 40px / 44px | 600, tracking -1px | The detail price, with rolling digits. Always with tabular figures. |
