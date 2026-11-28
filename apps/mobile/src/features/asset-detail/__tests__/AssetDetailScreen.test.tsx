@@ -238,6 +238,20 @@ describe('the detail screen', () => {
     expect(screen.getByText(/^Last updated /, { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
+  it('keeps the previous range in the header for 300 ms, then the new period with a dash', async () => {
+    // 1W has no response, so it stays loading.
+    const setup = createTestMarket({ responses: responses() as Map<string, never> });
+    await mount(setup);
+    await wait(1000);
+    await act(async () => fireEvent.press(screen.getByLabelText('1 week')));
+    await wait(200);
+    expect(header()).toHaveAccessibleName(/, up \$1\.73, 0\.92%, past 24 hours/);
+    await wait(600);
+    expect(
+      screen.getByLabelText(/^Apple Inc\., Technology, \$189\.23, past week/),
+    ).toBeOnTheScreen();
+  });
+
   it('holds the stock on the stream while the screen shows', async () => {
     const setup = createTestMarket({ responses: responses() as Map<string, never> });
     await mount(setup);
