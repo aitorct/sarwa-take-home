@@ -86,10 +86,10 @@ export function useCapsuleMotion(
     if (phase === 'measuring') setPhase('shown');
   };
 
-  const containerStyle = useAnimatedStyle(
-    () => ({ transform: [{ translateY: reduced ? 0 : (1 - progress.get()) * CAPSULE_TRAVEL }] }),
-    [reduced],
-  );
+  // Reanimated follows the captured `reduced` itself on native, so no dependencies.
+  const containerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: reduced ? 0 : (1 - progress.get()) * CAPSULE_TRAVEL }],
+  }));
   // The spring may pass 1 by a hair; opacity stops at 1.
   const contentStyle = useAnimatedStyle(() => ({ opacity: Math.min(progress.get(), 1) }));
 
