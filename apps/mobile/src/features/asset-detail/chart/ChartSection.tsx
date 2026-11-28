@@ -19,6 +19,7 @@ import { RangeSelector } from '@/ui/native';
 
 import { useRangeOptions } from '../rangeOptions';
 import { useDayRange } from '../stats/dayRange';
+import { useChartA11y } from './a11y';
 import { ChartPlaceholder } from './ChartPlaceholder';
 import { preparePoint, preparePoints, type PreparedPoint } from './prepare';
 import { PriceChart, type ChartLabels } from './PriceChart';
@@ -50,7 +51,7 @@ export function ChartSection({
   scrollGesture,
   fail,
 }: ChartSectionProps) {
-  const { t } = useTranslation('asset-detail');
+  const { t } = useTranslation(['asset-detail', 'common']);
   const { options, label } = useRangeOptions();
   const headline = useLiveQuote(id);
   const tail = useQuoteTail(id);
@@ -179,22 +180,35 @@ export function ChartSection({
 
   const drawable =
     points && labels && (phase === 'ready' || phase === 'waiting' || phase === 'dimmed');
+  // While a full-strength line is drawn, the chart is one adjustable element; while it's dimmed,
+  // one that reads "Loading" (plan 007, Decision 12).
+  const a11y = useChartA11y({
+    points: phase === 'ready' ? preparedAll : undefined,
+    highIndex: labels?.highIndex ?? 0,
+    lowIndex: labels?.lowIndex ?? 0,
+    period: t(`common:periodSpoken.${range ?? view.selected}`),
+    stale,
+    scrub,
+  });
+  const loading = { accessible: true, accessibilityLabel: t('common:loading') } as const;
   return (
     <View style={styles.section}>
       {drawable ? (
-        <PriceChart
-          points={points}
-          rangeKey={range!}
-          dataKey={body}
-          liveDot={range === '1D' && !series?.held}
-          stale={stale}
-          dimmed={phase === 'dimmed'}
-          scrubbable={phase === 'ready' && preparedAll !== undefined}
-          labels={labels}
-          scrub={scrub}
-          onScrub={onScrub}
-          scrollGesture={scrollGesture}
-        />
+        <View {...(a11y ?? loading)}>
+          <PriceChart
+            points={points}
+            rangeKey={range!}
+            dataKey={body}
+            liveDot={range === '1D' && !series?.held}
+            stale={stale}
+            dimmed={phase === 'dimmed'}
+            scrubbable={phase === 'ready' && preparedAll !== undefined}
+            labels={labels}
+            scrub={scrub}
+            onScrub={onScrub}
+            scrollGesture={scrollGesture}
+          />
+        </View>
       ) : (
         <ChartPlaceholder error={phase === 'error'} onRetry={view.retry} />
       )}
