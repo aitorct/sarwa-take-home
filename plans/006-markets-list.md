@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-28 |
 | Scope | The Stocks screen: the list checks that plan 003 moved here, live rows with sparklines on Legend List, the swipe to watch with the watchlist store, the status capsule, every list state, the route error view, gallery sections, the first profile with the `perf-check` skill, and the first release builds |
 | Depends on | [000 Approach](000-approach.md), [002 Design spec](002-design-spec.md), [003 Foundation](003-foundation.md), [004 Contracts and mock server](004-contracts-mock-server.md), [005 Realtime client](005-realtime-client.md) |
@@ -634,8 +634,159 @@ Component tests mock `react-native-skia`, whose own Jest environment needs Canva
 
 ## Outcome
 
-To be filled in when the plan closes.
+Stocks is a live list: every stock in market-cap order on Legend List, with recycled rows that read their own prices, a Skia sparkline per row, the swipe to watch with a watchlist saved to MMKV, the status capsule over every screen, every list state, and the route error view. Each piece is in the gallery, and every acceptance criterion was checked on the iOS 27.2 simulator (iPhone 18 Pro) and the Pixel_10_Pro emulator on API 37.
+
+- **`features/markets`:** `StocksScreen` and `StockList` on Legend List 3.9.1, with the order kept through refetches, the visible ids held while focused, skeleton rows and their fade, the empty and error views and pull to refresh; the row (`RowA11y`, `Identity`, `Monogram`, `PriceColumn`, `ChangeLabel`, the shared layout measured by `RowMeasure`); the sparkline on `react-native-skia` 2.15.7 with d3-shape's monotone curve and its two-slot cross-fade; and `StockRowsPreview` for the gallery.
+- **`features/watchlist`:** the store on Zustand with MMKV, validated on load, `HoldWatched` in the root layout, `WatchSwipe` and the watched star with its pop and exit.
+- **`ui`:**
+  - `ui/gestures`: `SwipeRow` and `SwipeGroup`, with both variants, arming at 88 points with haptics from the worklet;
+  - `ui/status`: the status capsule, Liquid Glass on iOS and a Material 3 snackbar on Android;
+  - `ui/state`: `StateView` and `RouteError`;
+  - `ui/skeleton`: the blocks and one shimmer band per screen;
+  - `ui/icons`: one `Icon`, SF Symbols on iOS and the embedded Material Symbols fonts on Android;
+  - `ui/direction`, and `onFeedbackPlayed` in `ui/motion` for the gallery's haptic log;
+  - the `surface-pressed` and `app-bar-scrolled` color tokens and the `action-label` type style.
+- **`core`:** `MarketStream.onRefused` and the list refetch for an id the server no longer knows; `reportRenderError` for the route error view.
+- **Routes:** every screen route exports the same `ErrorBoundary`, which a Node test enforces.
+- **The gallery:** sections for prices, the row, the sparkline, skeletons, the swipe with its haptic log, the capsule and the states, on the gallery's own market built from the test fakes.
+- **The `perf-check` skill,** with the first profile.
+- **Tests:** 571 in the app. The server's 114 and `contracts`' 66 are unchanged.
+
+The differences from the plan, and why:
+
+- **The capsule's glass, position and opacity move together on iOS.** Decision 12 faded only the content. On device, UIKit dissolved the glass in about three frames while the text faded over 200 ms, and a swap jumped the glass's width. The capsule now fades a wrapper around the glass, as Expo documents for iOS 26.1 and later, an invisible copy measures the next size, and one progress drives the rise and the fade. Aitor asked for it after watching the leave, and `motion.md` 4.9 says so.
+- **The capsule's marks sit on measured offsets.** Aitor asked whether the dot and glyph were centered on the text; measured against the capitals, they sat up to 0.7 points low. Each platform now has its own offsets and glyph size (iOS 18, Android 14), within 0.15 points after.
+- **The swipe action's content follows the offset.** Aitor saw the clipped star and label as a row closed. The product designer and the motion designer each proposed a fade; Aitor chose the icon, then the label, the icon growing to its full size at 88 points as the swipe arms, and no dimming before it. Android's pop became Material 3 Expressive's fast spatial spring. `motion.md` and `ux-foundations.md` section 6 describe it.
+- **The price column fits the widest price with one digit to spare,** and the stale clock uses that spare room before the column grows. Aitor's spacing feedback took three rounds; the final column matches the mockup he picked in task 1.
+- **The watched star is lifted half a point,** and Android's glyph is drawn whole at 1.08 em, after Aitor saw it cropped and sitting low.
+- **Placeholders draw their price column from the first frame,** from templates known before anything is measured, so a cold launch shows no 33 ms jump.
+- **Placeholders returning after Try again fade in.** Aitor found the swap abrupt; `motion.md` 4.8 now says so.
+- **The error and empty views center in the visible area,** after Aitor saw the error view sit too low on iOS.
+- **The swipe holds its action from its commit,** not from its activation, so a swipe makes no React commit before the release, as the first profile asks.
+- **The tab bar is measured from the focused tab only.** At Android's 200% font scale, the hidden Watchlist tab laid out at full height and put the capsule over the navigation bar.
+- **The Android snackbar reads its surface color in render.** After a runtime theme change, a snackbar that mounted later kept the previous theme's surface under the new text: the React Compiler kept its style list, and Unistyles' fix for kept styles ([#1386](https://github.com/jpudysz/react-native-unistyles/issues/1386), in 3.9.0) doesn't reach this animated view. `CLAUDE.md` now carries the rule.
+- **The row stays opaque under `Link`.** `Link asChild` spreads the row's style function to an empty object, so the background and the pressed color moved to a view inside it. The row also sets `role="button"`, since `Link` gives it the link role.
+- **Gallery links open Stocks outside development builds** through `Stack.Protected` and `+native-intent`, since the first redirect pushed Stocks onto Stocks.
+- **The Jest setup follows the libraries' docs:** Gesture Handler's `jestSetup.js` with two upstream mocks until 3.5.0, and d3 through Jest's transform, after Aitor asked for the documented way.
+- **`RouteError` lives in `ui/state`,** next to `StateView`, rather than `ui/feedback`.
+- **The gallery's width control sets the card's width** (343, 311 and 296 points), so 343 fits the 402-point simulator.
+- **The gallery's row section has no watch button.** A button would toggle the star without the swipe's pop, and Aitor asked to remove it.
+- **The release frame check compares with task 1's run without sparklines** rather than a second build.
+- **A swipe's mark lasts 500 ms after the release,** rather than until the next star change for that stock uses it up. It's simpler and tested, and a menu toggle or a recycled row of the same stock within that window is hard to reach. The review raised it, and Aitor kept it.
+- **Development builds' Android long-press toggles the watchlist** as well as logging, as iOS's one-action menu does, until plan 008's menus replace both. The iOS menu's label follows the state.
+- **The gallery's live values stay on one line** and shrink to fit, after Aitor saw lines switch between one and two lines and move the content below them.
+
+Findings for later plans:
+
+- **The remove variant's exit** fills the card and the cell disappears in one frame. Aitor deferred it to plan 008, to design with the real Watchlist.
+- **iOS's accessibility tree lists each stale clock as its own image** inside the row. VoiceOver can't run in the simulator; Aitor left it as is.
+- **While placeholders show, TalkBack's next element after "Loading" scrolls the list,** then lands on the title rather than the tabs. Aitor kept the list scrollable.
+- **A sparkline's cross-fade dims identical lines mid-fade,** since two half-transparent strokes overlap. Aitor kept the fade.
+- **The skeleton overlay has the snackbar's pattern** (a themed style on an animated view mounted later); no case was seen.
+- **An Android font-scale change recreates the activity,** so the app mounts again and loses its query cache; offline, Stocks returns to placeholders.
+- **The Android cold start rose from 93–98 ms in task 1 to 131–148 ms,** with the watchlist store, the fonts and the full screen; plan 010 starts from these numbers.
+- **Legend List places rows at the 64-point estimate for two frames** before the real 65; the 1-point shift was left.
+- **Development builds log library warnings:** React Native's "no listeners registered" lines after sockets drop, and Legend List's "No unused container available" once per launch. `verify-on-device` lists them.
+- **The gallery's market is built from the test fakes,** which ship in the release bundle, unreachable there; plan 010 can leave them out.
+- **`StockList` has no Watchlist variant yet;** plan 008 adds it with the remove swipe.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Commands | `pnpm typecheck` and `pnpm lint` pass; `pnpm test` passes 571 app tests, 114 server tests and 66 `contracts` tests |
+| Decision 1's checks | Task 1, on both devices: the scroll-edge effect over the list, one recycled row taking a tap, a swipe, a long-press and a vertical drag without conflict, the back gesture, Android's icons on the first frame, and a release build with Android cold starts of 93, 97 and 98 ms; records 0001, 0004 and 0005 hold the results |
+| States | Cold launch, delayed list, server stopped mid-session and at launch, `FAIL=stream`, airplane mode, `FAIL=list` with Try again, delayed failure, `HIDE=*`, runtime failure with a pull, a pull over "Can't reach the market", the server back after 30 seconds, the capsule at the list's end at default and largest text, INTC hidden and returned, BRK.B's detail, Android's app bar |
+| Background | 4.5 minutes away: no capsule, same order. Across a 20-minute sparkline point: every sparkline cross-faded over about 200 ms with no capsule, prices updating at once, same order |
+| Watching | Swipes and haptics on both (`dumpsys vibrator_manager` and the gallery's log), stars after a force quit, starring with the server stopped |
+| Motion | The swipe's cap and return, held action, reduced motion turned on mid-session, a drag with 10 points of drift, a swipe with 40 points of drift, recycling after a commit, a pull with no sparkline flicker, the capsule's choreography |
+| Accessibility | One element per row with its label, value and actions; TalkBack reads the row, offers and runs the watch action, and skips hidden text; contrast for all 41 rows of `tokens.md` in both themes; touch targets |
+| Text and languages | 200% and the largest Dynamic Type size, and Spanish at both sizes: the capsule in two lines, "Añadir" and "Quitar" on one, "199,80 US$" and "▼ -1,85 %" |
+| Themes | Loaded, stale, capsule and error views in dark on both |
+| Logs | The app's logger reported nothing at `warn` or `error` except the gallery's deliberate route failure |
+| First profile | Development builds: each tick renders only the changed rows' `RowA11y`, price column and sparkline; `StockList` renders at most every 250 ms in a fling; hidden screens render only watched rows |
+| Release builds | Both run with live prices and open Stocks for `markets://gallery`. Android cold start 148, 139 and 131 ms; ten flings, 2 late frames of 21 and 19 ms. iOS ten flings, no hangs |
+| Reviews | `/code-review` and the `code-reviewer` subagent, side by side. Fixed in `368e06e` to `f2b0050`: a pull that never ended when another write replaced the list first; the shimmer's 300 ms wait not restarting after Try again; a swipe caught on its way home keeping the old action; the gallery's market setting the whole app offline; the empty view's screen-reader action, which iOS treated as a plain double tap; the change column measured from a fall; the clock's and star's boxes on Android; the star's delay skipped under reduced motion; other forms of the gallery link in release builds; the development menu's label; five tests the plan asked for; the test setup's notes; and two out-of-date passages of `ux-foundations.md` section 6. Not reproduced on device: price isolation in right-to-left rows, and TalkBack re-reading a focused row as it ticks. Answered: Legend List 3.9.1, which the plan allows; no opacity cue at arming, as Aitor chose; the swipe mark's 500 ms; the test fakes in the release bundle, for plan 010; the gallery's copy of the capsule's mapping, since a feature can't import a route; and the Watchlist's list variant, for plan 008 |
 
 ### AI notes
 
-To be filled in when the plan closes.
+- **Agents and tools:**
+  - **Reviews of the draft:** the `staff-engineer`, `product-manager`, `product-designer` and `motion-designer` subagents. The agent first ran them one at a time; Aitor asked for them in parallel whenever their feedback doesn't depend on each other, "next times too", and the last two ran together.
+  - **During the work:** the `product-designer` and `motion-designer` subagents ran in parallel on the swipe action's content, at Aitor's request.
+  - **Skills:** `write-plan`, `verify-on-device` and the `perf-check` skill this plan added. Argent's screen recordings, React and native profilers, accessibility trees, native view inspection and log registry, with frame-by-frame measurements of the recordings, `adb` for haptics, font scale, airplane mode, TalkBack and the animation scales, and `simctl` for appearance and text size.
+  - **Reviews of the branch:** `/code-review` and the `code-reviewer` subagent ran side by side; the Verification table's Reviews row lists what they found and how each was handled. The agent checked two findings on device before changing anything, and neither reproduced.
+- **Working pattern:** Aitor approved the reviewed plan with no edits and gave the go-ahead before every task. He watched both devices while the agent worked and raised what he saw, often mid-task. The agent showed every change to approved text before committing it: the swipe action's spec (`9594335`), the capsule's motion (`0ac1aeb`), the two color tokens (`fe1795f`), task 13's refinements (`4c12a95`) and the review's two section 6 passages (`f2b0050`).
+- **Decisions Aitor made:**
+  - **Before approval,** in one set of questions, each on the agent's recommendation except the deadline:
+    - the long-press menus and the iOS preview move to plan 008, and the remove swipe is built here;
+    - the deadline had moved, so the plan kept its reviewed scope, with `perf-check`, the app bar's color and the refetch for an unknown id;
+    - sparklines always draw through to the live price; the spec changes for sparklines only;
+    - the row's text caps at about 1.3 times rather than stacking at accessibility sizes.
+  - **Task 1:** 12 points between the sparkline and the price column, from three mockups.
+  - **The swipe action,** in one set of questions: the icon fades in, then the label; the icon grows to its full size at the threshold, then lights up; Android's pop becomes Material's spring. Then, when the dimmed star didn't match the label: no dimming.
+  - **Task 4:** the two color tokens as shown.
+  - **The capsule:** the coupled choreography as recorded, "looks perfect as it is right now", keeping the swap's cross-fade.
+  - **The gallery:** no watch button in the row section; the remove exit waits for plan 008.
+  - **Task 13:** keep the sparkline's fade, leave the stale clock's accessibility, don't file an upstream Unistyles issue, commit the twelve spec refinements and nine guide changes, and skip the placeholder scrolling change.
+  - **The review,** each on the agent's recommendation: update section 6's sparkline row and Android icons paragraph to match the code, and keep the swipe mark's 500 ms as a recorded difference.
+- **What Aitor raised and requested, and where each landed:**
+  - **Planning:** a kickoff with the reading list, the scope and the working rules: a go-ahead before each task, a check before changing approved text, no push or pull request unless asked, and running notes for these AI notes. He asked for parallel reviews, as above.
+  - **Task 1:**
+    - "it's a bit weird to hack the jest file like this?" The agent replaced its workarounds with Gesture Handler's documented setup, two upstream mocks to remove with 3.5.0, and Jest's transform for d3.
+    - More space between the price and the sparkline. The agent deferred it, and Aitor asked again what happened. The agent mocked 12, 16 and 24 points; the image didn't show inline, so the agent sent the file, and Aitor chose 12.
+    - Blue corners around the row in the iOS context menu's lift. The action layer now hides at rest.
+  - **Task 2:** the Android star "not aligned", then "cropped from the right lower side". The glyph was drawn at 1.2 em inside its box; it's now whole.
+  - **Before task 3:** whether the star sat lower than the symbol. A 1-point lift made Android "look worse"; the final fix calibrates Android's glyph to 1.08 em with a half-point lift, and Aitor said "cool".
+  - **Task 5:** "the stock logos are now broken". The agent's write of the row had failed while the new monogram expected a scale; the write was redone.
+  - **During task 6:** the spacing again, "it should be less? just like the designs". The agent dropped the column's reserves; Aitor found iOS off and asked for more. The agent then checked the transcript for the mockup Aitor had picked in task 1 and sized the column to it, and Aitor said "looks good now".
+  - **After task 7:**
+    - The swipe's clipped star and label as a row closes: "should we also have some opacity…? ask the product designer agent if necessary, or the motion one". Both designers reviewed it, and Aitor chose from their options.
+    - Android's color "flickers when you slowly swipe": the agent measured the accent as constant, and Aitor found it was his screen.
+    - The star "scales instantly when it's fully opened", on Android and then on iOS too. The step became a growth with the offset.
+    - "the opacity of the text does not match the star": the dimming was dropped, and Aitor said "looks great on both".
+    - Whether the threshold still has a haptic: it does; only its motion pairing changed.
+  - **Task 8:**
+    - The placeholders' sparkline-to-price spacing didn't match the rows. Placeholders now size the column from the rows' templates.
+    - The error view sat "way too down" on iOS. It now centers in the visible area.
+    - Whether the skeleton-to-error transition should cross-fade. The agent explained the spec and recommended keeping it.
+    - Try again showing the skeleton "instantly", which "does feel abrupt". Returning placeholders now fade in, a task 13 refinement.
+  - **Task 9:**
+    - Whether the capsule's dot and glyph align with the text, and whether the glyph should be larger, then "text looks a bit higher". The agent measured both platforms and set per-platform offsets and a larger iOS glyph.
+    - Whether the capsule is Liquid Glass. The agent confirmed the native view and, comparing it with the tab bar, removed a clip that cut the glass's rim.
+    - "render the capsule on iOS for 5 seconds and then animate it out", then "the animation out looks a bit off". The glass dissolved before the text; the fix fades a wrapper and measures the next size.
+    - "can you do the cycle with the capsule", then: the entrance didn't animate, and the leave moved fast but stood still while fading; "it needs to be a coreography". One progress now drives both, and Aitor said "looks perfect".
+  - **Task 11:**
+    - The gallery's watch button didn't pop the star like the list. The agent explained that only the swiped row pops; Aitor asked to remove the button.
+    - The remove variant "goes blue all the way when releasing and it disappears instantly". The agent built a slide-and-collapse exit; Aitor deferred it to plan 008 since the gallery isn't a real list, and the agent dropped the uncommitted change.
+  - **Task 13:**
+    - After 5 minutes away, "the sparkline was broken". The agent traced it to its own edit being saved while the iPhone was in the background, reproduced it, and redid the check across a 20-minute sparkline point.
+    - Asked to check the Unistyles repository's issues about the snackbar's stale surface, which found #1386; he declined filing a new issue.
+    - Asked what was left in the plan, approved the documentation, and asked for these notes to cover everything discussed.
+  - **During the reviews:** gallery lines that switched between one and two lines as their values changed, moving the content: "can we make sure all lines of text here only take 1 line?" Live values now stay on one line and shrink to fit. His "still wrapped" came while the app still ran the old code; a restart loaded it, checked at a larger text size on iOS and on Android.
+- **Suggestions accepted, changed or declined, and why:**
+  - **The staff engineer's draft review:** freezing hidden tabs does nothing in Expo Router 58, so hidden lists release their ids instead; Zustand's `migrate` runs only on a version change, so loads are validated in `merge`; a `GestureHandlerRootView`; recycling resets keyed by id; Android's `expo-symbols` is blank until its font loads, so the app embeds the fonts; the row's value re-rendering per tick; Skia 2.15's immutable paths; pinning Skia 2.15.7; d3 in Jest; `profileable` for Android release profiling; the 30 dp back-gesture area.
+  - **The product manager's draft review:** stating the menu cut outright; VoiceOver's absence from the simulator; gaps in pull to refresh; skeletons for Try again; a gallery trigger for the route error; rewritten criteria and a smaller verification matrix.
+  - **The product designer's draft review:** the row's text cap; the grouped card in a recycled list; the iOS refresh spinner's position; two accessibility leaks; the dark "Try again" contrast; the pressed and scrolled colors; the swipe's icons and label style; the capsule's sizes and focus order.
+  - **The motion designer's draft review:** the recycling reset that would snap a row home after each commit; the return spring using the row's velocity; the haptics' firing points; one gradient band instead of a per-block shimmer; the capsule re-entering mid-leave; the star's exit and its delay; the microinteraction criteria.
+  - **The agent's calls where reviewers disagreed,** told to Aitor before approval: plan 003's hyphen-minus over U+2212; no app haptic on the screen-reader action; no back-gesture rule until the check; "Couldn't refresh" only while live; the spec's 13/18 capsule text.
+  - **Declined by Aitor:** additive blending to stop the sparkline fade dimming; scrolling off while placeholders show; an upstream Unistyles issue; a fade-through for the capsule's swaps; the slide-and-collapse remove exit, for now.
+- **AI mistakes caught:**
+  - **By Aitor:**
+    - the agent ran the draft reviews one at a time;
+    - it deferred the spacing request until Aitor asked again, and its mockup didn't show inline;
+    - its failed write broke the monograms;
+    - it guessed "like the designs" twice instead of checking the mockup Aitor had picked;
+    - the Android star drawn cropped, the blue corners in the iOS menu lift, the placeholders' spacing and the error view's position;
+    - the capsule's entrance and leave on iOS, which didn't move together until he asked to watch them;
+    - the broken sparkline after 5 minutes away, caused by the agent editing while the iPhone was in the background.
+  - **By the agent on device:**
+    - Android rows at half width, since `Link` without `asChild` wraps children in text;
+    - a crash from building a spring inside a worklet;
+    - the row transparent under `Link`, its lag behind the finger, and a group slot stuck when a row unmounted mid-swipe;
+    - a duplicate React key in the capsule, and a Reanimated warning from its own capsule fix;
+    - the placeholders' first-frame jump, and a 64-to-69-point bounce from its first fix, caught by measuring frames;
+    - the capsule's size jumping under reduced motion;
+    - the Android capsule over the navigation bar at 200%, and the dark snackbar's stale surface;
+    - a 5-minute check that came back after 4.5 minutes, since a long wait was blocked, and a cross-fade measurement on the wrong rows; both were redone.
+  - **By the branch reviews:** the bugs and missing tests in the Verification table's Reviews row, all in the agent's code.
+  - **By lint, the type checker and the tests:** a component prop the translation rule flagged, a type React Native doesn't export, React Native Testing Library's async render, Node types in the app's test project, Legend List mounting past the first row only after native measurement, and a resistance curve that reached 108 points at 10,000.
