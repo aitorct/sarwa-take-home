@@ -31,6 +31,11 @@ describe('boundaryCrossed', () => {
     expect(fires([LOW, LOW])).toBe(0);
   });
 
+  it('never fires for jitter around the point a scrub lands on', () => {
+    expect(fires([HIGH, HIGH + 1, HIGH, HIGH - 1, HIGH])).toBe(0);
+    expect(fires([HIGH, HIGH + 2, HIGH])).toBe(1);
+  });
+
   it('fires once when one move crosses both', () => {
     expect(fires([10, 200])).toBe(1);
   });
