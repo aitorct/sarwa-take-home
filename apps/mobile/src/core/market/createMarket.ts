@@ -29,6 +29,12 @@ export type MarketOptions = {
   /** A monotonic clock in milliseconds. */
   now?: () => number;
   queryClient?: QueryClient;
+  /**
+   * Whether the market drives TanStack Query's process-wide online and focus managers, and
+   * refetches after a long absence. The app's one market does; a second market, such as the
+   * gallery's, sets it to false so it never takes the managers from the app's.
+   */
+  followQueries?: boolean;
 };
 
 export type Market = {
@@ -105,7 +111,10 @@ export function createMarket(options: MarketOptions): Market {
         if (connected === false && next !== false) stream.reconnectNow();
         connected = next;
       });
-      const stopFollowing = followMarket({ queryClient, health, stream, appState, now });
+      const stopFollowing =
+        options.followQueries === false
+          ? () => undefined
+          : followMarket({ queryClient, health, stream, appState, now });
       // An id the server no longer knows, such as a watched stock that left the market, refetches
       // the list when it still shows that stock, so its row hides while the id stays saved. The
       // stream refuses an id once per connection, so this refetches at most once per connection.

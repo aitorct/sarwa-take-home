@@ -109,7 +109,8 @@ export function replacedSeries(seed: number): string[] {
 const ALL = [...Object.values(ROW_SAMPLES), ...Object.values(SPARKLINE_SAMPLES)];
 
 function createGalleryMarket() {
-  const { market, sockets } = createTestMarket();
+  // It leaves TanStack Query's online and focus managers to the app's market.
+  const { market, sockets } = createTestMarket({ followQueries: false });
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   const send = (message: unknown) => sockets.latest().receive(message);
   const stopBeating = () => {
