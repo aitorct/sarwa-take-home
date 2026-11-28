@@ -178,6 +178,36 @@ describe('the Biggest moves card', () => {
     expect(screen.queryByText('Biggest moves')).not.toBeOnTheScreen();
   });
 
+  it('draws a tile’s sparkline as its row’s: the same line in the same color, live and stale', async () => {
+    const { market, sockets } = await mount(
+      <>
+        <StockRow asset={ASSETS[0]!} position={{ first: true, last: true }} />
+        <BiggestMoves assets={ASSETS} layout={LAYOUT} />
+      </>,
+    );
+    // The connection opens, so prices are live, and a snapshot arrives.
+    await act(async () => {
+      sockets.latest().open();
+      market.store.apply([quote('TSLA', '103.15'), quote('LLY', '97.92')], 'snapshot');
+    });
+    // The row's line, then the rise tile's, then the fall tile's.
+    const lines = () => screen.getAllByTestId('skia-path', { includeHiddenElements: true });
+    const [row, rise] = lines();
+    expect(rise!.props.path.commands.length).toBeGreaterThan(1);
+    expect(rise!.props.path).toEqual(row!.props.path);
+    expect(rise!.props.color).toBe(row!.props.color);
+    // The elements are live, so the live color is read now.
+    const live: unknown = row!.props.color;
+    // The connection drops, so prices go stale after the grace period.
+    await act(async () => {
+      sockets.latest().drop();
+      jest.advanceTimersByTime(4000);
+    });
+    const [staleRow, staleRise] = lines();
+    expect(staleRise!.props.color).toBe(staleRow!.props.color);
+    expect(staleRise!.props.color).not.toBe(live);
+  });
+
   it('shows a tick in the row and the tile in the same commit', async () => {
     const { market, commits } = await mount(
       <>

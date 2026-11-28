@@ -172,6 +172,18 @@ describe('MovesTracker', () => {
     expect(tracker.getSnapshot().rise).toEqual({ id: 'B', since: 1000, instant: true });
   });
 
+  it('compares four-decimal prices by their displayed change', () => {
+    const store = new QuoteStore();
+    // Against a reference of 1.2345: +3.14%, +3.15% and −2.88% as displayed.
+    const at = (id: string, price: string) => ({ ...quote(id, price, T0), reference24h: '1.2345' });
+    store.apply([at('A', '1.2733'), at('B', '1.2734'), at('C', '1.1990')], 'rest');
+    const tracker = new MovesTracker(store, ['A', 'B', 'C'], HOLD, () => 0);
+    expect(tracker.getSnapshot()).toEqual({
+      rise: { id: 'B', since: 0, instant: true },
+      fall: { id: 'C', since: 0, instant: true },
+    });
+  });
+
   it('stops listening when its last subscriber leaves', () => {
     const { store, tracker, listener, stop, setNow } = setup();
     stop();
