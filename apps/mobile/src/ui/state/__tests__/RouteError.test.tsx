@@ -1,7 +1,9 @@
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
+
+import { AppBarHeader } from '@/ui/navigation/appBar';
 
 import { RouteError } from '../RouteError';
 
@@ -17,6 +19,8 @@ jest.mock('@/ui/native', () => {
         { accessibilityRole: 'button', onPress },
         createElement(RNText, null, label),
       ),
+    // Android's app bar is a native view too; the header still registers it for its screen.
+    LargeAppBar: () => null,
   };
 });
 
@@ -110,6 +114,49 @@ describe('RouteError', () => {
     });
     expect(onError).toHaveBeenCalledTimes(2);
     expect(onError).toHaveBeenLastCalledWith(second);
+  });
+
+  it('starts below Android’s app bar, which stays over the failed screen', async () => {
+    function Screen(): never {
+      throw new Error('broken');
+    }
+    function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+      return (
+        <RouteError
+          error={error}
+          retry={retry}
+          title={TITLE}
+          actionLabel={ACTION}
+          onError={() => {}}
+        />
+      );
+    }
+
+    await renderRouter(
+      {
+        _layout: () => (
+          <Stack>
+            <Stack.Screen
+              name="index"
+              options={{
+                headerTransparent: true,
+                header: ({ route }) => <AppBarHeader routeKey={route.key} title="Stocks" />,
+              }}
+            />
+          </Stack>
+        ),
+        index: { default: Screen, ErrorBoundary },
+      },
+      { initialUrl: '/' },
+    );
+    // The frame around the message is the nearest view with a top inset: the bar's expanded
+    // edge, 120 dp under a status bar of 0 in tests.
+    let node: ReturnType<typeof screen.getByRole> | null = screen.getByRole('header', {
+      name: TITLE,
+    });
+    while (node && StyleSheet.flatten(node.props.style)?.paddingTop === undefined)
+      node = node.parent;
+    expect(StyleSheet.flatten(node?.props.style)?.paddingTop).toBe(120);
   });
 
   it('calls retry on Try again', async () => {

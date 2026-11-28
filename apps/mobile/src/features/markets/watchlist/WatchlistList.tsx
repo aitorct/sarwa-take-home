@@ -11,17 +11,19 @@
 //   rows as Stocks' do (plan 006, Decision 13).
 // - The empty or error view centers between the title and the tab bar. While the last row's card
 //   fades out beneath it, it sits over the content, so the fading card moves nothing.
-import { useEffect, useRef, type ReactElement } from 'react';
+// - On Android the app bar draws over the list, which starts at the bar's expanded height.
+import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, RefreshControl, View } from 'react-native';
+import { Platform, RefreshControl, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+import { scheduleOnUI } from 'react-native-worklets';
 
 import type { ListedAsset } from '@/core/api';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
 import { useMotionPreference } from '@/ui/motion';
+import { useListAppBar } from '@/ui/navigation';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from '../row/RowFrame';
@@ -29,6 +31,7 @@ import { StockRow } from '../row/StockRow';
 import { useRowLayout } from '../row/useRowLayout';
 import { PlaceholderRow, SkeletonFadeContext } from '../skeleton/SkeletonRow';
 import { useFadeIn } from '../skeleton/useFadeIn';
+import { useCollapseRoom } from '../useCollapseRoom';
 import { useEmptyHeight } from '../useEmptyHeight';
 import { currentSpacer, resetSpacer, setContent, settle, useClosing } from './closing';
 import { ClosingContext, Collapse } from './Collapse';
@@ -45,7 +48,6 @@ export function WatchlistList({
   refreshing,
   focused,
   onRefresh,
-  onScrolledChange,
   onLeave,
   onClosed,
 }: {
@@ -65,8 +67,6 @@ export function WatchlistList({
   focused: boolean;
   /** Pull to refresh, offered only while there are rows. */
   onRefresh?: () => void;
-  /** Called when the list leaves its top or returns to it. */
-  onScrolledChange?: (scrolled: boolean) => void;
   onLeave: (id: string) => void;
   onClosed: (id: string) => void;
 }) {
@@ -75,7 +75,14 @@ export function WatchlistList({
   const { layout, templates, measure } = useRowLayout(market);
   const { phase, fade, returns } = useFadeIn(assets, layout);
   const capsule = useCapsuleInset();
-  const empty = useEmptyHeight();
+  const appBar = useListAppBar();
+  const top = appBar?.heights.expanded ?? 0;
+  const collapse = useCollapseRoom(appBar, { focused, refreshing });
+  const empty = useEmptyHeight(appBar?.heights);
+  const onLayout = (event: LayoutChangeEvent) => {
+    empty.onLayout(event);
+    collapse.onLayout(event);
+  };
   const closing = useClosing();
   const reduced = useMotionPreference();
 
@@ -92,14 +99,6 @@ export function WatchlistList({
   // On Android the card fades as one layer, only while the last row's removal fades it.
   const fading = staying.length === 0 && rows.length > 0;
 
-  // Reported only when it changes, from the UI thread.
-  const scrolled = useRef(false);
-  const reportScrolled = (next: boolean) => {
-    if (next === scrolled.current) return;
-    scrolled.current = next;
-    onScrolledChange?.(next);
-  };
-  const wasScrolled = closing.scroll;
   const onScroll = useAnimatedScrollHandler({
     onBeginDrag: (event) => {
       // The screen opens at its top, so the first drag starts from the offset at rest.
@@ -107,7 +106,6 @@ export function WatchlistList({
       if (scroll.top === null) closing.scroll.set({ ...scroll, top: event.contentOffset.y });
     },
     onScroll: (event) => {
-      const before = wasScrolled.get().offset > 0;
       closing.scroll.set({
         offset: event.contentOffset.y,
         viewport: event.layoutMeasurement.height,
@@ -117,8 +115,6 @@ export function WatchlistList({
         content: event.contentSize.height,
       });
       settle(closing);
-      const now = event.contentOffset.y > 0;
-      if (now !== before) scheduleOnRN(reportScrolled, now);
     },
   });
   // The space kept below the card goes once the screen is out of view, or a refresh starts at the
@@ -126,8 +122,10 @@ export function WatchlistList({
   useEffect(() => {
     if (!focused || refreshing) scheduleOnUI(resetSpacer, closing);
   }, [focused, refreshing, closing]);
-  const onContentSizeChange = (_width: number, height: number) =>
+  const onContentSizeChange = (width: number, height: number) => {
     scheduleOnUI(setContent, closing, height);
+    collapse.onContentSizeChange(width, height);
+  };
   const spacerStyle = useAnimatedStyle(() => ({ height: currentSpacer(closing) }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: closing.card.get() }));
 
@@ -138,21 +136,26 @@ export function WatchlistList({
         <SkeletonFadeContext value={fade}>
           <SwipeGroup>
             <Animated.ScrollView
+              ref={appBar?.scrollRef}
               contentInsetAdjustmentBehavior="automatic"
               style={styles.list}
               contentContainerStyle={
-                emptyView ? styles.emptyContent(empty.height) : styles.content(capsule)
+                emptyView
+                  ? styles.emptyContent(top, empty.height)
+                  : styles.content(top, capsule + collapse.room)
               }
               scrollIndicatorInsets={{ bottom: capsule }}
               onScroll={onScroll}
               onContentSizeChange={onContentSizeChange}
               scrollEventThrottle={16}
-              onLayout={empty.onLayout}
+              onLayout={onLayout}
               refreshControl={
                 onRefresh ? (
                   <RefreshControl
                     refreshing={refreshing}
                     onRefresh={onRefresh}
+                    // Below Android's app bar.
+                    progressViewOffset={top}
                     // Themed explicitly, as Stocks' is.
                     tintColor={theme.colors.textSecondary}
                     colors={[theme.colors.accent]}
@@ -214,7 +217,7 @@ export function WatchlistList({
                 // Over the card while it fades out, then in the flow, so it scrolls when taller
                 // than the screen; the box is the same either way, so nothing moves.
                 <View
-                  style={showsCard ? styles.emptyOver(capsule) : styles.emptyInFlow(capsule)}
+                  style={showsCard ? styles.emptyOver(top, capsule) : styles.emptyInFlow(capsule)}
                   pointerEvents="box-none"
                 >
                   {emptyView}
@@ -231,13 +234,17 @@ export function WatchlistList({
 
 const styles = StyleSheet.create((theme) => ({
   list: { flex: 1, backgroundColor: theme.colors.bg },
-  content: (capsule: number) => ({ paddingBottom: theme.space[4] + capsule }),
-  // The empty view centers in the visible area, and grows past it at the largest text sizes, so
-  // its action stays reachable above the capsule.
-  emptyContent: (height: number | undefined) =>
-    height === undefined ? { flexGrow: 1 } : { minHeight: height },
-  emptyOver: (capsule: number) => ({
+  content: (top: number, bottom: number) => ({
+    paddingTop: top,
+    paddingBottom: theme.space[4] + bottom,
+  }),
+  // The empty view centers in the visible area, below Android's app bar, and grows past it at the
+  // largest text sizes, so its action stays reachable above the capsule.
+  emptyContent: (top: number, height: number | undefined) =>
+    height === undefined ? { flexGrow: 1 } : { paddingTop: top, minHeight: top + height },
+  emptyOver: (top: number, capsule: number) => ({
     ...StyleSheet.absoluteFillObject,
+    top,
     paddingBottom: capsule,
   }),
   emptyInFlow: (capsule: number) => ({ flexGrow: 1, paddingBottom: capsule }),

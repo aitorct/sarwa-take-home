@@ -10,12 +10,7 @@ import { LegendList, type ViewToken } from '@legendapp/list/react-native';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  RefreshControl,
-  useWindowDimensions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { RefreshControl, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import type { ListedAsset } from '@/core/api';
@@ -23,6 +18,7 @@ import type { RowLayout } from './row/layout';
 import { useQuoteSubscription } from '@/core/realtime';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
+import { useListAppBar } from '@/ui/navigation';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from './row/RowFrame';
@@ -30,6 +26,7 @@ import { StockRow } from './row/StockRow';
 import { useRowLayout } from './row/useRowLayout';
 import { PlaceholderRow, SkeletonFadeContext } from './skeleton/SkeletonRow';
 import { useFadeIn } from './skeleton/useFadeIn';
+import { useCollapseRoom } from './useCollapseRoom';
 import { useEmptyHeight } from './useEmptyHeight';
 
 // The stream batches subscription changes over the same window, so committing the visible ids
@@ -72,7 +69,6 @@ export function StockList({
   shimmer,
   refreshing,
   onRefresh,
-  onScrolledChange,
 }: {
   /** The stocks in the order to show, or undefined while the list loads. */
   assets: readonly ListedAsset[] | undefined;
@@ -84,8 +80,6 @@ export function StockList({
   shimmer: ShimmerState;
   refreshing: boolean;
   onRefresh: () => void;
-  /** Called when the list leaves its top or returns to it. */
-  onScrolledChange?: (scrolled: boolean) => void;
 }) {
   const { t } = useTranslation('common');
   const { theme } = useUnistyles();
@@ -95,9 +89,17 @@ export function StockList({
   useQuoteSubscription(visible, isFocused);
   const { layout, templates, measure } = useRowLayout(assets ?? []);
   const { phase, fade, returns } = useFadeIn(assets, layout);
-  const empty = useEmptyHeight();
+  // On Android the app bar draws over the list, which starts at the bar's expanded height.
+  const appBar = useListAppBar();
+  const top = appBar?.heights.expanded ?? 0;
+  const collapse = useCollapseRoom(appBar, { focused: isFocused, refreshing });
+  const empty = useEmptyHeight(appBar?.heights);
   // The capsule floats over the list's end, so the list makes room for it while it shows.
   const capsule = useCapsuleInset();
+  const onLayout = (event: LayoutChangeEvent) => {
+    empty.onLayout(event);
+    collapse.onLayout(event);
+  };
 
   // Enough placeholders to fill the screen.
   const placeholders = Math.ceil(window.height / theme.size.rowMinHeight);
@@ -107,20 +109,13 @@ export function StockList({
       : assets.map((asset) => ({ kind: 'asset', asset }));
   const count = items.length;
 
-  const scrolled = useRef(false);
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = event.nativeEvent.contentOffset.y > 0;
-    if (next === scrolled.current) return;
-    scrolled.current = next;
-    onScrolledChange?.(next);
-  };
-
   return (
     <SkeletonProvider state={phase === 'fading' ? 'frozen' : shimmer} showing={returns}>
       <SkeletonFadeContext value={fade}>
         {/* One swipe at a time across the list. */}
         <SwipeGroup>
           <LegendList
+            ref={appBar?.scrollRef}
             data={items}
             keyExtractor={(item) =>
               item.kind === 'asset' ? item.asset.id : `placeholder-${item.index}`
@@ -157,16 +152,15 @@ export function StockList({
               </>
             }
             ListEmptyComponent={emptyView}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
             contentInsetAdjustmentBehavior="automatic"
-            onLayout={empty.onLayout}
+            onLayout={onLayout}
+            onContentSizeChange={collapse.onContentSizeChange}
             style={styles.list}
             contentContainerStyle={
               count > 0
-                ? styles.content(capsule)
+                ? styles.content(top, capsule + collapse.room)
                 : empty.height
-                  ? { height: empty.height }
+                  ? styles.empty(top, empty.height)
                   : styles.fill
             }
             scrollIndicatorInsets={{ bottom: capsule }}
@@ -189,8 +183,12 @@ export function StockList({
 
 const styles = StyleSheet.create((theme) => ({
   list: { flex: 1, backgroundColor: theme.colors.bg },
-  // 16 points under the card, plus the capsule while it shows.
-  content: (capsule: number) => ({ paddingBottom: theme.space[4] + capsule }),
-  // On Android, an empty list's view fills the space between the app bar and the tab bar.
+  // Below Android's app bar; 16 points under the card, plus the capsule while it shows.
+  content: (top: number, bottom: number) => ({
+    paddingTop: top,
+    paddingBottom: theme.space[4] + bottom,
+  }),
+  // The empty or error view, centered between the app bar or the large title and the tab bar.
+  empty: (top: number, height: number) => ({ paddingTop: top, height: top + height }),
   fill: { flexGrow: 1 },
 }));

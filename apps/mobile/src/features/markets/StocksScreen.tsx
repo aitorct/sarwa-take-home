@@ -11,13 +11,13 @@
 //   shows the empty view. Both sit in the list's place, so pull to refresh works there too.
 // - A pull reconnects, then refreshes once with rows on screen, or refetches otherwise; a failure
 //   while the stream was live shows "Couldn't refresh" (Decision 10).
-// - On Android the app bar takes `app-bar-scrolled` once the list leaves its top.
+// - On Android the large flexible app bar, in the stack's header, follows the list on its own.
 // - The Biggest moves card leads the list, as its header (plan 009, Decision 2).
-import { useIsFocused, useNavigation } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
 import { showsProblem, useCapsule, useFullScreenState } from '@/core/status';
@@ -55,8 +55,6 @@ function useOrderedAssets(data: ListedAsset[] | undefined, landed: boolean, onLa
 
 export function StocksScreen() {
   const { t } = useTranslation(['markets', 'common']);
-  const { theme } = useUnistyles();
-  const navigation = useNavigation();
   const isFocused = useIsFocused();
   const list = useAssetList();
   const { message } = useCapsule();
@@ -83,14 +81,6 @@ export function StocksScreen() {
     setRetrying(true);
     void list.refetch().finally(() => setRetrying(false));
   };
-
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    navigation.setOptions({
-      headerStyle: { backgroundColor: scrolled ? theme.colors.appBarScrolled : theme.colors.bg },
-    });
-  }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
 
   const emptyView = failed ? (
     <StateView
@@ -126,7 +116,6 @@ export function StocksScreen() {
         shimmer={shimmer}
         refreshing={refreshing}
         onRefresh={onRefresh}
-        onScrolledChange={setScrolled}
       />
     </RowMenuProvider>
   );

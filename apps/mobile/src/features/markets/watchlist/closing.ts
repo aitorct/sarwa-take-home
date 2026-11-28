@@ -125,15 +125,16 @@ export function spacerHeight(
 
 /**
  * The spacer the scroll offset still needs: the part of the viewport that would hang past the
- * rows' end without it, but no more than the list is scrolled, since an offset at its start never
- * moves. Zero whenever the list's end is out of view, or the list is at its top.
+ * rows' end without it. All of it while the list is scrolled, so the offset and the rows above
+ * stay put even when the rows left no longer fill the screen; it closes as the user scrolls up.
+ * Zero at the list's top, where the offset can't be pulled in, and whenever its end is out of view.
  */
 export function neededSpacer(scroll: ScrollState, spacer: number): number {
   'worklet';
   const rows = scroll.content - spacer;
   const past = scroll.offset + scroll.viewport - scroll.insetBottom - rows;
   const scrolled = scroll.offset - (scroll.top ?? -scroll.insetTop);
-  return Math.max(0, Math.min(past, scrolled));
+  return scrolled > 0 ? Math.max(0, past) : 0;
 }
 
 /**

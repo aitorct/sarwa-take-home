@@ -13,7 +13,8 @@
 //   doing; when the last row leaves, it fades in as the card fades out.
 // - Otherwise the states follow Stocks': placeholders while the list loads, one per starred stock,
 //   holding still while the capsule shows a problem; the error view with Try again for a failure
-//   while connected; pull to refresh while there are rows; and the Android app bar's color.
+//   while connected; and pull to refresh while there are rows. On Android the large flexible app
+//   bar, in the stack's header, follows the list on its own.
 import { router, useIsFocused, useNavigation } from 'expo-router';
 import { StackActions } from 'expo-router/react-navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -113,14 +114,6 @@ export function WatchlistScreen() {
     setRetrying(true);
     void list.refetch().finally(() => setRetrying(false));
   };
-
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    navigation.setOptions({
-      headerStyle: { backgroundColor: scrolled ? theme.colors.appBarScrolled : theme.colors.bg },
-    });
-  }, [navigation, scrolled, theme.colors.appBarScrolled, theme.colors.bg]);
 
   // A screen reader's removal moves focus once the row has gone and, on iOS, once the
   // confirmation has been spoken (plan 008, Decision 8).
@@ -267,7 +260,6 @@ export function WatchlistScreen() {
             refreshing={pull.refreshing}
             focused={isFocused}
             onRefresh={offersRefresh ? pull.onRefresh : undefined}
-            onScrolledChange={setScrolled}
             onLeave={onLeave}
             onClosed={onClosed}
           />
