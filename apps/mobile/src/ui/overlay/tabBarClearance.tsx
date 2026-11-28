@@ -2,7 +2,8 @@
 // height. On iOS the glass bar floats over the content and keeps its height at every text size, so
 // a fixed value holds. Android's navigation bar grows with the font scale, so there the overlay
 // measures where the tabs' content area ends instead.
-import { useRef, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
@@ -41,21 +42,30 @@ export function useTabBarClearance(): number {
   return Platform.OS === 'android' && measured !== undefined ? measured : fallback;
 }
 
-/** Reports a view's bottom edge in window coordinates each time it lays out. */
-function useBottomEdge(key: keyof typeof edges) {
+/** Reports a view's bottom edge in window coordinates each time it lays out, while `reports`. */
+function useBottomEdge(key: keyof typeof edges, reports = true) {
   const ref = useRef<ComponentRef<typeof View>>(null);
-  const onLayout = () => {
+  const measure = () => {
+    if (!reports) return;
     ref.current?.measureInWindow((_x, y, _width, height) => {
-      // A tab that isn't showing can lay out with no height.
       if (height > 0) update(key, y + height);
     });
   };
-  return { ref, onLayout };
+  return { ref, onLayout: measure, measure };
 }
 
-/** Wraps a tab's stack so the overlay knows where the tab bar starts. Measures on Android only. */
+/**
+ * Wraps a tab's stack so the overlay knows where the tab bar starts. Measures on Android only, and
+ * only while its tab is focused: a hidden tab can lay out at the window's full height, as the
+ * Watchlist tab does at Android's largest font scales, and would hide the bar's height.
+ */
 export function TabContent({ children }: { children: ReactNode }) {
-  const { ref, onLayout } = useBottomEdge('content');
+  const focused = useIsFocused();
+  const { ref, onLayout, measure } = useBottomEdge('content', focused);
+  // A tab that gains focus reports its own edge, which may differ from the last tab's.
+  useEffect(() => {
+    if (focused) measure();
+  }, [focused, measure]);
   if (Platform.OS !== 'android') return children;
   return (
     <View ref={ref} onLayout={onLayout} collapsable={false} style={styles.fill}>
