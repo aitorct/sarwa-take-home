@@ -315,7 +315,7 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** a long-press on a row.
 2. **Purpose:** offers the row's actions, and on iOS a preview of the stock, without leaving the list.
 3. **Motion:** the system's own. On iOS the context menu lifts the preview; on Android the dropdown opens with Compose's menu motion, hanging from the row's end edge, after the native ripple, and the row stays pressed while its menu is open.
-4. **Choreography:** the preview's price and the week's change update in place, as in 4.1, and the week's line ends at the live price, so its end follows ticks as a sparkline's does; a new weekly high or low rescales the line at once. Its size is fixed when it opens. In the Watchlist, a removal from the menu waits for the menu to close (4.11).
+4. **Choreography:** the preview's price and the week's change update in place, as in 4.1, and the week's line ends at the live price, so its end follows ticks as a sparkline's does; a new weekly high or low rescales the line at once. Its logo is the row's, from memory, so it shows as the preview lifts, with no fade (4.12). Its size is fixed when it opens. In the Watchlist, a removal from the menu waits for the menu to close (4.11).
 5. **Haptic:** none from the app on iOS, where the system context menu plays its own; `menuOpen` on Android when the menu opens.
 6. **Reduced motion:** the system handles it on both platforms.
 7. **Acceptance criterion:** each menu opening on Android fires one `menuOpen`, and iOS plays only the system's feedback.
@@ -348,6 +348,25 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - The only row's card is at 50% ± 10% opacity 100 ms into its fade, and the empty state lands at its first-frame position.
    - Under reduced motion the slot goes between two consecutive frames.
    - One `toggleOff` per swipe or menu removal, and none for the screen-reader path.
+
+### 4.12 Logos
+
+1. **Trigger:** a company's logo arrives for a row, the iOS preview or the detail bar, from the network or from disk.
+2. **Purpose:** replaces the monogram with the company's own mark without a pop, while a logo already in memory shows at once, so scrolling and pushes never flicker.
+3. **Motion:** `expo-image`'s cross-dissolve from the monogram to the logo over `duration.fast` with `easing.fade`. A memory hit shows with no fade, through `skipOnCacheHit: 'memory'`.
+4. **Choreography:**
+   - The monogram stays underneath, so the circle is never empty, and the logo dissolves in over it, in place. The ring is drawn over both, so the edge never changes, and nothing around the logo moves or resizes.
+   - **Recycled rows** key their image by the stock's id, so a row reused for another stock never shows the previous stock's logo, even for a frame: it shows the new stock's monogram until its logo is ready, or the logo at once from memory.
+   - **Prefetch:** when the list arrives, every logo it names is prefetched, into memory and onto disk on iOS, and onto disk on Android, so rows further down load from the cache rather than the network.
+   - **The detail bar** reuses the row's decoded image, so opened from a row its logo is in place on the push's first frame on both platforms: iOS caches each image by its address, and on Android the bar's image is laid out at the row's size and scaled down, which keeps Glide's size-keyed memory cache hitting.
+   - **A failure** keeps the monogram, with no motion. A retry that succeeds dissolves in like a first load.
+5. **Haptic:** none.
+6. **Reduced motion:** the same cross-dissolve. It changes only opacity, with no movement, as 4.8's cross-fade keeps.
+7. **Acceptance criteria:**
+   - With the caches cleared and `DELAY=logos:3000`, the monogram shows, then the logo dissolves in, 50% ± 10% of the way at 75 ms ± 1 frame and opaque at 150 ms ± 1 frame, in Android's 60 fps recording; the ring and the slot move 0 px.
+   - Opened from a row, the iOS bar title's logo reports a memory hit and never shows its monogram.
+   - On a cold start after one launch, every visible logo is opaque by the end of the list's skeleton fade, and none starts fading after it.
+   - Over ten flings through Stocks, no frame shows another stock's logo or monogram in a row, and no row fades.
 
 ### 4.13 The Biggest moves card
 
