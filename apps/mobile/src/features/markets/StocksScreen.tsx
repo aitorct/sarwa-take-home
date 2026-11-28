@@ -24,6 +24,7 @@ import { useCapsule, useFullScreenState, usePostNotice } from '@/core/status';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
+import { RowMenuProvider } from './menu/RowMenuProvider';
 import { keepOrder } from './order';
 import { StockList } from './StockList';
 
@@ -144,15 +145,17 @@ export function StocksScreen() {
   ) : undefined;
 
   return (
-    <StockList
-      assets={failed ? [] : assets}
-      header={failed || empty ? undefined : <Text style={styles.caption}>{t('caption')}</Text>}
-      emptyView={emptyView}
-      shimmer={shimmer}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-      onScrolledChange={setScrolled}
-    />
+    <RowMenuProvider>
+      <StockList
+        assets={failed ? [] : assets}
+        header={failed || empty ? undefined : <Text style={styles.caption}>{t('caption')}</Text>}
+        emptyView={emptyView}
+        shimmer={shimmer}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        onScrolledChange={setScrolled}
+      />
+    </RowMenuProvider>
   );
 }
 

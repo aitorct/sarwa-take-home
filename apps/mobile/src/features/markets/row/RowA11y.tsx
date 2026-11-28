@@ -5,11 +5,11 @@
 // (docs/design/ux-foundations.md, section 2). The row's parts arrive as children, so a tick
 // re-renders this element without re-rendering them.
 //
-// The long-press is the recycled-row check's stand-in until plan 008 builds the menus: one action
-// on iOS through Link.Menu, a press on Android, both toggling the watchlist in development builds
-// only, so the features that ship stay the same on both platforms.
+// Long-press opens the row's menu, as plan 008, Decision 6, describes: iOS's Link.Menu with one
+// action, and on Android the screen's menu at this row. In the Watchlist, removing goes through
+// the screen, so the row slides out once the menu has closed; elsewhere it toggles the store.
 import { Link } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -17,21 +17,21 @@ import {
   Pressable,
   View,
   type AccessibilityActionEvent,
+  type HostInstance,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { usePrefetch } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
-import { createLogger } from '@/core/logging';
 import { useLiveQuote } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { toggleWatched, useIsLeavingRow, useShowsWatched } from '@/features/watchlist';
 import { formatPrice } from '@/lib/format';
+import { feedback } from '@/ui/motion';
 
+import { useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
 import { useRemoval } from '../watchlist/removal';
 import { useDayPercent } from './dayChange';
-
-const log = createLogger('markets');
 
 // On iOS the highlight waits as long as a tap takes, so a scroll that starts on a row never flashes
 // it. Android's ripple handles the same case itself.
@@ -86,13 +86,13 @@ export function RowA11y({
     prefetch.detail(id).catch(() => undefined);
     prefetch.history(id, '1D').catch(() => undefined);
   };
+  // Android opens the screen's menu at this row; iOS's Link.Menu handles its own long-press.
+  const menu = useRowMenu();
+  const pressable = useRef<HostInstance>(null);
   const onLongPress =
-    __DEV__ && Platform.OS === 'android'
-      ? () => {
-          log.info(`Long-press on ${id}`);
-          toggleWatched(id);
-        }
-      : undefined;
+    Platform.OS === 'android' && menu ? () => menu.open(id, pressable) : undefined;
+  // The row stays pressed while its menu is open, so the menu shows which stock it acts on.
+  const menuOpen = useIsMenuOpen(id);
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
   const removal = useRemoval();
@@ -109,6 +109,7 @@ export function RowA11y({
     <Link href={{ pathname: '/asset/[id]', params: { id } }} asChild>
       <Link.Trigger>
         <Pressable
+          ref={pressable}
           onPressIn={onPressIn}
           onLongPress={onLongPress}
           unstable_pressDelay={Platform.OS === 'ios' ? IOS_PRESS_DELAY_MS : undefined}
@@ -133,12 +134,19 @@ export function RowA11y({
         >
           {/* Link's asChild merges the Pressable's style as an object, which drops a style
               function, so the pressed background sits on a view inside it. */}
-          {({ pressed }) => <View style={styles.press(pressed)}>{children}</View>}
+          {({ pressed }) => <View style={styles.press(pressed, menuOpen)}>{children}</View>}
         </Pressable>
       </Link.Trigger>
-      {__DEV__ && Platform.OS === 'ios' ? (
+      {Platform.OS === 'ios' ? (
         <Link.Menu>
-          <Link.MenuAction icon={watched ? 'star.slash' : 'star'} onPress={() => toggleWatched(id)}>
+          <Link.MenuAction
+            icon={watched ? 'star.slash' : 'star'}
+            onPress={() => {
+              feedback[watched ? 'toggleOff' : 'toggleOn'].play();
+              if (removal && watched) removal.remove(id, 'menu');
+              else toggleWatched(id);
+            }}
+          >
             {t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}
           </Link.MenuAction>
         </Link.Menu>
@@ -150,8 +158,10 @@ export function RowA11y({
 const styles = StyleSheet.create((theme) => ({
   // Opaque, so the swipe's action shows only where the row has moved away. iOS highlights a
   // pressed row; Android draws its ripple over it instead.
-  press: (pressed: boolean) => ({
+  press: (pressed: boolean, menuOpen: boolean) => ({
     backgroundColor:
-      pressed && Platform.OS === 'ios' ? theme.colors.surfacePressed : theme.colors.surface,
+      (pressed && Platform.OS === 'ios') || menuOpen
+        ? theme.colors.surfacePressed
+        : theme.colors.surface,
   }),
 }));

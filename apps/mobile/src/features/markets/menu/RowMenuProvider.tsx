@@ -1,0 +1,172 @@
+// One long-press menu per screen on Android, as plan 008, Decision 6, describes: a row's long-press
+// measures the row and opens the menu at its end edge, with the watch toggle and "Open". The items
+// are fixed when the menu opens, so a label never changes while the menu closes, and the row stays
+// pressed while its menu is open. A menu closed with no choice returns a screen reader's focus to
+// its row. On iOS each row carries its own Link.Menu, and the provider renders nothing of its own.
+import { useRouter } from 'expo-router';
+import {
+  createContext,
+  use,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo, Platform, View, type HostInstance } from 'react-native';
+import { StyleSheet } from 'react-native-unistyles';
+
+import { useLayoutDirection } from '@/ui/direction';
+import { feedback } from '@/ui/motion';
+import { RowMenu, type RowMenuAnchor, type RowMenuItem } from '@/ui/native';
+import { toggleWatched, watchlistStore } from '@/features/watchlist';
+
+type RowMenuApi = {
+  /** Opens the menu for a stock, at the row the ref points to. */
+  open: (id: string, row: RefObject<HostInstance | null>) => void;
+  /** Follows which stock's menu is open, so only the rows it concerns re-render. */
+  subscribe: (listener: () => void) => () => void;
+  openId: () => string | undefined;
+};
+
+const RowMenuContext = createContext<RowMenuApi | null>(null);
+
+/** The screen's menu, or null outside a provider, as in the gallery. */
+export function useRowMenu(): RowMenuApi | null {
+  return use(RowMenuContext);
+}
+
+const NONE = () => () => {};
+
+/** Whether this stock's menu is open. */
+export function useIsMenuOpen(id: string): boolean {
+  const menu = use(RowMenuContext);
+  return useSyncExternalStore(menu?.subscribe ?? NONE, () => menu?.openId() === id);
+}
+
+type Open = {
+  id: string;
+  watched: boolean;
+  anchor: RowMenuAnchor;
+  row: RefObject<HostInstance | null>;
+};
+
+export function RowMenuProvider({
+  onRemove,
+  children,
+}: {
+  /**
+   * Called for "Remove from Watchlist" once the menu has closed, so the Watchlist can slide the
+   * row out. Without it, the menu toggles the store at once, as in Stocks.
+   */
+  onRemove?: (id: string) => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation(['watchlist', 'markets']);
+  const router = useRouter();
+  const rtl = useLayoutDirection() === 'rtl';
+  const root = useRef<HostInstance>(null);
+  const [open, setOpen] = useState<Open | null>(null);
+  // Whether the open menu's item was chosen, so dismissing it otherwise refocuses the row.
+  const chosen = useRef(false);
+  // The open stock for rows, outside React state, so opening the menu re-renders only its row.
+  const openId = useRef<string | undefined>(undefined);
+  const listeners = useRef(new Set<() => void>());
+  const show = (next: Open | null) => {
+    openId.current = next?.id;
+    setOpen(next);
+    listeners.current.forEach((listener) => listener());
+  };
+
+  const api = useMemo<RowMenuApi>(
+    () => ({
+      open: (id, row) => {
+        const screen = root.current;
+        const target = row.current;
+        if (!screen || !target) return;
+        screen.measureInWindow((sx, sy, sw) => {
+          target.measureInWindow((x, y, width, height) => {
+            // The row's end edge, as a distance from the screen's start edge.
+            const end = rtl ? sx + sw - x : x + width - sx;
+            feedback.menuOpen.play();
+            chosen.current = false;
+            show({
+              id,
+              watched: watchlistStore.getState().ids.includes(id),
+              anchor: { x: end, y: y - sy, height },
+              row,
+            });
+          });
+        });
+      },
+      subscribe: (listener) => {
+        listeners.current.add(listener);
+        return () => listeners.current.delete(listener);
+      },
+      openId: () => openId.current,
+    }),
+    // The api reads refs and the layout direction; `show` only sets state and calls listeners.
+    [rtl],
+  );
+
+  const onDismiss = () => {
+    const row = open?.row.current;
+    show(null);
+    if (chosen.current || !row) return;
+    void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
+      if (enabled) AccessibilityInfo.sendAccessibilityEvent(row, 'focus');
+    });
+  };
+  const choose = (run: () => void) => () => {
+    chosen.current = true;
+    run();
+  };
+
+  const items: RowMenuItem[] = open
+    ? [
+        open.watched
+          ? {
+              key: 'remove',
+              label: t('watchlist:actions.remove'),
+              icon: 'starFilled',
+              onPress: choose(() => {
+                feedback.toggleOff.play();
+                if (onRemove) onRemove(open.id);
+                else toggleWatched(open.id);
+              }),
+            }
+          : {
+              key: 'add',
+              label: t('watchlist:actions.add'),
+              icon: 'star',
+              onPress: choose(() => {
+                feedback.toggleOn.play();
+                toggleWatched(open.id);
+              }),
+            },
+        {
+          key: 'open',
+          label: t('markets:menu.open'),
+          icon: 'open',
+          onPress: choose(() => router.push({ pathname: '/asset/[id]', params: { id: open.id } })),
+        },
+      ]
+    : [];
+
+  // iOS keeps the screen's scroll view first, so the large title collapses with it.
+  if (Platform.OS !== 'android') return children;
+  return (
+    <RowMenuContext value={api}>
+      <View ref={root} style={styles.root} collapsable={false}>
+        {children}
+        <RowMenu anchor={open?.anchor ?? null} items={items} onDismiss={onDismiss} />
+      </View>
+    </RowMenuContext>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

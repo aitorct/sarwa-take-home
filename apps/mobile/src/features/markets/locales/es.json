@@ -21,5 +21,8 @@
       "body": "Desliza hacia abajo para volver a comprobarlo.",
       "checkAgain": "Volver a comprobar"
     }
+  },
+  "menu": {
+    "open": "Abrir"
   }
 }

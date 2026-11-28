@@ -1,0 +1,68 @@
+// Android: Material 3's dropdown menu through Expo UI, hanging from a 1-point box at the
+// long-pressed row's end edge, so Compose places it under the row and aligns it to that edge, or
+// above when there's no room below (plan 008, Decision 6). Its icons are Material Symbols vector
+// drawables, from Google's material-design-icons repository (Apache 2.0), and its colors are set
+// explicitly, so dynamic color never replaces the brand: labels in `text-primary` and icons in
+// `text-secondary`, as Material 3's list tokens pair them. "Open" points to the trailing edge, so
+// right-to-left layouts take the mirrored arrow; Expo UI's drawable parser ignores autoMirrored.
+import { Host } from '@expo/ui';
+import { DropdownMenu, DropdownMenuItem, Icon, Text } from '@expo/ui/jetpack-compose';
+import { I18nManager, StyleSheet as RNStyleSheet, View } from 'react-native';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+
+import type { RowMenuIcon, RowMenuProps } from './RowMenu.types';
+
+const ICONS: Record<RowMenuIcon, number> = {
+  star: require('./icons/star.xml'),
+  starFilled: require('./icons/star-filled.xml'),
+  open: I18nManager.isRTL ? require('./icons/north-west.xml') : require('./icons/north-east.xml'),
+};
+
+export function RowMenu({ anchor, items, onDismiss }: RowMenuProps) {
+  const { theme, rt } = useUnistyles();
+  if (!anchor) return null;
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.anchor, { top: anchor.y, height: anchor.height, start: anchor.x }]}
+    >
+      <Host
+        style={RNStyleSheet.absoluteFill}
+        colorScheme={rt.themeName}
+        layoutDirection={I18nManager.isRTL ? 'rightToLeft' : 'leftToRight'}
+      >
+        <DropdownMenu expanded onDismissRequest={onDismiss} color={theme.colors.surfaceElevated}>
+          <DropdownMenu.Trigger>
+            <Text> </Text>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Items>
+            {items.map((item) => (
+              <DropdownMenuItem
+                key={item.key}
+                onClick={() => {
+                  item.onPress();
+                  onDismiss();
+                }}
+                elementColors={{
+                  textColor: theme.colors.textPrimary,
+                  leadingIconColor: theme.colors.textSecondary,
+                }}
+              >
+                <DropdownMenuItem.LeadingIcon>
+                  <Icon source={ICONS[item.icon]} size={24} tint={theme.colors.textSecondary} />
+                </DropdownMenuItem.LeadingIcon>
+                <DropdownMenuItem.Text>
+                  <Text color={theme.colors.textPrimary}>{item.label}</Text>
+                </DropdownMenuItem.Text>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenu.Items>
+        </DropdownMenu>
+      </Host>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  anchor: { position: 'absolute', width: 1 },
+});

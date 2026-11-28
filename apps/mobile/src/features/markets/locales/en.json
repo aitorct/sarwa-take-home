@@ -21,5 +21,8 @@
       "body": "Pull down to check again.",
       "checkAgain": "Check again"
     }
+  },
+  "menu": {
+    "open": "Open"
   }
 }
