@@ -62,10 +62,10 @@ export const CHART_TEXT_SCALE_CAP = 1.3;
 const CHIP_PADDING = 4;
 
 // Built once on the JavaScript thread; worklets capture the configs themselves.
-// A scrub's start and end dissolve evenly over `duration.standard`: the cursor, the dim after it, the
-// fill, the labels, the time chip and the live dot all follow one value. An ease-out at
-// `duration.fast` did most of its change in the first frame and read as a snap.
-const SCRUB_FADE = timing(duration.standard, 'fade');
+// A scrub's start and end dissolve evenly, linear over `duration.fast`: the cursor, the dim after it,
+// the fill, the labels, the time chip and the live dot all follow one value. An ease-out did most of
+// its change in the first frame and read as a snap.
+const SCRUB_FADE = timing(duration.fast, 'fade');
 const PULSE = timing(duration.pulseLive, 'linear');
 const DOT_FADE = timing(duration.fast, 'out');
 const DIM = timing(duration.standard, 'fade');
