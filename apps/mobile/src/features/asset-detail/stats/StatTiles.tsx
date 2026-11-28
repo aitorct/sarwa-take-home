@@ -76,18 +76,31 @@ export function StatTiles({ id, precision, marketCap }: StatTilesProps) {
   );
 }
 
+/** The widest sample measured for each language, text size and width, for the app's session. */
+const widestSamples = new Map<string, number>();
+
+function rememberWidest(key: string, width: number): number {
+  const widest = Math.max(widestSamples.get(key) ?? 0, width);
+  widestSamples.set(key, widest);
+  return widest;
+}
+
 /**
  * Whether the tiles take one column: when the widest label or value the language can show doesn't
- * fit a tile's inner width at two per row, measured once per language and text size.
+ * fit a tile's inner width at two per row, measured once per language and text size and kept for
+ * the session, so a screen opened later lays its tiles out on its first frame.
  */
 function useOneColumn(): { value: boolean; measure: React.ReactNode } {
   const { t } = useTranslation('asset-detail');
   const { width, fontScale } = useWindowDimensions();
   const locale = getDeviceSettings().formattingLocale;
   const key = `${locale}|${fontScale}|${width}`;
-  const [measured, setMeasured] = useState<{ key: string; widest: number }>({ key, widest: 0 });
+  const [measured, setMeasured] = useState<{ key: string; widest: number }>(() => ({
+    key,
+    widest: widestSamples.get(key) ?? 0,
+  }));
   const inner = (width - MARGIN * 2 - GAP) / 2 - PADDING * 2;
-  const widest = measured.key === key ? measured.widest : 0;
+  const widest = measured.key === key ? measured.widest : (widestSamples.get(key) ?? 0);
 
   const samples = [
     { style: styles.value, text: formatCompactCurrency('888880000000', { locale }) },
@@ -98,11 +111,8 @@ function useOneColumn(): { value: boolean; measure: React.ReactNode } {
     })),
   ];
   const onLayout = (event: LayoutChangeEvent) => {
-    const sampleWidth = event.nativeEvent.layout.width;
-    setMeasured((previous) => ({
-      key,
-      widest: Math.max(previous.key === key ? previous.widest : 0, sampleWidth),
-    }));
+    const widest = rememberWidest(key, event.nativeEvent.layout.width);
+    setMeasured({ key, widest });
   };
   const measure = (
     <View
