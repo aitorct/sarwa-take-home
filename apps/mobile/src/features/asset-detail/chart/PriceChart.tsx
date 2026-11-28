@@ -3,7 +3,7 @@
 // app draws the line, fill, reference line, live dot and scrub on those points, and morphs them
 // with its own hook, because Victory's `animate` remounts the path. The high and low labels and
 // the time chip are React Native text over the canvas, so they follow the system's text size.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
@@ -275,6 +275,22 @@ function useScrubFeedback({
   const lastHapticAt = useSharedValue<number | undefined>(undefined);
   const { visible } = scrub;
 
+  // A tick during a scrub moves the line's end, and can rescale every point, while the finger holds
+  // still, so the cursor follows its matched point to where the point is now drawn.
+  useAnimatedReaction(
+    () => scrub.positions.get(),
+    (positions, previous) => {
+      if (positions === previous) return;
+      const index = scrub.index.get();
+      if (index < 0) return;
+      const x = positions.xs[index];
+      const y = positions.ys[index];
+      if (x === undefined || y === undefined) return;
+      scrub.x.set(x);
+      scrub.y.set(y);
+    },
+  );
+
   useAnimatedReaction(
     () => scrub.index.get(),
     (index, previous) => {
@@ -282,9 +298,11 @@ function useScrubFeedback({
       const was = previous ?? -1;
       const now = Date.now();
       if (index >= 0 && was < 0) {
-        // The press activated: freeze the extremes, show the cursor and play the start.
-        frozen.set(extremes.get());
-        armed.set(ARMED);
+        // The press activated: freeze the extremes, show the cursor and play the start. An extreme
+        // the finger lands on or beside starts disarmed, so its jitter never fires.
+        const landed = extremes.get();
+        frozen.set(landed);
+        armed.set(boundaryCrossed(-1, index, landed.high, landed.low, ARMED).armed);
         visible.set(reduced ? 1 : withTiming(1, CURSOR_FADE));
         if (hapticAllowed(now, lastHapticAt.get(), interval.hapticMin)) {
           feedback.scrubStart.play();
@@ -504,18 +522,22 @@ function LiveDot({
 
   const pulse = useSharedValue(0);
   const pulsing = shown && !reduced && !stale;
+  const wasPulsing = useRef(false);
   useEffect(() => {
     if (pulsing) {
       pulse.set(0);
       pulse.set(withRepeat(withTiming(1, PULSE), -1, false));
-    } else if (stale && !reduced) {
+    } else if (stale && wasPulsing.current) {
       // Going stale, the halo finishes its fade and stops, so no ring is left frozen.
       const remaining = Math.round((1 - pulse.get()) * duration.pulseLive);
       pulse.set(withTiming(1, timing(remaining, 'linear')));
     } else {
-      pulse.set(0);
+      // At rest: at the loop's end while stale, where the halo is clear, and at its start
+      // otherwise, where the dot covers it.
+      pulse.set(stale ? 1 : 0);
     }
-  }, [pulse, pulsing, stale, reduced]);
+    wasPulsing.current = pulsing;
+  }, [pulse, pulsing, stale]);
   // A release starts the loop again at scale 1, so the halo never reappears mid-pulse.
   useAnimatedReaction(
     () => scrubVisible.get() >= 1,
