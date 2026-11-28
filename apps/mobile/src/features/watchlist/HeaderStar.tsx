@@ -55,32 +55,30 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
 
   const filled = useGlyph(watched);
   const outline = useGlyph(!watched);
-  // Set by a press, so only the change this star made animates.
-  const pressedTo = useRef<boolean | null>(null);
+  // What the glyphs show. A press sets it as it starts the change's animation, in the same frame
+  // as its haptic; a change from anywhere else switches the glyphs at once.
   const shown = useRef(watched);
-
   useEffect(() => {
     if (shown.current === watched) return;
     shown.current = watched;
-    const animate = pressedTo.current === watched;
-    pressedTo.current = null;
-    if (!animate) {
-      rest(filled, watched);
-      rest(outline, !watched);
-      return;
-    }
+    rest(filled, watched);
+    rest(outline, !watched);
+  }, [watched, filled, outline]);
+
+  const play = (next: boolean) => {
+    shown.current = next;
     const fade = timing(duration.fast, 'out');
     if (reduced) {
       // A cross-fade, with no scale.
       filled.scale.set(1);
       outline.scale.set(1);
-      filled.opacity.set(withTiming(watched ? 1 : 0, fade));
-      outline.opacity.set(withTiming(watched ? 0 : 1, fade));
+      filled.opacity.set(withTiming(next ? 1 : 0, fade));
+      outline.opacity.set(withTiming(next ? 0 : 1, fade));
       return;
     }
     // The outgoing glyph keeps its press-in scale while it leaves, and the incoming one runs its
     // own spring, so the two never multiply.
-    if (watched) {
+    if (next) {
       filled.scale.set(HEADER_STAR.filledFrom);
       filled.scale.set(withSpring(1, spring('pop')));
       filled.opacity.set(0);
@@ -94,7 +92,7 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
       outline.opacity.set(0);
       outline.opacity.set(withTiming(1, fade));
     }
-  }, [watched, reduced, filled, outline]);
+  };
 
   const filledStyle = useAnimatedStyle(() => ({
     opacity: filled.opacity.get(),
@@ -128,7 +126,7 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
   const onPress = () => {
     const next = !watched;
     cancelAnimation((watched ? filled : outline).scale);
-    pressedTo.current = next;
+    play(next);
     toggleWatched(id);
     (next ? feedback.toggleOn : feedback.toggleOff).play();
   };
