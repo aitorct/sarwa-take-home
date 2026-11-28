@@ -82,11 +82,15 @@ const TONE_FADE = timing(duration.fast, 'out');
 function useToneColor(color: string, tone: Tone | 'stale', atOnce: boolean) {
   const shown = useSharedValue(color);
   const previousTone = useRef(tone);
+  // A scrub's release switches at once too, since the render after it is no longer scrubbing.
+  const wasAtOnce = useRef(atOnce);
   useEffect(() => {
     const crossing =
       tone !== 'stale' && previousTone.current !== 'stale' && tone !== previousTone.current;
+    const animate = crossing && !atOnce && !wasAtOnce.current;
     previousTone.current = tone;
-    shown.set(crossing && !atOnce ? withTiming(color, TONE_FADE) : color);
+    wasAtOnce.current = atOnce;
+    shown.set(animate ? withTiming(color, TONE_FADE) : color);
   }, [color, tone, atOnce, shown]);
   return useAnimatedStyle(() => ({ color: shown.get() }));
 }
