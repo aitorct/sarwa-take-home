@@ -372,7 +372,7 @@ Smooth means a target of 60 fps on both the UI and JavaScript threads during scr
   - `product-designer`: a staff UI/UX product designer for screen hierarchy, states, interactions and platform conventions;
   - `motion-designer`: specifies and reviews motion and haptics, covering purpose, tokens, springs, choreography and reduced-motion fallbacks, while feel is judged on device by a person;
   - `staff-engineer`: challenges a plan's architecture and checks its technical claims against current sources;
-  - `code-reviewer`: checks a diff against `CLAUDE.md`, the plan's acceptance criteria and the relevant decision records.
+  - `standards-reviewer`: checks a diff against `CLAUDE.md`, the plan's acceptance criteria and the relevant decision records, alongside Claude Code's built-in `/code-review`.
 - **Third-party skills:** Expo's official skills, including its Expo UI skill, Callstack's React Native best-practices skills, and Unistyles' official version 3 skill, referenced so a fresh clone gets them.
 - **Library docs for agents:** `CLAUDE.md` links Legend List v3's `llms-full.txt`, because version 3 is newer than most agents' training data.
 - **Argent Lens:** enabled for the project, so design details the spec leaves open are chosen by comparing variants on the simulator.
@@ -387,7 +387,7 @@ Smooth means a target of 60 fps on both the UI and JavaScript threads during scr
 3. Create the plan's branch and commit the plan first, with any decision records it adds, for example `docs(plans): add 005-realtime-client`.
 4. Implement on that branch in small conventional commits.
 5. Verify with typecheck, lint and tests, then with Argent on both platforms. Screenshots of each go in the PR.
-6. Review the diff with `/code-review` for correctness bugs and the `code-reviewer` subagent for the project's conventions, acceptance criteria and decision records, then do a human pass and fix the findings.
+6. Review the diff with Claude Code's built-in `/code-review` for correctness bugs and the `standards-reviewer` subagent for the project's conventions, acceptance criteria and decision records, then do a human pass and fix the findings.
 7. Fill in the plan's **Outcome** section with what changed and why, and its AI notes, then merge.
 
 Plan template: Context · Goal · Non-goals · Decisions (with alternatives) · Design · Tasks · Acceptance criteria · Verification · Risks · Outcome, with AI notes.

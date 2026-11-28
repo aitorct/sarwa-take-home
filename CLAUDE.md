@@ -123,7 +123,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 - typecheck, lint and tests pass;
 - the change is checked with Argent on an iOS simulator and an Android emulator, with screenshots of both in the pull request;
 - the plan's shared components and their states are in the gallery;
-- `/code-review` and the `code-reviewer` subagent have reviewed the diff, a person has reviewed it too, and the findings are fixed or answered;
+- Claude Code's built-in `/code-review`, for correctness bugs, and the `standards-reviewer` subagent, for the project's written standards, have reviewed the diff side by side, a person has reviewed it too, and the findings are fixed or answered;
 - a changed lasting decision has a new record;
 - this file and the area's rule reflect what changed;
 - the plan's Outcome and AI notes are filled in.
@@ -140,7 +140,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 | `product-designer` | Define screen hierarchy, states, interactions and platform conventions |
 | `motion-designer` | Specify and review motion and haptics |
 | `staff-engineer` | Challenge a plan's architecture and check technical claims against current sources |
-| `code-reviewer` | Review a diff against this file, the rules, the plan's acceptance criteria and the records |
+| `standards-reviewer` | Review a diff against this file, the rules, the plan's acceptance criteria and the records, alongside Claude Code's built-in `/code-review`, which hunts correctness bugs |
 
 **Project skills** in `.claude/skills/`:
 
