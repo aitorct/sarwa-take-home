@@ -86,7 +86,8 @@ const LABELS_IN_REDUCED = FadeIn.duration(duration.standard)
 /** The band above and below the plot that holds the labels and the time chip. */
 export function chartBand(fontScale: number): number {
   const scale = Math.min(Math.max(fontScale, 1), CHART_TEXT_SCALE_CAP);
-  return Math.ceil(14 * scale) + CHIP_PADDING * 2;
+  // Rounded, so at the 1.3 cap each band grows 4 points and the chart 8, as the spec says.
+  return Math.round(14 * scale) + CHIP_PADDING * 2;
 }
 
 export type ChartLabels = Readonly<{
