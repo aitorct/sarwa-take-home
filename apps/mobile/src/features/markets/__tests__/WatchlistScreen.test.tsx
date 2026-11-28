@@ -3,7 +3,7 @@ import * as fixtures from '@markets/contracts/fixtures';
 import { Stack } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform, View, type HostInstance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
@@ -12,6 +12,7 @@ import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
 import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
 import { SWIPE } from '@/ui/gestures';
+import type { RowMenuProps } from '@/ui/native';
 
 import { marketsCatalogs } from '../index';
 import { menuCloseMs, WatchlistScreen } from '../WatchlistScreen';
@@ -23,7 +24,8 @@ initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
 jest.mock('../watchlist/measureSlot', () => ({ measureSlot: () => 64 }));
 
 // Expo UI's views are native, which Jest renders as empty placeholders: the button becomes a plain
-// pressable with the same label, and the Android menu is checked on device.
+// pressable with the same label, and the Android menu a stand-in that records what it shows.
+let mockMenu: RowMenuProps | undefined;
 jest.mock('@/ui/native', () => {
   const { createElement } = jest.requireActual('react');
   const { Pressable, Text } = jest.requireActual('react-native');
@@ -34,9 +36,27 @@ jest.mock('@/ui/native', () => {
         { accessibilityRole: 'button', onPress },
         createElement(Text, null, label),
       ),
-    RowMenu: () => null,
+    RowMenu: (props: RowMenuProps) => {
+      mockMenu = props;
+      return null;
+    },
   };
 });
+
+// The reduced-motion setting, which a test turns on.
+let mockReduced = false;
+jest.mock('@/ui/motion/preference', () => ({
+  ...jest.requireActual('@/ui/motion/preference'),
+  useMotionPreference: () => mockReduced,
+}));
+
+/** On Android: long-presses the row, then picks the menu's first item, as a finger would. */
+async function removeFromMenu(name: string) {
+  await act(async () => fireEvent(row(name), 'longPress'));
+  const remove = mockMenu?.items[0];
+  expect(remove?.label).toBe('Remove from Watchlist');
+  await act(async () => remove?.onPress());
+}
 
 /** A valid list item: its quote within its own 24-hour range. */
 function item(id: string, name: string, price: string): AssetListItem {
@@ -113,6 +133,9 @@ describe('WatchlistScreen', () => {
   afterEach(async () => {
     await cleanup();
     jest.useRealTimers();
+    jest.restoreAllMocks();
+    mockReduced = false;
+    mockMenu = undefined;
   });
 
   it('shows the starred stocks, most recently starred first', async () => {
@@ -185,11 +208,12 @@ describe('WatchlistScreen', () => {
   });
 
   it('moves a screen reader’s focus to the next row once the row has gone and the confirmation was spoken', async () => {
-    const listeners: Record<string, () => void> = {};
+    const listeners: Record<string, (event: { announcement: string; success: boolean }) => void> =
+      {};
     jest
       .spyOn(AccessibilityInfo, 'addEventListener')
       .mockImplementation((event: string, handler: unknown) => {
-        listeners[event] = handler as () => void;
+        listeners[event] = handler as (typeof listeners)[string];
         return { remove: () => {} } as ReturnType<typeof AccessibilityInfo.addEventListener>;
       });
     const focus = jest
@@ -211,7 +235,14 @@ describe('WatchlistScreen', () => {
     expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Apple Inc., AAPL']);
     expect(focus).not.toHaveBeenCalled();
 
-    await act(async () => listeners.announcementFinished?.());
+    // Another announcement, such as the capsule's, ending first doesn't count.
+    await act(async () =>
+      listeners.announcementFinished?.({ announcement: 'Reconnecting…', success: true }),
+    );
+    expect(focus).not.toHaveBeenCalled();
+    await act(async () =>
+      listeners.announcementFinished?.({ announcement: 'Removed from Watchlist', success: true }),
+    );
     expect(focus).toHaveBeenCalledTimes(1);
     expect(focus.mock.calls[0]?.[1]).toBe('focus');
     jest.restoreAllMocks();
@@ -221,6 +252,71 @@ describe('WatchlistScreen', () => {
     // Measured on device from the action to the menu's last frame, plus a frame.
     expect(menuCloseMs(false)).toBe(250);
     expect(menuCloseMs(true)).toBe(330);
+  });
+
+  describe('on Android', () => {
+    beforeEach(() => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      jest
+        .spyOn(View.prototype as unknown as HostInstance, 'measureInWindow')
+        .mockImplementation(function (this: unknown, callback) {
+          callback(16, 120, 360, 72);
+        });
+    });
+
+    it('waits for Compose’s menu to close, or not at all with animations off', () => {
+      expect(menuCloseMs(false)).toBe(130);
+      expect(menuCloseMs(true)).toBe(0);
+    });
+
+    it('keeps a row removed from the menu at rest until the menu has closed', async () => {
+      await mountScreen(setup);
+      await removeFromMenu('Microsoft Corp.');
+      expect(watchlistStore.getState().ids).toEqual(['NVDA', 'AAPL']);
+      await wait(100);
+      expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Microsoft Corp., MSFT', 'Apple Inc., AAPL']);
+      // Past the wait, the row slides out from rest; its start runs on the UI thread, which Jest
+      // reaches in the next act.
+      await wait(100);
+      await wait(600);
+      expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Apple Inc., AAPL']);
+    });
+
+    it('fades the only row’s card into the empty state after the menu has closed', async () => {
+      watchlistStore.setState({ ids: ['AAPL'] });
+      await mountScreen(setup);
+      await removeFromMenu('Apple Inc.');
+      // The menu is still closing: the row and the caption stay, and the empty state waits.
+      await wait(100);
+      expect(rows()).toEqual(['Apple Inc., AAPL']);
+      expect(screen.getByText('Simulated market · 24-hour change')).toBeTruthy();
+      expect(screen.queryByText('Nothing on your Watchlist yet')).toBeNull();
+      await wait(100);
+      await wait(600);
+      expect(rows()).toEqual([]);
+      expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
+    });
+  });
+
+  describe('under reduced motion', () => {
+    beforeEach(() => {
+      mockReduced = true;
+    });
+
+    it('removes a swiped row in the store’s commit', async () => {
+      await mountScreen(setup);
+      await swipe('MSFT');
+      expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Apple Inc., AAPL']);
+    });
+
+    it('swaps the only row’s card for the empty state in one commit, with no fade', async () => {
+      watchlistStore.setState({ ids: ['AAPL'] });
+      await mountScreen(setup);
+      await swipe('AAPL');
+      expect(rows()).toEqual([]);
+      expect(screen.getByText('Nothing on your Watchlist yet')).toBeTruthy();
+      expect(screen.queryByText('Simulated market · 24-hour change')).toBeNull();
+    });
   });
 
   it('hides a starred stock the market no longer lists, keeping it saved', async () => {

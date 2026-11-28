@@ -86,6 +86,7 @@ function GalleryWatchlist({ rtl = false }: { rtl?: boolean }) {
           }
           shimmer="stopped"
           refreshing={false}
+          focused
           onLeave={(id) => set(id, 'sliding')}
           onClosed={gone}
         />

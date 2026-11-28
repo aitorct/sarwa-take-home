@@ -33,3 +33,12 @@ export function withLeaving(
 export function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
+
+/**
+ * Whether a leaving row has started going on screen, so the rows that stay no longer count it:
+ * sliding, or exiting with motion. A row waiting for its menu to close is still at rest, and under
+ * reduced motion an exiting row goes in one frame once it reports gone, so both still count.
+ */
+export function isGoing(phase: LeavingPhase | undefined, reduced: boolean): boolean {
+  return phase === 'sliding' || (phase === 'exiting' && !reduced);
+}

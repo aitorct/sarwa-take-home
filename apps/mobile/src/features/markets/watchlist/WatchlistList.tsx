@@ -16,11 +16,12 @@ import { useTranslation } from 'react-i18next';
 import { Platform, RefreshControl, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import type { ListedAsset } from '@/core/api';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
+import { useMotionPreference } from '@/ui/motion';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from '../row/RowFrame';
@@ -29,9 +30,9 @@ import { useRowLayout } from '../row/useRowLayout';
 import { PlaceholderRow, SkeletonFadeContext } from '../skeleton/SkeletonRow';
 import { useFadeIn } from '../skeleton/useFadeIn';
 import { useEmptyHeight } from '../useEmptyHeight';
-import { currentSpacer, settle, useClosing } from './closing';
+import { currentSpacer, resetSpacer, setContent, settle, useClosing } from './closing';
 import { ClosingContext, Collapse } from './Collapse';
-import type { LeavingPhase } from './leaving';
+import { isGoing, type LeavingPhase } from './leaving';
 
 export function WatchlistList({
   assets,
@@ -42,6 +43,7 @@ export function WatchlistList({
   emptyView,
   shimmer,
   refreshing,
+  focused,
   onRefresh,
   onScrolledChange,
   onLeave,
@@ -59,6 +61,8 @@ export function WatchlistList({
   emptyView?: ReactElement;
   shimmer: ShimmerState;
   refreshing: boolean;
+  /** Whether the screen is in view; the space kept below the card goes once it isn't. */
+  focused: boolean;
   /** Pull to refresh, offered only while there are rows. */
   onRefresh?: () => void;
   /** Called when the list leaves its top or returns to it. */
@@ -73,9 +77,11 @@ export function WatchlistList({
   const capsule = useCapsuleInset();
   const empty = useEmptyHeight();
   const closing = useClosing();
+  const reduced = useMotionPreference();
 
   const rows = assets ?? [];
-  const staying = rows.filter((asset) => !leaving.has(asset.id));
+  const going = (id: string) => isGoing(leaving.get(id), reduced);
+  const staying = rows.filter((asset) => !going(asset.id));
   // The first row that stays drops its separator as soon as the rows above it start leaving.
   const firstStaying = staying[0]?.id;
   // Rows can return after the list emptied, so the card shows again at full opacity.
@@ -94,19 +100,34 @@ export function WatchlistList({
     onScrolledChange?.(next);
   };
   const wasScrolled = closing.scroll;
-  const onScroll = useAnimatedScrollHandler((event) => {
-    const before = wasScrolled.get().offset > 0;
-    closing.scroll.set({
-      offset: event.contentOffset.y,
-      viewport: event.layoutMeasurement.height,
-      insetTop: event.contentInset?.top ?? 0,
-      insetBottom: event.contentInset?.bottom ?? 0,
-      content: event.contentSize.height,
-    });
-    settle(closing);
-    const now = event.contentOffset.y > 0;
-    if (now !== before) scheduleOnRN(reportScrolled, now);
+  const onScroll = useAnimatedScrollHandler({
+    onBeginDrag: (event) => {
+      // The screen opens at its top, so the first drag starts from the offset at rest.
+      const scroll = closing.scroll.get();
+      if (scroll.top === null) closing.scroll.set({ ...scroll, top: event.contentOffset.y });
+    },
+    onScroll: (event) => {
+      const before = wasScrolled.get().offset > 0;
+      closing.scroll.set({
+        offset: event.contentOffset.y,
+        viewport: event.layoutMeasurement.height,
+        insetTop: event.contentInset?.top ?? 0,
+        top: closing.scroll.get().top,
+        insetBottom: event.contentInset?.bottom ?? 0,
+        content: event.contentSize.height,
+      });
+      settle(closing);
+      const now = event.contentOffset.y > 0;
+      if (now !== before) scheduleOnRN(reportScrolled, now);
+    },
   });
+  // The space kept below the card goes once the screen is out of view, or a refresh starts at the
+  // list's top, where its end is out of view too.
+  useEffect(() => {
+    if (!focused || refreshing) scheduleOnUI(resetSpacer, closing);
+  }, [focused, refreshing, closing]);
+  const onContentSizeChange = (_width: number, height: number) =>
+    scheduleOnUI(setContent, closing, height);
   const spacerStyle = useAnimatedStyle(() => ({ height: currentSpacer(closing) }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: closing.card.get() }));
 
@@ -124,6 +145,7 @@ export function WatchlistList({
               }
               scrollIndicatorInsets={{ bottom: capsule }}
               onScroll={onScroll}
+              onContentSizeChange={onContentSizeChange}
               scrollEventThrottle={16}
               onLayout={empty.onLayout}
               refreshControl={
@@ -166,7 +188,8 @@ export function WatchlistList({
                           <Collapse
                             key={asset.id}
                             leaving={leaving.has(asset.id)}
-                            alone={staying.length === 1 && staying[0]?.id === asset.id}
+                            // No other row stays, so this one's removal fades the card.
+                            alone={rows.every((other) => other.id === asset.id || going(other.id))}
                             onClosed={() => onClosed(asset.id)}
                           >
                             <StockRow

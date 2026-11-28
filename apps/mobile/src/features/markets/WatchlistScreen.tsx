@@ -15,7 +15,7 @@
 //   holding still while the capsule shows a problem; the error view with Try again for a failure
 //   while connected; pull to refresh while there are rows; and the Android app bar's color.
 import { router, useIsFocused, useNavigation } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -36,7 +36,7 @@ import { StateView } from '@/ui/state';
 import { RowMenuProvider } from './menu/RowMenuProvider';
 import { useListRefresh } from './useListRefresh';
 import { focusTarget, RowFocusContext, type RowFocus } from './watchlist/focus';
-import { sameIds, withLeaving } from './watchlist/leaving';
+import { isGoing, sameIds, withLeaving } from './watchlist/leaving';
 import { RemovalContext, type Removal, type RemovalVia } from './watchlist/removal';
 import { useLeaving, type Leaving } from './watchlist/useLeaving';
 import { WatchlistList } from './watchlist/WatchlistList';
@@ -87,13 +87,14 @@ export function WatchlistScreen() {
   const shownIds = useShownIds(ids, leaving);
   const byId = new Map((list.data ?? []).map((asset) => [asset.id, asset]));
   const rows: ListedAsset[] = shownIds.flatMap((id) => byId.get(id) ?? []);
-  const staying = rows.filter((asset) => !leaving.has(asset.id)).length;
+  const staying = rows.filter((asset) => !isGoing(leaving.get(asset.id), reduced)).length;
 
   const [retrying, setRetrying] = useState(false);
   const failed = !list.data && list.isError && list.fetchStatus === 'idle' && !retrying;
   const loading = !list.data && !failed;
-  // Nothing starred, or nothing starred the market still lists.
-  const empty = ids.length === 0 || (list.data !== undefined && staying === 0);
+  // No row stays: nothing starred, or nothing starred the market still lists. A row still waiting
+  // for its menu to close stays until it starts going.
+  const empty = staying === 0 && (ids.length === 0 || list.data !== undefined);
   // The empty state is there from the first frame only when the screen opened with it.
   const [openedEmpty] = useState(empty);
   const [hadContent, setHadContent] = useState(!empty);
@@ -134,7 +135,14 @@ export function WatchlistScreen() {
   // confirmation has been spoken (plan 008, Decision 8).
   const rowNodes = useRef(new Map<string, HostInstance>());
   const emptyTitle = useRef<HostInstance | null>(null);
-  const focusAfter = useRef<{ id: string; index: number; gone: boolean; spoken: boolean }>(null);
+  const focusAfter = useRef<{
+    id: string;
+    index: number;
+    gone: boolean;
+    spoken: boolean;
+    /** The confirmation, so only its own end counts as spoken, not another announcement's. */
+    text: string;
+  }>(null);
   const rowFocus: RowFocus = {
     register: (id, node) => {
       if (node) rowNodes.current.set(id, node);
@@ -142,28 +150,35 @@ export function WatchlistScreen() {
     },
   };
   const [focusCheck, setFocusCheck] = useState(0);
-  useEffect(() => {
+  // Rows on screen, which have registered their elements; hidden starred ids have none.
+  const renderedIds = rows.map((asset) => asset.id);
+  const moveFocus = useEffectEvent(() => {
     const pending = focusAfter.current;
     if (!pending?.gone || !pending.spoken) return;
     focusAfter.current = null;
-    const target = focusTarget(shownIds, pending.id, pending.index);
+    const target = focusTarget(renderedIds, pending.id, pending.index);
     const node = target ? rowNodes.current.get(target) : undefined;
     if (node) {
       AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
       return;
     }
-    // The empty state's title, once its fade has ended.
-    const timer = setTimeout(() => {
-      if (emptyTitle.current) AccessibilityInfo.sendAccessibilityEvent(emptyTitle.current, 'focus');
-    }, duration.fast + duration.standard);
+    // The empty state's title, once its fade has ended; under reduced motion it shows at once.
+    const timer = setTimeout(
+      () => {
+        if (emptyTitle.current) {
+          AccessibilityInfo.sendAccessibilityEvent(emptyTitle.current, 'focus');
+        }
+      },
+      reduced ? 0 : duration.fast + duration.standard,
+    );
     return () => clearTimeout(timer);
-    // Runs when a removal's row has gone or its confirmation has been spoken.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusCheck]);
+  });
+  // Runs when a removal's row has gone or its confirmation has been spoken.
+  useEffect(() => moveFocus(), [focusCheck]);
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
-    const subscription = AccessibilityInfo.addEventListener('announcementFinished', () => {
-      if (!focusAfter.current) return;
+    const subscription = AccessibilityInfo.addEventListener('announcementFinished', (event) => {
+      if (!focusAfter.current || event.announcement !== focusAfter.current.text) return;
       focusAfter.current.spoken = true;
       setFocusCheck((count) => count + 1);
     });
@@ -177,9 +192,11 @@ export function WatchlistScreen() {
     }
   };
 
-  // A committed swipe: its row is already sliding out.
+  // A committed swipe: its row is already sliding out. Under reduced motion its slot has already
+  // closed on the UI thread, so the row goes in the store's commit, with no leaving entry, and the
+  // only row's card gives way to the empty state in that same commit.
   const onLeave = (id: string) => {
-    if (isFocused) begin(id, 'sliding');
+    if (isFocused && !reduced) begin(id, 'sliding');
   };
   const removal: Removal = {
     remove: (id: string, via: RemovalVia) => {
@@ -191,10 +208,11 @@ export function WatchlistScreen() {
         begin(id, 'exiting');
         focusAfter.current = {
           id,
-          index: shownIds.indexOf(id),
+          index: renderedIds.indexOf(id),
           gone: false,
           // Android speaks the confirmation before the focus move; iOS reports when it's done.
           spoken: Platform.OS !== 'ios',
+          text: t('watchlist:announce.removed'),
         };
       }
       watchlistStore.getState().remove(id);
@@ -209,8 +227,9 @@ export function WatchlistScreen() {
       action={{ label: t('watchlist:empty.action'), onPress: () => router.navigate('/') }}
       // On the first frame when the screen opened empty; otherwise it replaces content, and as
       // the last row leaves it fades in while the card fades out.
-      entering={openedEmpty && !hadContent ? 'none' : 'fade'}
-      fadeDelayMs={rows.length > 0 ? duration.fast : 0}
+      // Under reduced motion it replaces the card in one commit.
+      entering={reduced || (openedEmpty && !hadContent) ? 'none' : 'fade'}
+      fadeDelayMs={!reduced && rows.length > 0 ? duration.fast : 0}
       titleRef={emptyTitle}
     />
   ) : failed ? (
@@ -240,6 +259,7 @@ export function WatchlistScreen() {
             emptyView={emptyView}
             shimmer={shimmer}
             refreshing={pull.refreshing}
+            focused={isFocused}
             onRefresh={offersRefresh ? pull.onRefresh : undefined}
             onScrolledChange={setScrolled}
             onLeave={onLeave}

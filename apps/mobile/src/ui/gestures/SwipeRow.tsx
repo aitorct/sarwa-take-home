@@ -17,7 +17,15 @@
 //   runs on the UI thread alone.
 // - The action layer sits under the opaque row, which slides over it, so the caller's card clips
 //   both. It's hidden at rest and from screen readers; the row's own element carries the action.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -212,12 +220,11 @@ export function SwipeRow({
     );
   };
 
-  // A removal from the menu or a screen reader slides the row out from rest.
+  // A removal from the menu or a screen reader slides the row out from rest, once, when `exit`
+  // turns on; the slide reads this render's values.
+  const startExit = useEffectEvent(() => scheduleOnUI(slideOut));
   useEffect(() => {
-    if (!exit || variant !== 'remove') return;
-    scheduleOnUI(slideOut);
-    // slideOut reads only shared values and constants for this row.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (exit && variant === 'remove') startExit();
   }, [exit, variant]);
 
   const pan = usePanGesture({

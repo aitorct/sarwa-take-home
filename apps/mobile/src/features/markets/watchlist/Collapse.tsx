@@ -5,7 +5,16 @@
 // follow in the same frames, and the spacer after the card grows by what the slot loses (closing.ts).
 // The only row has nothing below it to close the gap, so the card and its caption fade instead.
 // Only the end goes back to JavaScript, to unmount the row, which then changes nothing on screen.
-import { createContext, use, useEffect, useMemo, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
 import Animated, {
   ReduceMotion,
   useAnimatedRef,
@@ -16,6 +25,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { createLogger } from '@/core/logging';
 import { FrozenWatched } from '@/features/watchlist';
 import { SwipeExitProvider, type SwipeExit } from '@/ui/gestures';
 import { duration, timing, useMotionPreference } from '@/ui/motion';
@@ -26,6 +36,9 @@ import { measureSlot } from './measureSlot';
 // Built once on the JavaScript thread; the worklets capture the configs themselves.
 const CLOSE = timing(duration.standard, 'move');
 const FADE = timing(duration.standard, 'fade');
+
+const log = createLogger('watchlist');
+const warnNoSlot = () => log.warn('A leaving row had no slot to close, so it went at once');
 
 export const ClosingContext = createContext<Closing | null>(null);
 
@@ -53,7 +66,12 @@ export function Collapse({
   const isAlone = useSharedValue(alone);
   useEffect(() => isAlone.set(alone), [alone, isAlone]);
 
-  const done = () => onClosed();
+  // The latest onClosed, read once the slot has closed, so the context's value stays the same.
+  const onClosedRef = useRef(onClosed);
+  useLayoutEffect(() => {
+    onClosedRef.current = onClosed;
+  });
+  const done = useCallback(() => onClosedRef.current(), []);
   const exit = useMemo<SwipeExit>(
     () => ({
       start: () => {
@@ -61,9 +79,9 @@ export function Collapse({
         if (started.get() || !closing) return;
         started.set(true);
         if (isAlone.get()) {
-          // Under reduced motion the card goes in this frame.
+          // Under reduced motion the screen swaps the card for the empty state in the commit that
+          // drops the row, so the card stays until then and no frame shows neither.
           if (reduced) {
-            closing.card.set(0);
             scheduleOnRN(done);
             return;
           }
@@ -80,6 +98,8 @@ export function Collapse({
         }
         const slot = channelFor(closing, ref);
         if (!slot) {
+          // No channel free or no layout to measure: the row goes at once, which is a jump.
+          scheduleOnRN(warnNoSlot);
           scheduleOnRN(done);
           return;
         }
@@ -107,9 +127,7 @@ export function Collapse({
         );
       },
     }),
-    // `done` reads the latest onClosed when it runs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [closing, channel, closed, started, isAlone, ref, reduced],
+    [closing, channel, closed, started, isAlone, ref, reduced, done],
   );
 
   // Until it starts closing, the slot takes its content's height; then the channel's.

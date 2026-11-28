@@ -15,8 +15,14 @@ export const CHANNELS = 4;
 export type ScrollState = {
   offset: number;
   viewport: number;
-  /** The inset the system keeps at the top, such as under the iOS large title. */
+  /** The inset the system keeps at the top, as the scroll event reports it. */
   insetTop: number;
+  /**
+   * The offset at rest at the list's start, recorded at the first drag, since the screen opens at
+   * its top. iOS reports a zero inset under the large title, which it adds through the adjusted
+   * inset instead, so the offset at rest is the only reliable measure of it.
+   */
+  top: number | null;
   /** The inset the system keeps at the bottom, such as under the iOS tab bar. */
   insetBottom: number;
   /** The content's height, spacer included. */
@@ -48,6 +54,7 @@ export function createClosing(): Closing {
       offset: 0,
       viewport: 0,
       insetTop: 0,
+      top: null,
       insetBottom: 0,
       content: 0,
     }),
@@ -71,6 +78,7 @@ export function useClosing(): Closing {
     offset: 0,
     viewport: 0,
     insetTop: 0,
+    top: null,
     insetBottom: 0,
     content: 0,
   });
@@ -124,7 +132,7 @@ export function neededSpacer(scroll: ScrollState, spacer: number): number {
   'worklet';
   const rows = scroll.content - spacer;
   const past = scroll.offset + scroll.viewport - scroll.insetBottom - rows;
-  const scrolled = scroll.offset + scroll.insetTop;
+  const scrolled = scroll.offset - (scroll.top ?? -scroll.insetTop);
   return Math.max(0, Math.min(past, scrolled));
 }
 
@@ -156,6 +164,22 @@ export function settle(closing: Closing): void {
   closing.kept.set(keep);
   const scroll = closing.scroll.get();
   closing.scroll.set({ ...scroll, content: scroll.content - (kept - keep) });
+}
+
+/** Drops the kept height, as when the screen blurs or refreshes, with the list's end out of view. */
+export function resetSpacer(closing: Closing): void {
+  'worklet';
+  const kept = closing.kept.get();
+  if (kept === 0) return;
+  closing.kept.set(0);
+  const scroll = closing.scroll.get();
+  closing.scroll.set({ ...scroll, content: scroll.content - kept });
+}
+
+/** Records the content's height, spacer included, when it changes outside a scroll. */
+export function setContent(closing: Closing, content: number): void {
+  'worklet';
+  closing.scroll.set({ ...closing.scroll.get(), content });
 }
 
 /** A channel's slot has closed: its height moves into what the spacer keeps, and it's free again. */
