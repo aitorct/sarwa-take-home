@@ -138,7 +138,7 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
       >
         <Text style={styles.identity} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
           <Text style={styles.name}>{asset.name}</Text>
-          {asset.sector ? `${NBSP}· ${asset.sector}` : null}
+          {asset.sector ? ` ·${NBSP}${asset.sector}` : null}
         </Text>
         {priceText !== undefined ? (
           <RollingNumber
