@@ -14,7 +14,7 @@
 // 009, Decision 2): its label leads with the tile's own, "Biggest rise", its spoken value is the
 // change alone, since the tile shows no price or star, and its corners clip the highlight.
 import { Link } from 'expo-router';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -37,7 +37,7 @@ import { formatPrice } from '@/lib/format';
 import { feedback, useMotionPreference } from '@/ui/motion';
 
 import { menuCloseMs } from '../menu/menuClose';
-import { useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
+import { useIsMenuOpen, useRowMenu, type RowMenuEdge } from '../menu/RowMenuProvider';
 import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
 import { useRowFocus } from '../watchlist/focus';
 import { useRemoval } from '../watchlist/removal';
@@ -107,6 +107,8 @@ export function RowA11y({
   variant = 'row',
   tileLabel,
   onPressChange,
+  onOpenChange,
+  menuEdge,
   logoUrl,
   children,
 }: {
@@ -120,6 +122,13 @@ export function RowA11y({
   tileLabel?: string;
   /** Called as a press starts and ends, so a tile keeps its stock while pressed. */
   onPressChange?: (pressed: boolean) => void;
+  /**
+   * Called as this element's own menu or preview opens and closes: Android's menu anchored here, or
+   * iOS's preview, which shows only while its context menu does. Stable, as a state setter is.
+   */
+  onOpenChange?: (open: boolean) => void;
+  /** Where Android's menu hangs from: a row's end, a tile's start, or the fall tile's end. */
+  menuEdge?: RowMenuEdge;
   /** The company's logo, for the iOS preview's header. */
   logoUrl: string | undefined;
   children: ReactNode;
@@ -164,11 +173,14 @@ export function RowA11y({
   const pressable = useRef<HostInstance>(null);
   const onLongPress =
     Platform.OS === 'android' && menu
-      ? () => menu.open(id, pressable, variant === 'tile' ? 'start' : 'end')
+      ? () => menu.open(id, pressable, menuEdge ?? (variant === 'tile' ? 'start' : 'end'))
       : undefined;
   // The row stays pressed while its menu is open, so the menu shows which stock it acts on; the
   // same stock's row or tile elsewhere on the screen doesn't.
   const menuOpen = useIsMenuOpen(id, pressable);
+  useEffect(() => {
+    if (Platform.OS === 'android') onOpenChange?.(menuOpen);
+  }, [menuOpen, onOpenChange]);
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
   const focus = useRowFocus();
@@ -251,10 +263,23 @@ export function RowA11y({
       {Platform.OS === 'ios' ? (
         <Link.Preview style={previewSize(window, previewLayout)}>
           <RowPreview asset={{ id, name, symbol, precision, logoUrl }} layout={previewLayout} />
+          <PreviewShown onChange={onOpenChange} />
         </Link.Preview>
       ) : null}
     </Link>
   );
+}
+
+/**
+ * Mounted inside iOS's Link.Preview, whose content mounts only while the preview shows, so it
+ * reports the preview opening and closing.
+ */
+function PreviewShown({ onChange }: { onChange?: (open: boolean) => void }) {
+  useEffect(() => {
+    onChange?.(true);
+    return () => onChange?.(false);
+  }, [onChange]);
+  return null;
 }
 
 const styles = StyleSheet.create((theme) => ({

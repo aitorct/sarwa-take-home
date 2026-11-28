@@ -9,9 +9,10 @@
 // arrived with a snapshot, the list or a new reference shows at once, as prices update with no roll.
 // The fade animates only the layers' opacity, never the sparkline's shared values, and stays under
 // reduced motion, as the app's other fades do. A
-// pressed tile, or one whose Android menu is open, keeps its stock, and a press finishes a running
-// fade. With no stock on its side, the tile shows "No rises" or "No falls" at the same height, and
-// isn't a button.
+// pressed tile, or one whose own menu or iOS preview is open, keeps its stock, so the menu acts on
+// the stock it opened for and the preview's link never changes while it shows; a press finishes a
+// running fade. With no stock on its side, the tile shows "No rises" or "No falls" at the same
+// height, and isn't a button.
 import { use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Text, View } from 'react-native';
@@ -33,7 +34,6 @@ import { AssetLogo } from '@/ui/logo';
 import { duration, timing } from '@/ui/motion';
 import { SkeletonBlock } from '@/ui/skeleton';
 
-import { useIsMenuOpen } from '../menu/RowMenuProvider';
 import { ChangeLabel } from '../row/ChangeLabel';
 import { CLOCK_SIZE, ROW_TEXT_SCALE_CAP, type RowLayout } from '../row/layout';
 import { RowA11y } from '../row/RowA11y';
@@ -258,9 +258,11 @@ export function MoveTile({
 
   const [shown, setShown] = useState<Shown>({ id: leader?.id, outgoing: undefined, generation: 0 });
   const [pressed, setPressed] = useState(false);
-  const menuOpen = useIsMenuOpen(shown.id ?? '');
-  // A pressed tile, or one whose menu is open, keeps its stock until it's let go.
-  if (!pressed && !menuOpen && leader?.id !== shown.id) {
+  // The tile's own menu or preview, reported by its element: another element for the same stock,
+  // such as its row's menu, doesn't hold it.
+  const [open, setOpen] = useState(false);
+  // A pressed tile, or one whose menu or preview is open, keeps its stock until it's let go.
+  if (!pressed && !open && leader?.id !== shown.id) {
     const fades = leader !== undefined && !leader.instant && shown.id !== undefined;
     setShown({
       id: leader?.id,
@@ -320,6 +322,10 @@ export function MoveTile({
         variant="tile"
         tileLabel={label}
         onPressChange={onPressChange}
+        onOpenChange={setOpen}
+        // The fall tile sits at the end, so its menu hangs from its end edge and opens over it,
+        // not over the rise tile.
+        menuEdge={side === 'fall' ? 'end' : 'start'}
       >
         <View style={styles.tile}>
           <TileLabel label={label} textScale={textScale} />
