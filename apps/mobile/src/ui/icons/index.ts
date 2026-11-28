@@ -1,2 +1,2 @@
 export { Icon } from './Icon';
-export { iconScale, type IconName, type IconProps } from './Icon.types';
+export { ICON_BOX_SCALE, iconScale, type IconName, type IconProps } from './Icon.types';

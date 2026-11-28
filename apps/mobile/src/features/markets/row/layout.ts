@@ -4,13 +4,14 @@
 // list decides once whether its sparklines fit. While prices are stale, the clock before the price
 // takes the spare room; the column grows only by what the spare room can't hold, in every row at
 // once, so prices stay aligned.
+import { ICON_BOX_SCALE } from '@/ui/icons';
+import { ROW_TEXT_SCALE_CAP, STAR_SIZE } from '@/ui/theme';
+
 import { SPARKLINE_WIDTH } from '../sparkline/Sparkline';
 
-/** Text in a row grows with the system's text size up to this scale, then holds (Decision 16). */
-export const ROW_TEXT_SCALE_CAP = 1.3;
+export { ROW_TEXT_SCALE_CAP, STAR_SIZE };
 
 export const MONOGRAM_SIZE = 36;
-export const STAR_SIZE = 14;
 export const CLOCK_SIZE = 12;
 
 /** The card's margin on each side of the screen. */
@@ -80,7 +81,9 @@ export function rowLayout({
   const live = Math.max(measures.spare, measures.change);
   const priceWidth = {
     live: Math.ceil(live),
-    stale: Math.ceil(Math.max(live, measures.price + CLOCK_SIZE * textScale + MARK_GAP)),
+    stale: Math.ceil(
+      Math.max(live, measures.price + CLOCK_SIZE * ICON_BOX_SCALE * textScale + MARK_GAP),
+    ),
   };
   const gapAfter = rowWidth >= WIDE_ROW ? 24 : 12;
   const monogram = MONOGRAM_SIZE * textScale;
@@ -88,9 +91,9 @@ export function rowLayout({
   const identityWithSparkline =
     content - monogram - COLUMN_GAP - COLUMN_GAP - SPARKLINE_WIDTH - gapAfter - priceWidth.stale;
   // The symbol and its star never truncate, and the name keeps about eight characters. The star's
-  // box is up to 1.08 times its size, as Android's glyph box is.
+  // box is up to `ICON_BOX_SCALE` times its size, as Android's glyph box is.
   const identityMin = Math.max(
-    measures.symbol + MARK_GAP + STAR_SIZE * 1.08 * textScale,
+    measures.symbol + MARK_GAP + STAR_SIZE * ICON_BOX_SCALE * textScale,
     measures.name,
   );
   return {

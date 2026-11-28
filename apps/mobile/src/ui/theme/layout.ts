@@ -3,6 +3,12 @@
 // Android, and `shadow-lift` and `shadow-segment`, which the system draws.
 import { Platform } from 'react-native';
 
+/** Text in a list row grows with the system's text size up to this scale, then holds (plan 006, Decision 16). */
+export const ROW_TEXT_SCALE_CAP = 1.3;
+
+/** The watched star's size in a row, before the text scale. */
+export const STAR_SIZE = 14;
+
 export const space = {
   /** Gap between a symbol and its watched star; between price and change. */
   1: 4,

@@ -6,7 +6,7 @@ import type { ColorValue } from 'react-native';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { iconScale, type IconName, type IconProps } from './Icon.types';
+import { ICON_BOX_SCALE, iconScale, type IconName, type IconProps } from './Icon.types';
 
 const OUTLINED = 'MaterialSymbols_400Regular';
 const FILLED = 'MaterialSymbols_400Regular_Filled';
@@ -26,7 +26,7 @@ const GLYPHS: Record<IconName, { codepoint: number; filled: boolean }> = {
 // whole em square, a little larger than `size`, for the visible glyph to match an SF Symbol of
 // that size: measured on device, a filled star then stands as tall beside the text as SF's
 // star.fill does. The text fills the box exactly, so no part of the glyph is clipped.
-const EM_PER_SIZE = 1.08;
+const EM_PER_SIZE = ICON_BOX_SCALE;
 
 export function Icon({ name, size, color, maxScale, testID }: IconProps) {
   const em = size * EM_PER_SIZE * iconScale(useWindowDimensions().fontScale, maxScale);

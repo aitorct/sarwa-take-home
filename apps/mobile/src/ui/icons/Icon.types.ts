@@ -33,6 +33,12 @@ export type IconProps = {
   testID?: string;
 };
 
+/**
+ * The widest box an icon draws, as a multiple of its size: the em square of Android's Material
+ * Symbols, measured on device. Layouts that keep room for an icon use it on both platforms.
+ */
+export const ICON_BOX_SCALE = 1.08;
+
 /** The scale an icon draws at: the system's text scale, capped. */
 export function iconScale(fontScale: number, maxScale = 1.5): number {
   return Math.min(Math.max(fontScale, 1), maxScale);

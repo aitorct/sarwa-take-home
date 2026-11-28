@@ -18,8 +18,9 @@ describe('the row layout', () => {
       fontScale: 1,
       measures: MEASURES,
     });
-    // While stale, the widest price with the clock and 4 points takes 62 + 12 + 4 = 78.
-    expect(layout.priceWidth).toEqual({ live: 74, stale: 78 });
+    // While stale, the widest price with the clock's box and 4 points takes 62 + 12 × 1.08 + 4,
+    // rounded up to 79.
+    expect(layout.priceWidth).toEqual({ live: 74, stale: 79 });
   });
 
   it('keeps the column while stale when the spare room holds the clock', () => {
@@ -74,7 +75,7 @@ describe('the row layout', () => {
   });
 
   it('measures the identity against the symbol with its star when that is wider than the name', () => {
-    // A 375-point window leaves 311 points of content, and 311 - 36 - 12 - 12 - 46 - 12 - 78 = 115
+    // A 375-point window leaves 311 points of content, and 311 - 36 - 12 - 12 - 46 - 12 - 79 = 114
     // for the identity, measured against the stale column so going stale never hides a sparkline:
     // the symbol, 4 points, and the star's box of 14 × 1.08.
     const star = 4 + 14 * 1.08;
@@ -82,14 +83,14 @@ describe('the row layout', () => {
       placeholder: PLACEHOLDER,
       windowWidth: 375,
       fontScale: 1,
-      measures: { ...MEASURES, symbol: 115 - star - 0.5 },
+      measures: { ...MEASURES, symbol: 114 - star - 0.5 },
     });
     expect(fits.sparkline.visible).toBe(true);
     const tooWide = rowLayout({
       placeholder: PLACEHOLDER,
       windowWidth: 375,
       fontScale: 1,
-      measures: { ...MEASURES, symbol: 115 - star + 0.5 },
+      measures: { ...MEASURES, symbol: 114 - star + 0.5 },
     });
     expect(tooWide.sparkline.visible).toBe(false);
   });

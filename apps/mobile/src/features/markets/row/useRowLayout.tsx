@@ -45,7 +45,8 @@ export function useRowLayout(
   const integerDigits = digits > 0 ? digits : PLACEHOLDER_PRICE_DIGITS;
   const priceTemplate = template(integerDigits);
   const spareTemplate = template(integerDigits + 1);
-  const changeTemplate = `${ARROWS.down}${formatPercent('-0.8888', { locale }).text}`;
+  // A rise: its plus sign is wider than the hyphen-minus of a fall, so the column fits either.
+  const changeTemplate = `${ARROWS.up}${formatPercent('0.8888', { locale }).text}`;
   const symbols = [...new Set(assets.map((asset) => asset.symbol))];
   // Known before anything is measured, so placeholders draw their price column from the first frame.
   const templates: PlaceholderTexts = {
