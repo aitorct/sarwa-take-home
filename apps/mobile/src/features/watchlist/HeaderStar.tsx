@@ -105,8 +105,11 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
     transform: [{ scale: outline.scale.get() }],
   }));
 
-  // Press-in acts on the glyph showing: it shrinks, or dims under reduced motion.
+  // Press-in acts on the glyph showing: it shrinks, or dims under reduced motion. On iOS the glass
+  // header item already responds to the touch, so the app adds no press response of its own there
+  // (plan 007, check 7's first fallback), and keeps the pop.
   const onPressIn = () => {
+    if (Platform.OS === 'ios') return;
     const glyph = watched ? filled : outline;
     if (reduced) {
       glyph.opacity.set(withTiming(HEADER_STAR.pressedReduced, timing(duration.press, 'out')));
@@ -117,6 +120,7 @@ export function HeaderStar({ id, name }: { id: string; name: string }) {
   // Press-out comes before the press itself, so it returns the glyph to rest, and a press that
   // commits stops that return at once, keeping the outgoing glyph at its press-in scale.
   const onPressOut = () => {
+    if (Platform.OS === 'ios') return;
     const glyph = watched ? filled : outline;
     if (reduced) glyph.opacity.set(withTiming(1, timing(duration.fast, 'out')));
     else glyph.scale.set(withSpring(1, spring('settle')));
