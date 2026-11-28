@@ -56,6 +56,13 @@ describe('contrast', () => {
       const ratio = contrastRatio(colors[foreground], colors[background]);
       expect(ratio).toBeGreaterThanOrEqual(needs);
     });
+
+    it('shows skeleton-elevated on surface-elevated as skeleton shows on surface', () => {
+      // tokens.md: 1.16 and 1.19 against 1.16 and 1.22; skeleton itself would be 1.09 in dark.
+      const elevated = contrastRatio(colors.skeletonElevated, colors.surfaceElevated);
+      const card = contrastRatio(colors.skeleton, colors.surface);
+      expect(Math.abs(elevated - card)).toBeLessThan(0.05);
+    });
   });
 
   it('matches the spec for a known pair', () => {
