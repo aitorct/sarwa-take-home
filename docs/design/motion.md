@@ -184,6 +184,9 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
    - **A second switch before the first settles** starts from the shape currently drawn: the hook snapshots the interpolated path as the new start. This is the charts record's fallback, chosen now.
    - **A late response** for a range the user has already left is ignored.
    - **Returning from the background:** the refetched line replaces the old one in one cross-fade over `duration.standard` with `easing.fade`, never a morph, so the time away doesn't animate as a change.
+   - **Cross-fades** of every kind, a refetched line, the return from the background and reduced motion's switch, draw the old and new shapes in a layer of their own and add the new ones with `plus` blending, so where the two lines cross the pixel keeps the line's resting color instead of lightening. Identical data doesn't fade.
+   - **The high and low labels** fade out over `duration.fast` as the morph starts, and the new range's labels fade in over the morph's last `duration.fast`, so they never ride the moving line. Under reduced motion they cross-fade with the lines over `duration.standard`.
+   - **The live dot** sits on the drawn line's end through the morph. Leaving 1D, it fades out over `duration.fast`; arriving on 1D, it fades in over the morph's last `duration.fast`.
    - **The header:** the change and the context label keep the previous range until the new range's data arrives or `delay.dimLoading` passes, whichever comes first, so a fast load never flashes "—". When the data comes first, both cross-fade over `duration.fast` as the morph starts; otherwise 4.5 applies.
 5. **Haptic:** `selection`, once per committed change, and none when the selected range is tapped again.
 6. **Reduced motion:** the old and new lines cross-fade over `duration.standard` with `easing.fade`, as two paths in one canvas.
@@ -242,10 +245,14 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** 1D is shown and the stream is live.
 2. **Purpose:** marks "now" and shows that the line is still moving.
 3. **Motion:** a halo grows from 1 to 2.5 times the dot's size while fading from 0.35 to 0, over `duration.pulseLive`, linear and repeating. Skia draws it from shared values.
-4. **Choreography:** the pulse keeps its own rhythm, independent of ticks, so it stays calm. It pauses during a scrub. **When stale,** the dot turns gray over `duration.standard` with `easing.fade`, and the halo finishes its fade and stops.
+4. **Choreography:**
+   - The dot sits on the drawn line's end, read from the path on the UI thread, so it follows ticks and morphs alike. The pulse keeps its own rhythm, independent of ticks, so it stays calm.
+   - **While scrubbing,** the halo fades out over `duration.fast` as the cursor fades in, rather than freezing as a ring, and the dot dims to 0.3 with the line after the cursor. On release the loop restarts at scale 1, where the dot covers the halo.
+   - **When stale,** the dot turns gray over `duration.standard` with `easing.fade`, and the halo finishes its fade and stops.
+   - **Between ranges,** see 4.4.
 5. **Haptic:** none.
 6. **Reduced motion:** a static dot that turns gray at once when stale.
-7. **Acceptance criterion:** the pulse stops within one loop of going stale and starts again on the first live tick.
+7. **Acceptance criteria:** no halo shows 150 ms after a scrub activates, and the pulse restarts at scale 1 on release; it stops within one loop of going stale, leaving no ring, and starts again on the first live tick.
 
 ### 4.8 Skeletons and the cross-fade into content
 
