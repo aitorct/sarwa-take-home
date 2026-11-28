@@ -145,7 +145,7 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
             parts={formatPriceParts(priceText, { locale, precision: asset.precision })}
             mode={mode}
             accessibilityLabel={formatPrice(priceText, { locale, precision: asset.precision })}
-            style={styles.price(stale)}
+            style={stale ? styles.priceStale : styles.price}
             maxFontSizeMultiplier={PRICE_TEXT_SCALE_CAP}
           />
         ) : null}
@@ -310,10 +310,10 @@ const styles = StyleSheet.create((theme) => ({
   parts: { gap: 2 },
   identity: { ...theme.typography.identity, color: theme.colors.textSecondary },
   name: { fontWeight: '600', color: theme.colors.textPrimary },
-  price: (stale: boolean) => ({
-    ...theme.typography.priceDisplay,
-    color: stale ? theme.colors.stale : theme.colors.textPrimary,
-  }),
+  // Two fixed styles rather than a dynamic one, so the price's digit strips keep their style and
+  // don't re-render on each step of a scrub.
+  price: { ...theme.typography.priceDisplay, color: theme.colors.textPrimary },
+  priceStale: { ...theme.typography.priceDisplay, color: theme.colors.stale },
   changeRow: (inline: boolean) => ({
     flexDirection: inline ? 'row' : 'column',
     alignItems: inline ? 'center' : 'flex-start',
