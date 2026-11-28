@@ -2,7 +2,7 @@
 
 Input: a directory of frames, either resampled to a constant rate (ffmpeg -vf fps=60) or extracted
 as recorded by extract-frames.sh, which writes each frame's time to times.txt; and the screen's
-scale. On iOS, use 3 points per pixel; on Android's screenrecord, which pillarboxes the screen into
+scale in pixels per point. On iOS, use 3; on Android's screenrecord, which pillarboxes the screen into
 720x1280, pass the scale in pixels per dp and the x offset of the picture (1.3445 and 73.2 for the
 Pixel 10 Pro emulator). It scans three columns (in points): `edge` inside the card's leading padding, `mono`
 through the monograms, and `trail` inside the card's trailing padding. A leaving row's slot shows
@@ -198,7 +198,8 @@ def main():
     print(f'frames: {len(frames)} at {a.fps:g} fps; slot {slot_top}..{slot_top + full:.1f} ({full:.1f} pt)')
     print(f'slide: accent from frame {first_slot}; row gone (trail) at frame {gone}')
     print(f'collapse: frames {collapse_start}..{collapse_end} '
-          f'({(collapse_end - collapse_start) * ms:.0f} ms)' if collapse_start is not None and collapse_end else
+          f'({times[collapse_end] - times[collapse_start]:.0f} ms)'
+          if collapse_start is not None and collapse_end else
           f'collapse: start {collapse_start}, end {collapse_end}')
     if gone is not None and collapse_start is not None:
         print(f'hand-over: {collapse_start - gone - 1} frame(s) between the row leaving and the slot shrinking')
