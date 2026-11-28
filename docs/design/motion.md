@@ -25,8 +25,8 @@ These live in `ui/motion`. Expo SDK 58 ships `react-native-reanimated` 4.7.1 ([E
 | Token | Value | Use |
 |---|---|---|
 | `duration.press` | 100 ms | The star's press-in: shrinking, or dimming under reduced motion |
-| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; capsule content swaps |
-| `duration.standard` | 200 ms | Skeleton to content cross-fade, a scrub's start and end, the loading dim, a committed Watchlist row sliding out, the capsule leaving, reduced-motion cross-fades |
+| `duration.fast` | 150 ms | Label, glyph, tone and arrow swaps; star fades; a scrub's start and end; capsule content swaps |
+| `duration.standard` | 200 ms | Skeleton to content cross-fade, the loading dim, a committed Watchlist row sliding out, the capsule leaving, reduced-motion cross-fades |
 | `duration.morph` | 350 ms | The range morph |
 | `duration.pulseLive` / `duration.pulseReconnect` | 1600 / 1200 ms | One loop of the live dot's halo and of the connecting and reconnecting dot |
 | `duration.shimmer` | 1300 ms | One skeleton sweep |
@@ -46,7 +46,7 @@ Curves use Reanimated's `Easing` functions, passed to `withTiming` ([docs](https
 |---|---|---|---|
 | `easing.out` | `Easing.bezier(0.23, 1, 0.32, 1)` | `Easing.bezier(0.05, 0.7, 0.1, 1)`, Material's emphasized decelerate | Things entering and leaving; small swaps at `duration.fast` |
 | `easing.move` | `Easing.bezier(0.2, 0, 0, 1)` | `Easing.bezier(0.2, 0, 0, 1)`, Material's standard curve | The range morph and the capsule leaving. One curve on both platforms, close to a critically damped spring: 10% of the way at 30 ms, 50% at 70 ms and 90% at 186 ms. The line starts with the native selector's thumb, and a quick second tap never stalls it. |
-| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, a scrub's start and end, the loading dim, the live dot turning gray, reduced-motion cross-fades. Opacity has no mass, and a linear fade reads as an even dissolve. |
+| `easing.fade` | `Easing.linear` | `Easing.linear` | Cross-fades and opacity changes over `duration.standard`: skeleton to content, the loading dim, the live dot turning gray, reduced-motion cross-fades. A scrub's start and end use it over `duration.fast`. Opacity has no mass, and a linear fade reads as an even dissolve. |
 | `easing.pulse` | `Easing.bezier(0.37, 0, 0.63, 1)` | `Easing.bezier(0.37, 0, 0.63, 1)` | The connecting and reconnecting dot's pulse |
 | `easing.linear` | `Easing.linear` | `Easing.linear` | The shimmer and the halo |
 
@@ -217,11 +217,11 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 1. **Trigger:** holding on the chart for `delay.scrubHold`, through the app's own `Gesture.Pan().activateAfterLongPress`, passed to Victory Native as a custom gesture. Victory's own press state isn't used: it resets whenever the chart's data changes, which every tick does.
 2. **Purpose:** lets the user read the past directly.
 3. **Motion:**
-   - **Entry:** the scrub dissolves in over `duration.standard` with `easing.fade`, everything on one value: the cursor line and dot and the time chip fade in, the line after the cursor dims and its fill drops, and the high and low labels fade out, as does the live dot on 1D, since the scrubbed point isn't the current price. A linear fade spreads the change evenly across the frames, where an ease-out over `duration.fast` did most of it in the first one and read as a snap. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing.
+   - **Entry:** the scrub dissolves in over `duration.fast` with `easing.fade`, everything on one value: the cursor line and dot and the time chip fade in, the line after the cursor dims and its fill drops, and the high and low labels fade out, as does the live dot on 1D, since the scrubbed point isn't the current price. A linear fade spreads the change evenly across the frames, where an ease-out did most of it in the first one and read as a snap. The cursor follows the finger 1:1, snapped to the nearest point, with no smoothing.
    - **The line shows where the reader is:** up to the cursor, the line and its fill stay in the accent; after it, the line dims to about 30% and the fill drops. The split moves with the cursor every frame, and it cross-fades in and out with the cursor.
    - **The cursor** is a 1-point line in the tertiary tone that fades out toward the baseline, starting just below the time chip. The dot is the accent with a ring in the card's color and a soft halo.
    - **The time chip** is a small capsule on the elevated surface, centered on the cursor and clamped so it never leaves the chart's edges.
-   - **Exit:** on lift or cancel, the scrub dissolves out the same way, over `duration.standard` with `easing.fade`, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
+   - **Exit:** on lift or cancel, the scrub dissolves out the same way, over `duration.fast` with `easing.fade`, the price rolls back to the live price with `spring.digit`, each slot the shortest way as 4.2 describes, and the change line and context label cross-fade back.
 4. **Choreography:**
    - **Scrolling** locks while scrubbing. The detail scroll view is wrapped in the legacy `Gesture.Native()`, and the chart's pan blocks it with `blocksExternalGesture`. Every gesture that relates to the chart uses the legacy API, because Gesture Handler 3 can't relate hook-based gestures to legacy ones ([upgrade guide](https://docs.swmansion.com/react-native-gesture-handler/docs/guides/upgrading-to-3/)). Victory Native 42.0.0 fixed the pan offsets that 41.x wired to the X axis ([43.1.0 source](https://unpkg.com/victory-native@43.1.0/src/cartesian/utils/applyChartPressPanConfig.ts)), and 43.1.0 is the current release ([npm](https://registry.npmjs.org/victory-native/latest)).
    - **The header** jumps to the scrubbed point's price and change, with no roll, and the context label shows the point's time. The label on the chart shows only the time.
@@ -249,12 +249,12 @@ Each moment lists its trigger, purpose, motion, choreography, haptic, reduced-mo
 3. **Motion:** a halo grows from 1 to 2.5 times the dot's size while fading from 0.35 to 0, over `duration.pulseLive`, linear and repeating. Skia draws it from shared values.
 4. **Choreography:**
    - The dot sits on the drawn line's end, read from the path on the UI thread, so it follows ticks and morphs alike. The pulse keeps its own rhythm, independent of ticks, so it stays calm.
-   - **While scrubbing,** the dot and its halo fade out with the scrub's entry, over `duration.standard`, since the header then shows the scrubbed point rather than the current price, and the cursor's dot is the only one on the chart. On release they fade back in as the cursor fades out, and the loop restarts at scale 1, where the dot covers the halo.
+   - **While scrubbing,** the dot and its halo fade out with the scrub's entry, over `duration.fast`, since the header then shows the scrubbed point rather than the current price, and the cursor's dot is the only one on the chart. On release they fade back in as the cursor fades out, and the loop restarts at scale 1, where the dot covers the halo.
    - **When stale,** the dot turns gray over `duration.standard` with `easing.fade`, and the halo finishes its fade and stops.
    - **Between ranges,** see 4.4.
 5. **Haptic:** none.
 6. **Reduced motion:** a static dot that turns gray at once when stale.
-7. **Acceptance criteria:** neither the live dot nor its halo shows once the scrub's entry, `duration.standard`, has ended, and the pulse restarts at scale 1 on release; it stops within one loop of going stale, leaving no ring, and starts again on the first live tick.
+7. **Acceptance criteria:** neither the live dot nor its halo shows once the scrub's entry, `duration.fast`, has ended, and the pulse restarts at scale 1 on release; it stops within one loop of going stale, leaving no ring, and starts again on the first live tick.
 
 ### 4.8 Skeletons and the cross-fade into content
 
