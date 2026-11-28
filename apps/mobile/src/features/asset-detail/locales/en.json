@@ -42,6 +42,7 @@
       "none": "{{identity}}, {{price}}, {{period}}"
     },
     "scrubbed": "{{time}}: {{identity}}, {{price}}, {{direction}}",
+    "identity": "{{name}}, {{sector}}",
     "direction": {
       "up": "up {{percent}}",
       "down": "down {{percent}}",
@@ -53,7 +54,7 @@
     "high": "H {{price}}",
     "low": "L {{price}}",
     "label": "Price chart, {{period}}",
-    "value": "Started at {{start}}, now {{now}}, {{direction}}. Low {{low}}, high {{high}}.",
+    "value": "Started at {{start}}, now {{now}}, {{direction}}. Low {{low}}, high {{high}}{{stale}}.",
     "step": "{{time}}, {{price}}, {{direction}}",
     "stepHigh": ", high",
     "stepLow": ", low",

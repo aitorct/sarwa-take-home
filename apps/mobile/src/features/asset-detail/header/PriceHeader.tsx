@@ -242,7 +242,9 @@ function useSpokenLabel({
 }): string {
   const { t } = useTranslation(['asset-detail', 'common']);
   const { formattingLocale: locale } = getDeviceSettings();
-  const identity = asset.sector ? `${asset.name}, ${asset.sector}` : asset.name;
+  const identity = asset.sector
+    ? t('header.identity', { name: asset.name, sector: asset.sector })
+    : asset.name;
   const price =
     priceText === undefined ? '' : formatPrice(priceText, { locale, precision: asset.precision });
   const suffix = stale ? t('header.stale') : '';
