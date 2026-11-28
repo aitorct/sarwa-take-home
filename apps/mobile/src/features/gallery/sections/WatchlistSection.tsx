@@ -1,15 +1,17 @@
 // The Watchlist's removal on five sample rows, through the Watchlist's own list, so its slide, its
 // collapse, the only row's fade into the empty state and rapid removals can be checked without
 // touching the real watchlist: the rows' ids are ones the app's watchlist never holds, so a
-// swipe's removal from it changes nothing there. "Remove" buttons start a removal as the menu and
-// the screen reader do, sliding the row out from rest.
+// swipe's removal from it changes nothing there, and the section's own removal takes the menu's
+// and the screen reader's. "Remove" buttons start a removal as they do, sliding the row out from
+// rest.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { WatchlistList, type LeavingPhase } from '@/features/markets';
+import { RemovalContext, WatchlistList, type LeavingPhase, type Removal } from '@/features/markets';
 import { LayoutDirectionProvider } from '@/ui/direction';
+import { duration } from '@/ui/motion';
 import { StateView } from '@/ui/state';
 
 import { WATCHLIST_SAMPLES } from '../galleryMarket';
@@ -47,6 +49,9 @@ function GalleryWatchlist({ rtl = false }: { rtl?: boolean }) {
     setRound((count) => count + 1);
   };
 
+  // The menu and the screen reader remove through this, never through the real watchlist.
+  const removal: Removal = { remove: (id) => set(id, 'exiting') };
+
   const assets = ASSETS.filter((asset) => ids.includes(asset.id));
   const staying = assets.filter((asset) => !leaving.has(asset.id)).length;
   return (
@@ -62,35 +67,37 @@ function GalleryWatchlist({ rtl = false }: { rtl?: boolean }) {
           label={t('gallery:watchlist.two')}
           onPress={() => {
             remove((s) => s[0]);
-            setTimeout(() => remove((s) => s[1]), 150);
+            setTimeout(() => remove((s) => s[1]), duration.fast);
           }}
         />
         <StateButton label={t('gallery:watchlist.restore')} onPress={restore} />
       </Controls>
-      <View style={[styles.frame, rtl && styles.rtl]}>
-        <WatchlistList
-          key={round}
-          assets={assets}
-          placeholders={0}
-          market={ASSETS}
-          leaving={leaving}
-          emptyView={
-            staying === 0 ? (
-              <StateView
-                icon="watchlistEmpty"
-                title={t('watchlist:empty.title')}
-                body={t('watchlist:empty.body')}
-                fadeDelayMs={assets.length > 0 ? 150 : 0}
-              />
-            ) : undefined
-          }
-          shimmer="stopped"
-          refreshing={false}
-          focused
-          onLeave={(id) => set(id, 'sliding')}
-          onClosed={gone}
-        />
-      </View>
+      <RemovalContext value={removal}>
+        <View style={[styles.frame, rtl && styles.rtl]}>
+          <WatchlistList
+            key={round}
+            assets={assets}
+            placeholders={0}
+            market={ASSETS}
+            leaving={leaving}
+            emptyView={
+              staying === 0 ? (
+                <StateView
+                  icon="watchlistEmpty"
+                  title={t('watchlist:empty.title')}
+                  body={t('watchlist:empty.body')}
+                  fadeDelayMs={assets.length > 0 ? duration.fast : 0}
+                />
+              ) : undefined
+            }
+            shimmer="stopped"
+            refreshing={false}
+            focused
+            onLeave={(id) => set(id, 'sliding')}
+            onClosed={gone}
+          />
+        </View>
+      </RemovalContext>
     </>
   );
 }
@@ -116,6 +123,6 @@ export function WatchlistSection() {
 const styles = StyleSheet.create((theme) => ({
   bleed: { marginHorizontal: -theme.space[4] },
   // Five rows and the spacer's room; the list scrolls inside it.
-  frame: { height: 5 * 72 + theme.space[4] * 2 },
+  frame: { height: 5 * theme.size.rowMinHeight + theme.space[4] * 2 },
   rtl: { direction: 'rtl' },
 }));

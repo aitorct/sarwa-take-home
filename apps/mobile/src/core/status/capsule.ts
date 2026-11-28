@@ -7,6 +7,11 @@ import type { Health, Problem } from './health';
 
 export type ConnectionMessage = Problem | 'live';
 export type CapsuleMessage = ConnectionMessage | 'refreshFailed';
+
+/** Whether the capsule shows a connection problem, rather than "Live" or "Couldn't refresh". */
+export function showsProblem(message: CapsuleMessage | undefined): boolean {
+  return message !== undefined && message !== 'live' && message !== 'refreshFailed';
+}
 /** Keys in the `common` namespace's `announce` group. */
 export type Announcement = 'offline' | 'cantReachMarket' | 'refreshFailed' | 'live' | 'liveAgain';
 

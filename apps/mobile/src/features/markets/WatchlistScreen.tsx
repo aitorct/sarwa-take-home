@@ -27,33 +27,20 @@ import {
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
-import { useCapsule, useFullScreenState } from '@/core/status';
+import { showsProblem, useCapsule, useFullScreenState } from '@/core/status';
 import { useWatchedIds, watchlistStore } from '@/features/watchlist';
 import { duration, useMotionPreference } from '@/ui/motion';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
 import { RowMenuProvider } from './menu/RowMenuProvider';
+import { menuCloseMs } from './menu/menuClose';
 import { useListRefresh } from './useListRefresh';
 import { focusTarget, RowFocusContext, type RowFocus } from './watchlist/focus';
 import { isGoing, sameIds, withLeaving } from './watchlist/leaving';
 import { RemovalContext, type Removal, type RemovalVia } from './watchlist/removal';
 import { useLeaving, type Leaving } from './watchlist/useLeaving';
 import { WatchlistList } from './watchlist/WatchlistList';
-
-/**
- * How long each platform's menu takes to close after its action, before the row slides out, so
- * the row never moves under the closing menu (plan 008, Decision 6). Measured on device from the
- * action to the last frame showing the menu, its preview or its dimming, plus a frame. With motion
- * on: about 232 ms for iOS's context menu with its preview, and 116 ms for Compose's menu. With
- * Reduce Motion, iOS cross-fades the menu, its dimming within 2 levels of the background after
- * 315 to 340 ms (its last 1% fades over another 80 ms), and Android's "Remove animations" closes
- * it in the next frame, so the row goes at once.
- */
-export function menuCloseMs(reduced: boolean): number {
-  if (Platform.OS === 'ios') return reduced ? 330 : 250;
-  return reduced ? 0 : 130;
-}
 
 /** The longest a removal takes: the longest menu wait, the slide's fade and the slot closing. */
 const REMOVAL_MS =
@@ -112,7 +99,7 @@ export function WatchlistScreen() {
   if (offersRefresh && empty && !isFocused) setOffersRefresh(false);
 
   // The capsule explains a connection problem, so the placeholders hold still while it shows one.
-  const problem = message !== undefined && message !== 'live' && message !== 'refreshFailed';
+  const problem = showsProblem(message);
   const shimmer: ShimmerState =
     loading && list.fetchStatus === 'fetching' && !problem && isFocused ? 'running' : 'stopped';
   // One placeholder per starred stock, enough to fill the screen at most.

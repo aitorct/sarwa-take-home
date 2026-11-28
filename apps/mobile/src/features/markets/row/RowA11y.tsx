@@ -24,15 +24,15 @@ import {
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { assetKeys, usePrefetch } from '@/core/api';
+import { usePrefetch } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
-import { useMarket } from '@/core/market';
 import { useLiveQuote } from '@/core/realtime';
-import { useStale } from '@/core/status';
+import { useCapsuleProblemReader, useStale } from '@/core/status';
 import { toggleWatched, useIsLeavingRow, useShowsWatched } from '@/features/watchlist';
 import { formatPrice } from '@/lib/format';
-import { feedback } from '@/ui/motion';
+import { feedback, useMotionPreference } from '@/ui/motion';
 
+import { menuCloseMs } from '../menu/menuClose';
 import { useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
 import { previewSize, RowPreview, type PreviewLayout } from '../preview/RowPreview';
 import { useRowFocus } from '../watchlist/focus';
@@ -98,13 +98,16 @@ export function RowA11y({
   const { theme } = useUnistyles();
   const prefetch = usePrefetch();
   // A leaving row keeps showing as watched and offers no actions until it has gone.
-  const watched = useShowsWatched(id);
+  // In the Watchlist, every row that shows is watched, or leaving and frozen as watched, so its
+  // menu and its action always remove, through the screen.
+  const removal = useRemoval();
+  const watched = useShowsWatched(id) || removal !== null;
   const leaving = useIsLeavingRow();
 
   // iOS's preview reads its size once, as it opens, so its layout is decided at press-in: the full
   // layout when the week is cached or can still load, the header alone when nothing is cached and
   // the capsule already shows a problem, or the last request for the week failed.
-  const market = useMarket();
+  const capsuleProblem = useCapsuleProblemReader();
   const window = useWindowDimensions();
   const [previewLayout, setPreviewLayout] = useState<PreviewLayout>('full');
   const onPressIn = () => {
@@ -112,13 +115,18 @@ export function RowA11y({
     prefetch.detail(id).catch(() => undefined);
     prefetch.history(id, '1D').catch(() => undefined);
     if (Platform.OS !== 'ios') return;
-    const key = assetKeys.history(id, '1W');
-    const cached = market.queryClient.getQueryData(key) !== undefined;
-    const failed = market.queryClient.getQueryState(key)?.status === 'error';
-    const message = market.capsule.getView().message;
-    const problem = message !== undefined && message !== 'live' && message !== 'refreshFailed';
-    setPreviewLayout(cached || !(problem || failed) ? 'full' : 'header');
+    const { cached, failed } = prefetch.historyState(id, '1W');
+    setPreviewLayout(cached || !(capsuleProblem() || failed) ? 'full' : 'header');
     prefetch.history(id, '1W').catch(() => undefined);
+  };
+  // iOS redraws a closing menu with the action's new props, so after its action the menu keeps the
+  // label and icon it opened with until it has closed.
+  const reduced = useMotionPreference();
+  const [heldWatched, setHeldWatched] = useState<boolean | null>(null);
+  const menuWatched = heldWatched ?? watched;
+  const holdMenu = (shown: boolean) => {
+    setHeldWatched(shown);
+    setTimeout(() => setHeldWatched(null), menuCloseMs(reduced));
   };
   // Android opens the screen's menu at this row; iOS's Link.Menu handles its own long-press.
   const menu = useRowMenu();
@@ -129,7 +137,6 @@ export function RowA11y({
   const menuOpen = useIsMenuOpen(id);
   // The screen reader's own feedback confirms the action, so no haptic plays here; the
   // announcement says what changed, since VoiceOver doesn't read the value again after an action.
-  const removal = useRemoval();
   const focus = useRowFocus();
   const onAccessibilityAction = (event: AccessibilityActionEvent) => {
     if (event.nativeEvent.actionName !== 'toggleWatch' || leaving) return;
@@ -183,14 +190,15 @@ export function RowA11y({
       {Platform.OS === 'ios' ? (
         <Link.Menu>
           <Link.MenuAction
-            icon={watched ? 'star.slash' : 'star'}
+            icon={menuWatched ? 'star.slash' : 'star'}
             onPress={() => {
               feedback[watched ? 'toggleOff' : 'toggleOn'].play();
+              holdMenu(watched);
               if (removal && watched) removal.remove(id, 'menu');
               else toggleWatched(id);
             }}
           >
-            {t(watched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}
+            {t(menuWatched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}
           </Link.MenuAction>
         </Link.Menu>
       ) : null}

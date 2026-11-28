@@ -28,8 +28,16 @@ function quote(price: string): Quote {
   };
 }
 
-async function mountPreview(layout: PreviewLayout, week?: string[]) {
-  const test = createTestMarket();
+async function mountPreview(layout: PreviewLayout, week?: string[], weekFails = false) {
+  const test = createTestMarket(
+    weekFails
+      ? {
+          responses: new Map([
+            ['/assets/AAPL/history?range=1W', { status: 404, body: fixtures.apiError }],
+          ]),
+        }
+      : undefined,
+  );
   if (week) {
     test.market.queryClient.setQueryData(assetKeys.history('AAPL', '1W'), {
       id: 'AAPL',
@@ -60,6 +68,18 @@ describe('RowPreview', () => {
     expect(screen.getByText('$190.00')).toBeOnTheScreen();
     expect(screen.getByText('▼ -5.00%')).toBeOnTheScreen();
     expect(screen.getByText('Past week')).toBeOnTheScreen();
+    // A cached week shows at once, with no placeholder under a skeleton.
+    expect(screen.queryByText('▲ +1.23%')).toBeNull();
+  });
+
+  it('keeps its size and shows a dash when the week fails while it’s open', async () => {
+    // The server answers that it has no such week, which isn't retried.
+    await mountPreview('full', undefined, true);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByText('—')).toBeOnTheScreen();
+    expect(screen.getByText('Past week')).toBeOnTheScreen();
   });
 
   it('reads as one element, with the week’s change in words', async () => {
@@ -73,8 +93,8 @@ describe('RowPreview', () => {
   it('keeps the period while the week loads, the change’s place held under its block', async () => {
     await mountPreview('full');
     expect(screen.getByText('Past week')).toBeOnTheScreen();
-    // A one-digit change holds the place, covered, so the usual week arrives in it.
-    expect(screen.getByText('▲ +0.00%')).toBeOnTheScreen();
+    // A one-digit change, formatted in the user's locale, holds the place under its block.
+    expect(screen.getByText('▲ +1.23%')).toBeOnTheScreen();
     expect(screen.getByLabelText('Apple Inc., AAPL').props.accessibilityValue).toEqual({
       text: '$190.00',
     });

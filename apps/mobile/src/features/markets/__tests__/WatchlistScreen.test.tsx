@@ -15,7 +15,8 @@ import { SWIPE } from '@/ui/gestures';
 import type { RowMenuProps } from '@/ui/native';
 
 import { marketsCatalogs } from '../index';
-import { menuCloseMs, WatchlistScreen } from '../WatchlistScreen';
+import { menuCloseMs } from '../menu/menuClose';
+import { WatchlistScreen } from '../WatchlistScreen';
 
 initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
 

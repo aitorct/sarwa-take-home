@@ -1,8 +1,9 @@
 // The iOS long-press preview in its states, at the size it shows at: a rising, a falling and a
 // flat week, a week still loading, which a button lets arrive so its skeleton fades into the line,
 // and the header alone, as when nothing is cached while offline. Stale marks follow the gallery
-// market's connection, which the Live data and row sections can drop. A right-to-left preview
-// keeps time running left to right.
+// market's connection, which the Gallery prices section can drop. A right-to-left preview keeps
+// time running left to right.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -32,6 +33,12 @@ function Framed({
 export function PreviewSection() {
   const { t } = useTranslation('gallery');
   const gallery = useGalleryMarket();
+  // A preview decides its skeleton when it opens, so loading again opens a new one, as a press does.
+  const [opening, setOpening] = useState(0);
+  const reload = () => {
+    gallery.weekReloads();
+    setOpening((count) => count + 1);
+  };
   return (
     <Section title={t('preview.title')}>
       <Note>{t('preview.note')}</Note>
@@ -40,10 +47,10 @@ export function PreviewSection() {
       <Framed id="neutral" />
       <Note>{t('preview.loading')}</Note>
       <Controls>
-        <StateButton label={t('preview.reload')} onPress={gallery.weekReloads} />
+        <StateButton label={t('preview.reload')} onPress={reload} />
         <StateButton label={t('preview.arrive')} onPress={gallery.weekArrives} />
       </Controls>
-      <Framed id="loading" />
+      <Framed key={opening} id="loading" />
       <Note>{t('preview.header')}</Note>
       <Framed id="up" layout="header" />
       <Note>{t('preview.rtl')}</Note>

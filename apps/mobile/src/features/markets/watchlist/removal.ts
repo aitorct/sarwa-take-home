@@ -1,5 +1,5 @@
 // How a row asks its screen to remove a stock without a swipe, from the long-press menu or a
-// screen reader's action, as plan 008, Decisions 5 and 7, describe. The Watchlist provides it, so
+// screen reader's action, as plan 008, Decisions 6 and 8, describe. The Watchlist provides it, so
 // the row slides out and its slot closes; elsewhere there's none, and the row toggles the store.
 import { createContext, use } from 'react';
 

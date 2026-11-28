@@ -148,6 +148,16 @@ function createGalleryMarket() {
   const { market, sockets } = createTestMarket({ followQueries: false });
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   const send = (message: unknown) => sockets.latest().receive(message);
+  // The preview's weeks, cached before the first render, as a press-in's prefetch would leave them;
+  // one stays loading.
+  for (const [key, from, to, seed] of [
+    ['up', 100, 106, 67],
+    ['down', 100, 94, 71],
+    ['neutral', 100, 100, 73],
+  ] as const) {
+    const { id } = PREVIEW_SAMPLES[key].asset;
+    market.queryClient.setQueryData(assetKeys.history(id, '1W'), weekHistory(id, from, to, seed));
+  }
   const stopBeating = () => {
     if (heartbeat !== undefined) clearInterval(heartbeat);
     heartbeat = undefined;
@@ -166,18 +176,6 @@ function createGalleryMarket() {
       send({ v: 1, type: 'heartbeat', ts: Date.now() });
       send({ v: 1, type: 'snapshot', quotes: ALL.map((item) => item.quote) });
       heartbeat = setInterval(() => send({ v: 1, type: 'heartbeat', ts: Date.now() }), 1000);
-      // The preview's weeks, cached as a press-in's prefetch would leave them; one stays loading.
-      for (const [key, from, to, seed] of [
-        ['up', 100, 106, 67],
-        ['down', 100, 94, 71],
-        ['neutral', 100, 100, 73],
-      ] as const) {
-        const { id } = PREVIEW_SAMPLES[key].asset;
-        market.queryClient.setQueryData(
-          assetKeys.history(id, '1W'),
-          weekHistory(id, from, to, seed),
-        );
-      }
     },
     /** The loading preview's week loads again, failing after the retries unless it arrives. */
     weekReloads() {

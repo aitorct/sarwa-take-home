@@ -45,8 +45,8 @@ const FULL_HEIGHT = 210;
 const TEXT_HEIGHT = 116;
 const STROKE = 2;
 const LINE_MIN = 56;
-/** Holds the change's place while the week loads: a one-digit change, the usual week's. */
-const PLACEHOLDER = '▲ +0.00%';
+/** A one-digit change, the usual week's, whose formatted width holds the change's place. */
+const PLACEHOLDER_RATIO = '0.0123';
 // Built once on the JavaScript thread; the worklet captures the config itself.
 const FADE = timing(duration.standard, 'fade');
 
@@ -132,7 +132,13 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
   const coverStyle = useAnimatedStyle(() => ({ opacity: cover.get() }));
   // The band sweeps while the week loads and the connection is fine, holds during the fade, and
   // stops once the request has failed.
-  const shimmer: ShimmerState = ready ? 'frozen' : failed || stale ? 'stopped' : 'running';
+  const shimmer: ShimmerState = ready
+    ? 'frozen'
+    : !skeleton || layout === 'header' || failed || stale
+      ? 'stopped'
+      : 'running';
+  // Formatted in the user's locale, so "Past week" sits where the real change will leave it.
+  const placeholder = `${ARROWS.up}${formatPercent(PLACEHOLDER_RATIO, { locale }).text}`;
 
   const value =
     price === undefined
@@ -177,7 +183,7 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
             <View style={styles.changeLine}>
               <View>
                 <Text style={styles.change(tone)} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-                  {percent ? `${ARROWS[percent.tone]}${percent.text}` : failed ? '—' : PLACEHOLDER}
+                  {percent ? `${ARROWS[percent.tone]}${percent.text}` : failed ? '—' : placeholder}
                 </Text>
                 {skeleton && !failed ? (
                   // The change's block over its slot, fading with the line's.

@@ -19,7 +19,7 @@ import { Platform, Text } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAssetList, type ListedAsset } from '@/core/api';
-import { useCapsule, useFullScreenState } from '@/core/status';
+import { showsProblem, useCapsule, useFullScreenState } from '@/core/status';
 import type { ShimmerState } from '@/ui/skeleton';
 import { StateView } from '@/ui/state';
 
@@ -71,7 +71,7 @@ export function StocksScreen() {
   useFullScreenState(failed && isFocused);
 
   // The capsule explains a connection problem, so the placeholders hold still while it shows one.
-  const problem = message !== undefined && message !== 'live' && message !== 'refreshFailed';
+  const problem = showsProblem(message);
   const shimmer: ShimmerState =
     loading && list.fetchStatus === 'fetching' && !problem && isFocused ? 'running' : 'stopped';
 

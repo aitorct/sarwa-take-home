@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { useMarket } from '@/core/market/context';
 
-import type { Announcement, CapsuleLogEntry, CapsuleView } from './capsule';
+import { showsProblem, type Announcement, type CapsuleLogEntry, type CapsuleView } from './capsule';
 import type { Health } from './health';
 
 /** Whether the stream is live, and which problem shows once the grace period has passed. */
@@ -24,6 +24,21 @@ export function useCapsule(): CapsuleView {
     (listener) => capsule.subscribe(listener),
     () => capsule.getView(),
   );
+}
+
+/** Whether the capsule shows a connection problem; skeletons hold still while it does. */
+export function useCapsuleProblem(): boolean {
+  const { capsule } = useMarket();
+  return useSyncExternalStore(
+    (listener) => capsule.subscribe(listener),
+    () => showsProblem(capsule.getView().message),
+  );
+}
+
+/** Reads, when called, whether the capsule shows a problem, for a decision made at a press. */
+export function useCapsuleProblemReader(): () => boolean {
+  const { capsule } = useMarket();
+  return useCallback(() => showsProblem(capsule.getView().message), [capsule]);
 }
 
 /** Whether prices are marked stale: while the capsule's connection state is a problem. */

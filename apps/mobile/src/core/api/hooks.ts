@@ -101,6 +101,14 @@ export function usePrefetch() {
       detail: (id: string) => queryClient.prefetchQuery(assetDetailOptions(api, id)),
       history: (id: string, range: Range) =>
         queryClient.prefetchQuery(assetHistoryOptions(api, id, range)),
+      /** Whether a range's history is cached, and whether its last request failed. */
+      historyState: (id: string, range: Range) => {
+        const key = assetHistoryOptions(api, id, range).queryKey;
+        return {
+          cached: queryClient.getQueryData(key) !== undefined,
+          failed: queryClient.getQueryState(key)?.status === 'error',
+        };
+      },
     }),
     [api, queryClient],
   );
