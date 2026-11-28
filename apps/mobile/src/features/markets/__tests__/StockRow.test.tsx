@@ -69,7 +69,18 @@ function RecycledRow() {
   return <StockRow asset={asset} position={POSITION} />;
 }
 
-async function mountRow(asset: ListedAsset = AAPL) {
+// The same stock as Stocks and the Watchlist render it, for the same-commit test. Both screens
+// render `StockRow`; plan 008 builds the Watchlist on it.
+function SameStockTwice() {
+  return (
+    <>
+      <StockRow asset={AAPL} position={POSITION} />
+      <StockRow asset={AAPL} position={POSITION} />
+    </>
+  );
+}
+
+async function mountRow(asset: ListedAsset = AAPL, Screen: () => ReactNode = RecycledRow) {
   shown = asset;
   const test = createTestMarket();
   const commits: string[] = [];
@@ -85,7 +96,7 @@ async function mountRow(asset: ListedAsset = AAPL) {
   );
   await renderRouter(
     {
-      index: () => <RecycledRow />,
+      index: () => <Screen />,
       'asset/[id]': () => <Text>Detail</Text>,
     },
     { initialUrl: '/', wrapper },
@@ -217,6 +228,29 @@ describe('the stock row', () => {
     expect(screen.getByTestId('stale-mark', { includeHiddenElements: true })).toBeOnTheScreen();
     // The change keeps its sign and arrow.
     expect(screen.getByText('▲ +0.92%')).toBeOnTheScreen();
+  });
+
+  // docs/design/ux-foundations.md, section 5.1: every place a stock shows changes in the same
+  // commit. Plans 007 and 008 add the detail header and the preview to this test.
+  it('shows a tick and a star in every place one stock shows, in the same commit', async () => {
+    const { market, commits } = await mountRow(AAPL, SameStockTwice);
+    await act(async () => market.store.apply([quote()], 'snapshot'));
+    const beforeTick = commits.length;
+
+    await act(async () =>
+      market.store.apply([quote({ ts: Date.now() + 1, price: '186.00' })], 'frame'),
+    );
+    expect(commits.length).toBe(beforeTick + 1);
+    expect(screen.getAllByText('$186.00')).toHaveLength(2);
+    expect(screen.getAllByText('▼ -0.80%')).toHaveLength(2);
+
+    const beforeStar = commits.length;
+    const [first] = screen.getAllByRole('button');
+    await act(async () =>
+      fireEvent(first!, 'accessibilityAction', { nativeEvent: { actionName: 'toggleWatch' } }),
+    );
+    expect(commits.length).toBe(beforeStar + 1);
+    expect(screen.getAllByTestId('watched-star', { includeHiddenElements: true })).toHaveLength(2);
   });
 
   it('opens the stock’s detail by its id when pressed', async () => {
