@@ -23,6 +23,7 @@ Aitor's direction for this plan, 2026-11-29:
 - **A brand banner tops the README,** like the cover of the design system.
 - **The highlights carry the project's seniority:** the refinements, the library choices, such as the libraries on Nitro Modules, and the design and UX choices, as a very strong summary of the project.
 - **Reviewers get prompts for their own agent,** so they can question the project's plans, records and AI notes, and use its committed AI setup, rather than only read about it.
+- **After the reviews:** the videos show the happy path only, with no outage or error, and have no touch markers, like a product demo.
 
 The agent proposed the composed video frame, the storyboards, and four extras: a "Things to try" box, prebuilt binaries, a reviewer's tour and an animated banner. Aitor chose all four, the composed portrait frame, a light-only Arabic video and committed recording flows.
 
@@ -69,7 +70,7 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 **Decision:**
 
 - **The opening:** each video opens on a home screen page that shows only the Markets icon, with the dock below it. The finger taps the icon, the app zooms open through the splash screen into the skeletons, and the content arrives.
-- **The staging:** the app is reinstalled before each take, so its logo cache and watchlist start empty. The flows then set the mock server's `delay` switches at runtime (its [README](../apps/mock-server/README.md#changing-the-switches-while-it-runs) lists them) at moments that keep each skeleton visible: the list and logos on launch, the chart on a range switch, the week preview, and the detail's stats.
+- **The staging:** the app's data is cleared before each take, so its logo cache and watchlist start empty. The flows then set the mock server's `delay` switches at runtime (its [README](../apps/mock-server/README.md#changing-the-switches-while-it-runs) lists them) at moments that keep each skeleton visible: the list and logos on launch, the chart on a range switch, the week preview, and the detail's stats.
 
 - Aitor's direction: the icon, the splash screen and the loading states are part of the product, and a warm-cache recording would skip all three.
 
@@ -101,7 +102,7 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 - Aitor's choice among the agent's options.
 - GitHub plays videos silently and never autoplays them, so the captions narrate and the poster invites the click.
 - A portrait canvas keeps the phone large at the README's width, and it fills a phone's screen when played fullscreen.
-- The captions say which moments play a haptic, since a video can't show one.
+- A "Haptic" chip under the caption marks each moment that plays a haptic, since a video can't show one.
 
 **Considered:** the raw recording with only title and end cards. Simpler, and the UI shows a little larger, but nothing explains the gestures or the states.
 
@@ -116,7 +117,7 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 - The flows reuse plan 010's market scripts. They live outside `.argent/e2e/`, so `pnpm e2e` is unchanged.
 - The takes run on **release builds**, as plan 010's flows do, so the videos show the app as it ships, with no development overlays.
 - The status bar is fixed at 9:41 with full signal and battery, through `xcrun simctl status_bar` and Android's demo mode.
-- Argent's `showTouches` draws the touch markers, and its watermark is turned off for the takes.
+- The takes have no touch markers, as Aitor chose once the first test showed Argent's marker covering the glass lens. Argent's watermark is turned off for the takes.
 
 **Considered:**
 
@@ -154,7 +155,8 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 
 The README's "Run it" section offers them as the quick path: start `pnpm server`, then `xcrun simctl install booted Markets.app` or `adb install markets.apk`.
 
-- A reviewer can try the app in minutes, without a native build. Release builds already read the mock server on port 4000, which plan 010 confirmed.
+- A reviewer can try the app in minutes, without a native build. Release builds already read the mock server on port 4000, which plan 010 confirmed, and allow cleartext only to local hosts. The builds run with `EXPO_PUBLIC_API_URL` unset, since it would be baked in.
+- Plan 000's final review declined prebuilt builds, since a reviewer would still need the local mock server. Aitor now chose them as a convenience beside the tested quick start: the server is one command, and the native build is the slow part.
 - The tag marks the delivered version of the app and of the design, which is v1.
 
 **Considered:** an EAS build or TestFlight. Set aside because the app is never distributed, and both need accounts the reviewers don't have.
@@ -213,28 +215,27 @@ Each bullet links to the record or plan behind it. The draft is in Design › RE
 
 ### README
 
-The README's sections, top to bottom:
+The README's sections, top to bottom, after task 3's reviews. Emojis mark only the section headings and the Product and Engineering bullets, each emoji with one meaning:
 
 ````
 <picture> animated banner, light and dark; still under reduced motion
-One line: Live stocks, a chart for every range, and a watchlist. Native on iOS and Android.
 Badges: Expo SDK 58 · React Native 0.88 · TypeScript strict · iOS 26+ · Android · EN · ES · AR
-[iOS · English video]   [iOS · Arabic video]
-By the numbers: 13 plans · 15 decision records · 13 pull requests · N tests · 4 end-to-end flows · 3 languages
+Links: Run it · Decisions · Working with AI, the brief's three asks
+[iOS · English video] [iOS · Arabic video], side by side
+Reviewing? 2 minutes · 10 minutes · deep dive, in one line
+By the numbers: 13 plans · 15 decision records · 14 pull requests · N tests · 4 end-to-end flows
 
-## ✨ Highlights            four groups of one-line bullets: product and design, engineering, refined on evidence, proof (below)
-## 📱 Screens               table: design spec / app / Arabic × 4 screens, then the Android video
-## 🚀 Run it                prerequisites · 3 commands · prebuilt binaries · 🎛 Things to try
-                            <details> Spanish and Arabic · more commands · troubleshooting
-## 🧭 Decisions             one table: decision · why · record, about 10 rows
-## 🏗 How it fits            a Mermaid diagram: mock server → MarketStream → QuoteStore → rows; Query, Zustand + MMKV
-## 🤖 Working with AI        the loop in one line · a map of the AI setup · 💬 prompts to try · link to docs/ai-workflow.md
-## ✅ Quality                tests, lint boundaries, 4 flows on release builds · <details> performance table
-## 🗺 Where to look          2 minutes · 10 minutes · deep dive
-<details> 📁 Repository layout
+## ✨ Highlights            Product and design · Engineering · Refined on evidence, as before → after
+## 📱 Screens               spec and app × 4 screens · the Android video beside the Watchlist · <details> Spanish, Arabic, largest text
+## 🚀 Run it                prerequisites · 3 commands · prebuilt binaries · Things to try, in the app and on the server
+                            <details> Spanish and Arabic · more commands
+## 🏗️ How it fits           a Mermaid diagram of the data flow, before the table that names its parts
+## 🧭 Decisions             one table: area · decision · why, with its record
+## 🤖 Working with AI        the loop in one line · a 6-row map of the AI setup · 3 copyable prompts, more in <details>
+## ✅ Quality                tests, lint, 4 flows on release builds, the devices · <details> performance · <details> repository layout
 ````
 
-**Highlights,** in four groups of one-line bullets. Each claim links to its record or plan and is checked against the code and the measured numbers (Decision 13). This is the draft that task 2 starts from:
+**Highlights,** in groups of one-line bullets. Each claim links to its record or plan and is checked against the code and the measured numbers (Decision 13). This is the draft task 2 started from; task 3's reviews reshaped it, and the README holds the result:
 
 **🎨 Product and design**
 
@@ -266,13 +267,9 @@ By the numbers: 13 plans · 15 decision records · 13 pull requests · N tests �
 - About 1,100 tests, four Argent flows that pass twice in a row on release builds of both platforms, and performance measured against plan 000's goals.
 - The design spec came before the code; 13 plans and 15 records; and every pull request was reviewed by subagents and checked on device.
 
-**Things to try,** while the app runs: `pnpm market disconnect`; a stall and its recovery; `pnpm market switches '{"fail":["history:1W"]}'`; a delayed list with a pull to refresh; `TICK_RATE=5 pnpm server`; and `markets://gallery` on a development build.
+**Things to try:** in the app, swiping or the header star, a long-press, a scrub and dark mode; on the server, a stall, a failed range, a delayed launch and a disconnect, each with what it shows; and `markets://gallery` on a development build.
 
-**Where to look:**
-
-- **2 minutes:** the videos and the highlights.
-- **10 minutes:** [plan 000](000-approach.md), one plan end to end, such as [007](007-stock-detail.md) with [pull request #8](https://github.com/aitorct/sarwa-take-home/pull/8), and `docs/ai-workflow.md`.
-- **Deep dive:** the records, the design spec, `CLAUDE.md` and `.claude/`.
+**Where to look,** one line under the videos: 2 minutes for the videos and the highlights; 10 minutes for `docs/ai-workflow.md`, then plan 007's Outcome with pull request #8; and a deep dive into plan 000, the records, the design spec and `CLAUDE.md`.
 
 **Hand-offs received:**
 
@@ -289,58 +286,89 @@ By the numbers: 13 plans · 15 decision records · 13 pull requests · N tests �
 
 ### Videos
 
-All three run on release builds, with a fixed status bar and no watermark. Each starts from a fresh install with the market reset. The devices are the spare ones, so the main devices keep their development builds:
+All three run on release builds, with a fixed status bar, no watermark and no touch markers. Each starts with the app's data cleared and the market reset. The devices are the spare ones, so the main devices keep their development builds:
 
 - "iPhone 18 Pro (A)" for English;
 - "iPhone 18 Pro (B)", with Arabic as its system language, for Arabic, so its home screen mirrors too;
 - Pixel_10_Pro_A for Android.
 
-On iOS, every tab and range switch is a drag of the glass, as Decision 5 sets. The storyboards mark each one with "drag".
+**Rules for every storyboard:**
 
-**iOS, English, about 70 seconds:**
+- **The happy path only:** no outage, error or stale state, as Aitor decided after the reviews. The README's "Things to try" covers those for reviewers who want them.
+- **Glass drags on iOS:** every tab and range switch is a drag of the glass, as Decision 5 sets.
+- **Haptic chips:** a [H] marks a "Haptic" chip under the caption, shown for 1.2 seconds on the frame where the haptic fires.
+
+**iOS, English, about 65 seconds:**
 
 | # | Scene | Theme | Caption |
 |---|---|---|---|
-| 0 | Title card, the poster | Light | Markets |
-| 1 | Home screen, tap the icon; the splash screen; skeletons on Stocks; rows and the Biggest moves card arrive, logos fade in, prices tick | Light | Live prices, streamed over a WebSocket |
-| 2 | Scroll: the large title folds into the glass bar | Light | Native iOS 26 chrome |
-| 3 | Drag the tab bar's glass from Stocks to the Watchlist, which is empty; drag it back | Light | Every state designed |
-| 4 | Swipe Microsoft; the star pops | Light | Swipe to watch, with a haptic |
-| 5 | Long-press Nvidia; the menu's week preview loads | Light | Long-press to preview the week |
-| 6 | Open Apple: the price rolls, the chart shimmers then draws; drag the range selector's glass from 1D to 1W, then to 1Y, and each morphs; scrub | Light | Every range morphs; scrub to any moment |
-| 7 | Star Apple from the header | Light | Watch from anywhere |
-| 8 | Switch to dark on the detail screen; scroll to the stats and About | Dark | Dark mode, following the system |
-| 9 | Back to Stocks | Dark | |
-| 10 | Drag the tab bar's glass to the Watchlist: Apple and Microsoft; unwatch Microsoft, and the rows close up | Dark | A watchlist saved on the device |
-| 11 | The market goes down: the capsule, stale marks; then back to live | Dark | Honest about the connection |
-| 12 | End card | Dark | Prices simulated · logos belong to their owners |
+| 0 | Poster: the Apple detail screen with the 1D chart drawn, held 1 second, then a crossfade to the home screen | Light | Markets on iOS |
+| 1 | Home screen, tap the icon; the splash screen; skeletons on Stocks | Light | Skeletons while it loads |
+| 1b | Rows and the Biggest moves card arrive, logos fade in, prices tick | Light | Live prices over a socket |
+| 2 | Scroll: the large title folds into the glass bar | Light | The title folds into glass |
+| 3 | Drag the tab bar's glass from Stocks to the Watchlist (zoomed) | Light | Drag the Liquid Glass tabs |
+| 3b | The empty Watchlist; tap Browse Stocks | Light | Empty, with a way back |
+| 4 | Swipe Microsoft; the star pops (zoomed) | Light | Swipe to watch [H] |
+| 5 | Long-press Apple; the week's preview loads | Light | Long-press for the week |
+| 6a | Tap the preview: the detail opens, its price rolls (zoomed), the chart draws | Light | Digits roll with each tick |
+| 6b | Drag the range selector's glass from 1D to 1W, which dims and morphs, then to 1Y, at once | Light | Ranges morph as you drag [H] |
+| 6c | Scrub | Light | Scrub to any point [H] |
+| 7 | Star Apple from the header | Light | Or watch from the header [H] |
+| 8 | Switch to dark on the detail screen; scroll to the stats and About | Dark | Dark mode, switched live |
+| 9 | Edge swipe back to Stocks in dark | Dark | Dark mode, switched live |
+| 10 | Drag the tab bar's glass to the Watchlist: Apple and Microsoft; remove Microsoft, and the rows close up | Dark | Swipe to remove [H] |
+| 11 | End card | Dark | Prices simulated · logos belong to their owners |
 
-**iOS, Arabic, about 35 seconds, light,** from scene 0, the title card "Markets · بالعربية":
+**iOS, Arabic, about 30 seconds, light:**
 
-1. The Arabic home screen and the splash screen, then the right-to-left list with Western digits.
-2. The swipe, mirrored.
-3. The week preview.
-4. The detail screen with Arabic labels: the chart keeps time flowing left to right, a drag of the range selector's glass, and a scrub with the time chip in Arabic.
-5. About in Arabic, from the server.
-6. A drag of the tab bar's glass to the Watchlist, in the mirrored direction, and the capsule in Arabic.
-7. The end card.
+| # | Scene | Caption |
+|---|---|---|
+| 0 | Poster: the Arabic Stocks list | Markets in Arabic |
+| 1 | The Arabic home screen, the splash screen, then the right-to-left list | Right to left, in Arabic |
+| 1b | Prices tick | Prices keep Western digits |
+| 2 | The swipe, mirrored | The swipe mirrors too [H] |
+| 3 | The detail screen | The chart doesn't mirror |
+| 3b | A drag of the range selector's glass | Arabic range labels [H] |
+| 3c | A scrub, with the time chip in Arabic | Scrub times in Arabic [H] |
+| 4 | About in Arabic, from the server | About, sent in Arabic |
+| 5 | A drag of the tab bar's glass to the Watchlist, mirrored | Glass tabs, mirrored |
+| 6 | End card | |
 
-**Android, English, about 40 seconds, from light to dark:**
+**Android, English, about 40 seconds, light to dark,** in the iOS video's order so the two compare scene for scene:
 
-1. The launcher and the splash screen, then the skeletons.
-2. The large flexible app bar collapsing.
-3. Swipe to watch, and the menu anchored to its row.
-4. The connected button group, the morph and the scrub.
-5. The switch to dark.
-6. The Watchlist.
-7. The connection message in a snackbar.
-8. The end card.
+| # | Scene | Caption |
+|---|---|---|
+| 0 | Poster: the detail screen in dark with the button group | Markets on Android |
+| 1 | The launcher, the splash screen, the skeletons | Skeletons while it loads |
+| 1b | Rows arrive, prices tick | Live prices over a socket |
+| 2 | The large flexible app bar collapsing | Large flexible app bar |
+| 3 | Swipe to watch, with its ripple | Swipe to watch [H] |
+| 3b | The menu anchored to its row; Open | Long-press for the menu [H] |
+| 4 | Taps on the connected button group, then a scrub | Connected button group [H] |
+| 5 | The switch to dark on the detail screen; back | Dark mode, switched live |
+| 6 | The Watchlist; remove a stock | Swipe to remove [H] |
+| 7 | End card | |
+
+**Staging:**
+
+- **Delays:** the list and logos on launch, the detail's stats, and only the first range switch, so the dim and the morph show once and later switches stay instant, as the prefetch makes them.
+- **A clean start without reinstalling:** `fresh-app.mjs` empties the app's data container on iOS and runs `pm clear` on Android. The icon stays on its own home screen page, which a reinstall would undo.
+
+**The composition, after the product designer's review:**
+
+- **The poster:** frame 0 is the composed frame on a finished screen, not a bare title card, since most reviewers see only the first frame.
+- **Type:** captions at 76 px on the 1080 × 1920 canvas, at most about 26 characters a line, with balanced wrapping. Each holds at least 2.5 seconds, crossfades over 200 ms, and never changes during a drag.
+- **Zoom-ins:** 1.4× zooms, over 400 ms in and out, on three small moments: the first glass drag, the swipe's star pop and the rolling digits.
+- **Frames:** a Pixel frame for Android, with its punch-hole camera, and a lighter bezel in dark with a soft glow, so the phone holds against navy.
+- **The background:** crossfades to dark on the frame the app turns dark.
+- **End cards:** each points onward, to the Arabic tour or to Android.
+- **File names:** `markets-ios-english.mp4`, `markets-ios-arabic.mp4` and `markets-android.mp4`, since GitHub shows each one above its player.
 
 **Production:**
 
-1. Each take is recorded at the simulator's resolution with touch markers on.
-2. One HTML template renders the cards, the caption bands, the device frame and the backgrounds to PNGs in headless Chrome. Chrome shapes the Arabic text, which Pillow here can't, since it lacks raqm.
-3. ffmpeg composes the canvas, crossfades between scenes, trims dead time, and encodes in two passes.
+1. Each take is recorded at the simulator's resolution, with no touch markers, as Aitor chose: a product demo, with the captions explaining each gesture.
+2. One HTML template renders the cards, the caption bands, the chips, the device frames and the backgrounds to PNGs in headless Chrome. Chrome shapes the Arabic text, which Pillow here can't, since it lacks raqm.
+3. ffmpeg composes the canvas, applies the zooms and crossfades, trims dead time, and encodes in two passes.
 4. Aitor reviews each cut before it's uploaded.
 
 ### Banner
@@ -406,7 +434,7 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
   - Each ends on the end card, with the note on simulated prices and logos.
   - Each fits GitHub's limit for videos.
 - **The glass:** in both iOS videos, every tab and range switch lifts the selection's glass lens and drags it slowly to the next item.
-- **The English video** shows Stocks and the detail screen in light and in dark, with the switch made live, and includes the capsule, the week preview, swipe to watch, the range morph, scrubbing and the Watchlist's removal.
+- **The English video** shows Stocks and the detail screen in light and in dark, with the switch made live, and includes the skeletons, the week preview, swipe to watch, the range morph, scrubbing and the Watchlist's removal, all on the happy path.
 - **Highlights:** every claim links to its evidence, and the staff engineer finds none overstated.
 - **Readability:** each README section other than Highlights shows at most about six lines or one table outside `<details>`. The product manager confirms that the README answers the brief's three asks: how to run, the decisions, and the workflow and tools.
 - **Running it:** from a fresh clone, the quick start runs the app on the iOS simulator and the Android emulator. The `v1.0.0` binaries install and run against `pnpm server`.
@@ -441,7 +469,7 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 | Ticking prices make cuts visible | Each video is one continuous take where possible, with short crossfades where it isn't |
 | Arabic as the system language changes the simulator | A dedicated simulator, "(B)", with its own home screen |
 | An animated PNG is large or doesn't animate on GitHub | Task 1 checks it; the still banner is the fallback |
-| The binaries need an Apple silicon Mac with an iOS 26 or later simulator, and an emulator with a matching ABI | The README says so beside the download, and building from source stays the main path |
+| The binaries need an iOS 26 or later simulator or an Android emulator on the reviewer's Mac | The iOS build is universal, arm64 and x86_64, and the APK carries all four ABIs; the README says what each needs, and building from source stays the main path |
 | Logos are third-party marks | Each end card and the README carry plan 009's note |
 
 ## Outcome
