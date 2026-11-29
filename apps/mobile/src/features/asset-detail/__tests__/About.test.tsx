@@ -39,14 +39,14 @@ describe('About', () => {
   it('lays an Arabic description out right to left, for VoiceOver in Arabic', async () => {
     await mountAbout(ARABIC, 'ar');
     const paragraph = screen.getByText(ARABIC);
-    expect(paragraph).toHaveStyle({ direction: 'rtl' });
+    expect(paragraph).toHaveStyle({ direction: 'rtl', writingDirection: 'rtl' });
     expect(paragraph.props.accessibilityLanguage).toBe('ar');
   });
 
   it('keeps an English fallback left to right, for VoiceOver in English', async () => {
     await mountAbout(ENGLISH, 'en');
     const paragraph = screen.getByText(ENGLISH);
-    expect(paragraph).toHaveStyle({ direction: 'ltr' });
+    expect(paragraph).toHaveStyle({ direction: 'ltr', writingDirection: 'ltr' });
     expect(paragraph.props.accessibilityLanguage).toBe('en');
   });
 

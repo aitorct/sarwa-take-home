@@ -70,12 +70,14 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
   },
   // A paragraph aligns by its language (record 0014): Arabic at the right, and an English
-  // fallback inside the Arabic app at the left. The skeleton follows the layout, since the
-  // description is expected in the app's language.
+  // fallback inside the Arabic app at the left. iOS aligns a paragraph that sets no alignment by
+  // the app's language, whatever its layout direction, so it takes the writing direction too.
+  // The skeleton follows the layout, since the description is expected in the app's language.
   body: (direction: 'ltr' | 'rtl') => ({
     ...theme.typography.body,
     color: theme.colors.textPrimary,
     direction,
+    writingDirection: direction,
   }),
   lines: { gap: 8, paddingVertical: 4 },
   error: { gap: 12, alignItems: 'flex-start' },
