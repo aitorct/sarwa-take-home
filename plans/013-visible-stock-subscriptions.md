@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Done |
+| Status | Accepted |
 | Date | 2026-11-30 |
 | Scope | Make quote subscriptions follow the visible stocks and deliver the market-wide Biggest moves ranking over the same WebSocket. |
 | Depends on | [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md), [008 Watchlist](008-watchlist.md), [009 Brand and platform polish](009-brand-platform-polish.md) |
@@ -15,7 +15,7 @@ Before this change, Stocks subscribed to Legend List's viewable rows. Recycled r
 
 The original list test supplied viewability events by hand and mounted the list without the movers card or the app root. The new regression test exercises the list and its header on the same connection. The native checks below also include the real app root. [List test](../apps/mobile/src/features/markets/__tests__/StockList.test.tsx)
 
-## Goal
+## Original goal
 
 Once scrolling or navigation settles, the quote IDs on the server connection equal the distinct stocks displayed in the focused viewport. A displayed AAPL row and AAPL tile need one quote subscription. AAPL leaves the stream when its last visible surface disappears. The server can still discover that an entirely off-screen stock has become the biggest mover.
 
@@ -66,6 +66,8 @@ Visibility means a positive overlap with the scroll viewport after fixed chrome 
 5. Wire visibility to the row, tile, detail and presented-preview holds. Remove `HoldWatched`. Run the full screen-to-server checks, compare animation performance and update the current behavior in the project rules.
 
 ## Acceptance criteria
+
+These criteria describe the original visible-only window. Decision 0017 replaces the row and tab limits below. The current criteria are to prefetch half the visible row count on each side, keep acknowledged prices current as those rows scroll into view, and retain the last Stocks window while Watchlist is open. Direct entry into an empty Watchlist has zero demand. An empty Watchlist reached from Stocks retains the measured Stocks window. [Amendment and results](#subscription-window-update)
 
 - With all 40 stocks saved, launching Stocks sends subscriptions only for visible rows and displayed tile IDs. Overlapping IDs occur once. No transient startup message subscribes to the entire list.
 - While scrolling, a symbol leaving a row remains subscribed if a tile still shows it. Leaving the last surface sends an unsubscribe. With the header fully off screen, the active set equals just the visible rows. At large text size, scrolling one stacked tile away releases only its quote if nothing else shows it.
@@ -134,3 +136,18 @@ Argent drove release bundles on iOS and Android with 40 saved stocks. The mock s
 | Background and resume from a scrolled Watchlist | The new connection restored the same 30 distinct IDs. The movers topic stayed off. | Same |
 
 The regression tests exercise exact row IDs in the middle and at both boundaries, unmounted neighbors, an odd visible count, overlapping tab subscriptions, a retained mover changing, and direct entry into Watchlist before Stocks has a window. All 1,122 tests passed across contracts, server and mobile. Typecheck and lint passed.
+
+### Pre-PR review and AI notes
+
+Aitor asked for the project's review roles to run in Codex and for the staff engineer's findings to be presented before a PR opened. The agent had reported the amended feature as finished before running the required reviews on that change. The original plan was reviewed before implementation. The amendment was reviewed retrospectively.
+
+| Codex review | Finding and disposition |
+|---|---|
+| Staff engineer | A retained mover missing from the cached catalog stayed cold on Watchlist. The two screen owners now share a one-shot metadata refresh for each active missing leader. A market with fewer than two assets releases mover interest. Each list has a regression test that acknowledges a buffered price before it scrolls into view and checks that it stays fresh without another subscription. The staff engineer re-reviewed the changes and approved them for PR. |
+| Product manager | Approved the symmetric buffer and tab handoff subject to the tracked fixes. The acceptance criteria now distinguish direct entry into an empty Watchlist from returning there with a measured Stocks window. |
+| Correctness review | A ranking request between the five-minute boundary and the next frame could arrive ahead of the held quotes' new reference. The server now reconciles rollover quotes before either type of ranking delivery. A deterministic socket test covers the original ordering. The reviewer rechecked the fixes and cleared the finding. |
+| Standards reviewer | The server now reserves at most one protocol batch for deferred unknown IDs while allowing valid catalog subscriptions. Its test checks the overflow close. The contributor guide links both records, and decision 0017 records its validation, alternatives and revisit conditions. The reviewer confirmed the findings were resolved. |
+
+For the native regression, TSLA was hidden at launch on an isolated mock server. While both devices displayed Watchlist, the server restored TSLA and promoted it. Each client fetched the updated catalog once and added TSLA to its existing connection before returning to Stocks. Both Stocks screens then showed Tesla as the biggest rise with a live percentage. [iOS Stocks](../docs/screenshots/013-visible-stock-subscriptions/stocks-ios-light.png) · [Android Stocks](../docs/screenshots/013-visible-stock-subscriptions/stocks-android-light.png) · [iOS Watchlist](../docs/screenshots/013-visible-stock-subscriptions/watchlist-ios-light.png) · [Android Watchlist](../docs/screenshots/013-visible-stock-subscriptions/watchlist-android-light.png)
+
+Both devices also showed live mover values in Spanish and Arabic in dark mode, with the rise and fall slots mirrored in Arabic. After the fixes, `pnpm typecheck` and `pnpm lint` passed, and `pnpm test` passed all 1,126 tests (77 contracts, 167 server and 882 mobile).

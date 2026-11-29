@@ -17,7 +17,7 @@ Every unit of work starts here: a plan is drafted, refined and committed before 
 | [010](010-qa-performance.md) | QA and performance | The four core journeys as Argent flows run by `pnpm e2e` on release builds of both platforms, and a pass against the performance goals on release builds, with its summary for the README | Done |
 | [011](011-arabic-rtl.md) | Arabic and right-to-left | Arabic catalogs, ar-AE formatting with Western digits and prices as left-to-right blocks, a right-to-left layout that follows the app's language, language changes applied on return, Arabic text styles, and every screen checked in Arabic on both platforms | Done |
 | 012 | Submission | README, AI workflow summary, demo recordings, final review | Planned |
-| [013](013-visible-stock-subscriptions.md) | Stream quotes for the stocks on screen | Buffered quote windows, Stocks retention on Watchlist, and market-wide movers on the existing WebSocket | Done |
+| [013](013-visible-stock-subscriptions.md) | Stream quotes for the stocks on screen | Buffered quote windows, Stocks retention on Watchlist, and market-wide movers on the existing WebSocket | Accepted |
 
 Submission moved from 011 to 012 when plan 011 picked up Arabic, so the hand-offs in plans 001 to 010, written before then, address it as 011.
 
