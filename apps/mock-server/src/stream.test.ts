@@ -353,6 +353,30 @@ describe('market-wide ranking', () => {
     frame();
     expect(one.read()).toEqual([]);
   });
+  it('promotes an unsubscribed stock and sends its quote only when the tile requests it', () => {
+    const { connect, switches, frame } = setupRanking();
+    const viewer = connect();
+    viewer.read();
+    viewer.send({ type: 'subscribe_biggest_moves', requestId: 1 });
+    const first = viewer.read().find((message) => message.type === 'biggest_moves')!;
+    expect(first.rise).toEqual(expect.any(String));
+    switches.replace({ ...switches.values, hide: [first.rise!] });
+    frame();
+    const messages = viewer.read();
+    expect(messages).toEqual([
+      expect.objectContaining({ type: 'biggest_moves', kind: 'update', rise: expect.any(String) }),
+    ]);
+    const next = messages.find((message) => message.type === 'biggest_moves')!;
+    expect(next.rise).not.toBe(first.rise);
+    viewer.send({ type: 'subscribe', ids: [next.rise], requestId: 2 });
+    expect(viewer.read()).toEqual([
+      expect.objectContaining({
+        type: 'snapshot',
+        requestId: 2,
+        quotes: [expect.objectContaining({ id: next.rise })],
+      }),
+    ]);
+  });
   it('coalesces a suppressed first pair and acknowledges only the latest still-held quote request', () => {
     const { connect, switches, frame } = setupRanking();
     const viewer = connect();

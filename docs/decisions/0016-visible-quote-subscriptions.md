@@ -4,14 +4,14 @@
 |---|---|
 | Status | Accepted |
 | Date | 2026-11-30 |
-| Proposed in | [013 Stream quotes for the stocks on screen](../../plans/013-visible-stock-subscriptions.md) |
+| Implemented in | [013 Stream quotes for the stocks on screen](../../plans/013-visible-stock-subscriptions.md) |
 | Extends | [0010 Market API](0010-market-api.md), with an optional ranking topic on the existing connection |
 | Revises | The full-market hold in plan 009 and the session-wide Watchlist subscription assumed by [0012](0012-watchlist-list.md) |
-| Validation | Planned in 013 |
+| Validation | Protocol and stream tests, plus iOS and Android release checks with server-side subscription traces. [Results](../../plans/013-visible-stock-subscriptions.md#outcome) |
 
 ## Context
 
-The phone currently needs every quote to keep two market leaders accurate. The mock server already advances the whole market in batches and knows which assets are hidden. It can rank the eligible stocks once for every client. Each device separately knows which rows, tiles and detail it is displaying.
+Previously, the phone streamed every quote to identify two market leaders. The mock server already advances the whole market in batches and knows which assets are hidden. It can rank the eligible stocks once for every client. Each device separately knows which rows, tiles and detail it is displaying.
 
 ## Decision
 
