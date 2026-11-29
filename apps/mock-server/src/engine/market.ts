@@ -14,7 +14,7 @@ import {
   type Range,
 } from '@markets/contracts';
 
-import type { UniverseAsset } from '../universe.ts';
+import type { DescriptionLanguage, UniverseAsset } from '../universe.ts';
 import { formatMinor, toMinor, wholeAmount } from './decimal.ts';
 import { BAR, DAY, floorTo, nextAfter, SECOND, YEAR } from './grid.ts';
 import { Random, streamFor } from './random.ts';
@@ -518,13 +518,14 @@ export class Market {
       });
   }
 
-  detail(id: string, at: number): AssetDetail {
+  /** The asset, its description in `language` and its quote, as of `at`. */
+  detail(id: string, at: number, language: DescriptionLanguage = 'en'): AssetDetail {
     const market = this.#asset(id);
     const ticker = market.ticker(at);
     return {
       ...this.#marketAsset(market, ticker),
-      description: market.asset.description.en,
-      descriptionLanguage: 'en',
+      description: market.asset.description[language],
+      descriptionLanguage: language,
       quote: ticker.quote,
     };
   }

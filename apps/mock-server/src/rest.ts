@@ -5,12 +5,14 @@ import {
   type AssetListResponse,
   type HistoryResponse,
 } from '@markets/contracts';
+import fastifyAccepts from '@fastify/accepts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { targetsFor, type Switches } from './dev/switches.ts';
 import type { Market } from './engine/market.ts';
 import { apiError } from './errors.ts';
 import { logoUrl } from './logos.ts';
+import { DESCRIPTION_LANGUAGES, type DescriptionLanguage } from './universe.ts';
 
 export type RestOptions = {
   readonly market: Market;
@@ -38,6 +40,16 @@ function requestTargets(request: FastifyRequest): readonly string[] {
 }
 
 /**
+ * The language a request's `Accept-Language` prefers among the descriptions', by quality, with a
+ * regional tag matching its language, so `es-MX` gets Spanish. English when the header is missing,
+ * a wildcard or names none of them (record 0015).
+ */
+function descriptionLanguage(request: FastifyRequest): DescriptionLanguage {
+  const match = request.language([...DESCRIPTION_LANGUAGES]);
+  return DESCRIPTION_LANGUAGES.find((language) => language === match) ?? 'en';
+}
+
+/**
  * `GET /assets`, `GET /assets/:id` and `GET /assets/:id/history`, as record 0010 describes, in
  * their own scope, so the latency and the switches apply to them and not to `/health` or the
  * development routes.
@@ -54,6 +66,7 @@ export function assetRoutes(
   };
 
   void app.register(async (scope) => {
+    void scope.register(fastifyAccepts);
     // Each response waits its latency plus any delay switched on for it, then fails if its
     // target is switched to fail.
     scope.addHook('onRequest', async (request, reply) => {
@@ -89,7 +102,10 @@ export function assetRoutes(
       if (!knownId(id)) {
         return reply.code(404).send(apiError('not_found', `No asset with the id ${id}`));
       }
-      const detail: AssetDetail = withLogo(request, market.detail(id, clock()));
+      const detail: AssetDetail = withLogo(
+        request,
+        market.detail(id, clock(), descriptionLanguage(request)),
+      );
       return detail;
     });
 
