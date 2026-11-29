@@ -110,6 +110,33 @@ describe('logoUrl', () => {
   });
 });
 
+describe('descriptionLanguage', () => {
+  const withLanguage = (descriptionLanguage: unknown) =>
+    AssetDetail.safeParse({ ...assetDetail, descriptionLanguage });
+
+  it('keeps a language tag, with or without a region', () => {
+    for (const tag of ['en', 'es', 'ar', 'es-MX', 'ar-AE', 'zh-Hant-TW', 'fil']) {
+      const parsed = withLanguage(tag);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.descriptionLanguage).toBe(tag);
+    }
+  });
+
+  it('reads a missing language as English, the language descriptions always came in', () => {
+    const { descriptionLanguage: _, ...withoutLanguage } = assetDetail;
+    expect(AssetDetail.parse(withoutLanguage).descriptionLanguage).toBe('en');
+  });
+
+  it('reads a malformed language as English, and keeps the detail', () => {
+    for (const tag of ['', 'EN', 'Arabic', 'e', 'en_US', 'en-', 42, null]) {
+      const parsed = withLanguage(tag);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data?.descriptionLanguage).toBe('en');
+      expect(parsed.data?.description).toBe(assetDetail.description);
+    }
+  });
+});
+
 describe('Quote', () => {
   it('rejects a price outside the 24-hour low and high', () => {
     expect(Quote.safeParse({ ...quote, price: '190.11' }).success).toBe(false);

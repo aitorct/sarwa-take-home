@@ -58,9 +58,24 @@ export type AssetListItem = z.infer<typeof AssetListItem>;
 export const AssetListResponse = z.object({ assets: z.array(AssetListItem) });
 export type AssetListResponse = z.infer<typeof AssetListResponse>;
 
-/** `GET /assets/:id`: the asset, its description and its quote. */
+/**
+ * A language tag, such as `en`, `ar` or `es-MX`: a lowercase language subtag, then optional
+ * subtags such as a region. An open string, so a server that adds a language never fails a payload.
+ */
+export const LanguageTag = z
+  .string()
+  .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, 'A language tag starts with a lowercase language');
+export type LanguageTag = z.infer<typeof LanguageTag>;
+
+/**
+ * `GET /assets/:id`: the asset, its description and its quote. The description comes in the best
+ * language the request's `Accept-Language` allows, English otherwise, and `descriptionLanguage`
+ * says which (record 0015). A missing or malformed language reads as English, the language
+ * descriptions have always come in, so it never drops the detail.
+ */
 export const AssetDetail = MarketAsset.extend({
   description: z.string().min(1),
+  descriptionLanguage: LanguageTag.catch('en'),
   quote: Quote,
 }).superRefine(checkQuote);
 export type AssetDetail = z.infer<typeof AssetDetail>;

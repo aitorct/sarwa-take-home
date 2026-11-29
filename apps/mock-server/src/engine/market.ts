@@ -524,6 +524,7 @@ export class Market {
     return {
       ...this.#marketAsset(market, ticker),
       description: market.asset.description,
+      descriptionLanguage: 'en',
       quote: ticker.quote,
     };
   }
