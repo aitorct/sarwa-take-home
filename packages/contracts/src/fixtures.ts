@@ -102,3 +102,12 @@ export const errorMessage: ErrorMessage = {
   message: 'No asset with these ids',
   ids: ['ZZZZ'],
 };
+
+export const biggestMovesSnapshot = {
+  v: 1,
+  type: 'biggest_moves',
+  kind: 'snapshot',
+  requestId: 7,
+  rise: 'AAPL',
+  fall: null,
+} as const;
