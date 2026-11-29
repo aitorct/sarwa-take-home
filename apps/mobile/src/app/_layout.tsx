@@ -24,7 +24,6 @@ import { createLogger } from '@/core/logging';
 import { onLogoFailed, retryFailedLogos } from '@/ui/logo';
 import { delay, onFeedbackPlayed } from '@/ui/motion';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
-import { HoldWatched } from '@/features/watchlist';
 import { CapsuleSlot } from '@/ui/overlay';
 import { StatusCapsule, type CapsuleContent } from '@/ui/status';
 
@@ -159,8 +158,6 @@ function App() {
 
   return (
     <MarketProvider market={market}>
-      {/* Watched stocks stay live for the whole session. */}
-      <HoldWatched />
       <LogoRetry />
       <ThemeProvider value={navigationTheme}>
         {/* Gesture Handler 3 needs one root above every gesture: the rows' swipes. */}

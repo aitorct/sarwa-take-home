@@ -3,6 +3,7 @@
 // timeout to become ready, a dead-connection timeout from the server's heartbeat, a deliberate
 // close in the background, and subscriptions that follow the assets QuoteStore holds.
 import {
+  BIGGEST_MOVES,
   HEARTBEAT_INTERVAL_MS,
   MAX_IDS_PER_MESSAGE,
   PROTOCOL_VERSION,
@@ -13,6 +14,7 @@ import { AppState } from 'react-native';
 
 import { createLogger, type Logger } from '@/core/logging/logger';
 
+import type { Ranking } from './moves';
 import { parseServerMessage } from './messages';
 import type { QuoteStore } from './QuoteStore';
 
@@ -128,6 +130,17 @@ export class MarketStream {
   #subscribedHere = false;
   // Ids subscribed on this connection, and ids the server refused on it.
   #serverIds = new Set<string>();
+  #nextRequest = 0;
+  #quoteRequests = new Map<string, number>();
+  #confirmed = new Set<string>();
+  #freshnessListeners = new Set<() => void>();
+  #supportsMoves: boolean | undefined;
+  #correlatedQuotes = false;
+  #movesHolders = 0;
+  #movesRequest: number | undefined;
+  #ranking: Ranking;
+  #rankListeners = new Set<() => void>();
+
   #refused = new Set<string>();
   #lastFrameAt: number | undefined;
 
@@ -152,6 +165,56 @@ export class MarketStream {
     this.#log = options.log ?? createLogger('stream');
   }
 
+  getRanking = (): Ranking => this.#ranking;
+  subscribeRanking = (listener: () => void) => {
+    this.#rankListeners.add(listener);
+    return () => {
+      this.#rankListeners.delete(listener);
+    };
+  };
+  holdRanking(): () => void {
+    this.#movesHolders++;
+    this.#scheduleFlush();
+    return () => {
+      this.#movesHolders--;
+      this.#scheduleFlush();
+    };
+  }
+  isQuotePending(id: string): boolean {
+    return this.#correlatedQuotes && !this.#confirmed.has(id);
+  }
+  subscribeFreshness = (listener: () => void) => {
+    this.#freshnessListeners.add(listener);
+    return () => {
+      this.#freshnessListeners.delete(listener);
+    };
+  };
+  #notifyFreshness() {
+    for (const listener of this.#freshnessListeners) listener();
+  }
+  #publishRanking(ranking: Ranking) {
+    if (ranking === this.#ranking) return;
+    this.#ranking = ranking;
+    for (const listener of this.#rankListeners) listener();
+  }
+  #flushRanking() {
+    if (this.#socket?.readyState !== OPEN || !this.#supportsMoves) return;
+    if (this.#movesHolders && this.#movesRequest === undefined) {
+      this.#movesRequest = ++this.#nextRequest;
+      this.#send({
+        v: PROTOCOL_VERSION,
+        type: 'subscribe_biggest_moves',
+        requestId: this.#movesRequest,
+      });
+    } else if (!this.#movesHolders && this.#movesRequest !== undefined) {
+      this.#send({
+        v: PROTOCOL_VERSION,
+        type: 'unsubscribe_biggest_moves',
+        requestId: this.#movesRequest,
+      });
+      this.#movesRequest = undefined;
+    }
+  }
   getStatus(): StreamStatus {
     return this.#status;
   }
@@ -237,6 +300,9 @@ export class MarketStream {
     const generation = ++this.#generation;
     this.#subscribedHere = false;
     this.#serverIds = new Set();
+    this.#supportsMoves = undefined;
+    this.#movesRequest = undefined;
+    if (this.#ranking === null) this.#publishRanking(undefined);
     this.#refused = new Set();
     let socket: SocketLike;
     try {
@@ -280,14 +346,9 @@ export class MarketStream {
   }
 
   #subscribeAll() {
-    const ids = this.#store.heldIds().filter((id) => !this.#refused.has(id));
     clearTimeout(this.#flushTimer);
     this.#flushTimer = undefined;
-    for (const part of chunks(ids)) {
-      this.#send({ v: PROTOCOL_VERSION, type: 'subscribe', ids: part });
-      for (const id of part) this.#serverIds.add(id);
-      this.#subscribedHere = true;
-    }
+    this.#flush();
   }
 
   #scheduleFlush() {
@@ -300,16 +361,26 @@ export class MarketStream {
 
   #flush() {
     if (this.#socket?.readyState !== OPEN) return;
+    this.#flushRanking();
     const held = new Set(this.#store.heldIds().filter((id) => !this.#refused.has(id)));
     const added = [...held].filter((id) => !this.#serverIds.has(id));
     const removed = [...this.#serverIds].filter((id) => !held.has(id));
     for (const part of chunks(removed)) {
       this.#send({ v: PROTOCOL_VERSION, type: 'unsubscribe', ids: part });
-      for (const id of part) this.#serverIds.delete(id);
+      for (const id of part) {
+        this.#serverIds.delete(id);
+        this.#quoteRequests.delete(id);
+        this.#confirmed.delete(id);
+      }
+      this.#notifyFreshness();
     }
     for (const part of chunks(added)) {
-      this.#send({ v: PROTOCOL_VERSION, type: 'subscribe', ids: part });
-      for (const id of part) this.#serverIds.add(id);
+      const requestId = ++this.#nextRequest;
+      for (const id of part) {
+        this.#serverIds.add(id);
+        this.#quoteRequests.set(id, requestId);
+      }
+      this.#send({ v: PROTOCOL_VERSION, type: 'subscribe', ids: part, requestId });
       this.#subscribedHere = true;
     }
   }
@@ -332,9 +403,29 @@ export class MarketStream {
       case 'message': {
         const { message } = parsed;
         if (message.type === 'heartbeat') {
-          if (!this.#subscribedHere) this.#becomeLive();
+          const supported = message.topics?.includes(BIGGEST_MOVES) ?? false;
+          if (supported !== this.#supportsMoves) {
+            this.#supportsMoves = supported;
+            this.#correlatedQuotes = supported;
+            if (!supported) this.#publishRanking(null);
+            this.#notifyFreshness();
+            this.#flushRanking();
+          }
+          if (!this.#subscribedHere || this.#serverIds.size === 0) this.#becomeLive();
+        } else if (message.type === BIGGEST_MOVES) {
+          if (message.requestId === this.#movesRequest) {
+            const instant = message.kind === 'snapshot';
+            this.#publishRanking({
+              rise: message.rise ? { id: message.rise, instant } : undefined,
+              fall: message.fall ? { id: message.fall, instant } : undefined,
+            });
+          }
         } else if (message.type === 'snapshot' || message.type === 'quotes') {
-          this.#applyQuotes(message.quotes, message.type);
+          this.#applyQuotes(
+            message.quotes,
+            message.type,
+            message.type === 'snapshot' ? message.requestId : undefined,
+          );
         } else {
           this.#onServerError(message.code, message.message, message.ids);
         }
@@ -347,7 +438,8 @@ export class MarketStream {
           { key: 'salvaged' },
         );
         // A message with no valid quote applies nothing, so it can't make the stream ready.
-        if (parsed.quotes.length > 0) this.#applyQuotes(parsed.quotes, parsed.type);
+        if (parsed.quotes.length > 0)
+          this.#applyQuotes(parsed.quotes, parsed.type, parsed.requestId);
         return;
       case 'other-version':
         this.#log.warn(`Dropped a message from protocol version ${parsed.version}`, undefined, {
@@ -364,9 +456,19 @@ export class MarketStream {
     }
   }
 
-  #applyQuotes(quotes: Quote[], type: 'snapshot' | 'quotes') {
+  #applyQuotes(quotes: Quote[], type: 'snapshot' | 'quotes', requestId?: number) {
     // Prices first, then the state, so a listener of either sees both.
     this.#store.apply(quotes, type === 'snapshot' ? 'snapshot' : 'frame');
+    if (requestId !== undefined) {
+      let changed = false;
+      for (const { id } of quotes) {
+        if (this.#quoteRequests.get(id) !== requestId) continue;
+        this.#quoteRequests.delete(id);
+        this.#confirmed.add(id);
+        changed = true;
+      }
+      if (changed) this.#notifyFreshness();
+    }
     this.#becomeLive();
   }
 
@@ -439,6 +541,9 @@ export class MarketStream {
   }
 
   #closeSocket() {
+    this.#quoteRequests.clear();
+    this.#confirmed.clear();
+    this.#notifyFreshness();
     const socket = this.#socket;
     this.#socket = null;
     // Events from this socket are ignored from now on.

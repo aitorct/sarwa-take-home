@@ -18,14 +18,26 @@ initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
 
 // Legend List reports visible rows from native layout, which Jest doesn't run, so the test
 // reports them through the callback the list hands it.
+const mockFrames = { AAPL: { top: 230, bottom: 290 }, MSFT: { top: 290, bottom: 350 } };
 const mockList: { onViewableItemsChanged?: (info: { viewableItems: unknown[] }) => void } = {};
 jest.mock('@legendapp/list/react-native', () => {
-  const { createElement } = jest.requireActual('react');
+  const { createElement, use, useLayoutEffect } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   return {
     LegendList: (props: {
+      ref: (list: unknown) => unknown;
       onViewableItemsChanged: (info: { viewableItems: unknown[] }) => void;
     }) => {
+      const viewport = use(jest.requireActual('../viewport').ViewportContext);
+      useLayoutEffect(() => {
+        props.ref({
+          getNativeScrollRef: () => ({ getBoundingClientRect: () => ({ top: 0, bottom: 800 }) }),
+        });
+        const stops = Object.entries(mockFrames).map(([id, rect]) =>
+          viewport.observe(id, { getBoundingClientRect: () => rect }),
+        );
+        return () => stops.forEach((stop) => stop());
+      }, [viewport, props.ref]);
       mockList.onViewableItemsChanged = props.onViewableItemsChanged;
       return createElement(View);
     },
@@ -76,6 +88,7 @@ describe('StockList', () => {
   it('holds the visible rows, committing changes at most every 250 ms', async () => {
     const { market } = await mount();
     await show(AAPL);
+    await act(async () => jest.advanceTimersByTime(250));
     expect(market.store.heldIds()).toEqual(['AAPL']);
 
     // A change within the window waits for it, so a fling doesn't re-render the list each frame.
@@ -90,6 +103,7 @@ describe('StockList', () => {
   it('releases the visible rows when its screen loses focus', async () => {
     const { market } = await mount();
     await show(AAPL, MSFT);
+    await act(async () => jest.advanceTimersByTime(250));
     expect(market.store.heldIds().sort()).toEqual(['AAPL', 'MSFT']);
 
     await act(async () => {

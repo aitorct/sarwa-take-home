@@ -27,7 +27,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ListedAsset } from '@/core/api';
-import type { Leader } from '@/core/realtime';
+import { useQuoteSubscription, type Leader } from '@/core/realtime';
 import { useStale } from '@/core/status';
 import { Icon, ICON_BOX_SCALE } from '@/ui/icons';
 import { AssetLogo } from '@/ui/logo';
@@ -61,8 +61,8 @@ const SYMBOL_SAMPLE = 'AAPL';
 export type Side = 'rise' | 'fall';
 
 /** The tile's label line, with the stale clock's slot always kept at its end, so nothing moves. */
-function TileLabel({ label, textScale }: { label: string; textScale: number }) {
-  const stale = useStale();
+function TileLabel({ label, textScale, id }: { label: string; textScale: number; id?: string }) {
+  const stale = useStale(id);
   const { theme } = useUnistyles();
   return (
     <View style={styles.labelLine}>
@@ -148,10 +148,26 @@ export function TileStockPlaceholder({ layout }: { layout: RowLayout | undefined
 }
 
 /** A tile while the list loads: its real label, and blocks for the stock. */
-export function TilePlaceholder({ side, layout }: { side: Side; layout: RowLayout | undefined }) {
+export function TilePlaceholder({
+  side,
+  layout,
+  observe,
+  onLayout,
+}: {
+  side: Side;
+  layout: RowLayout | undefined;
+  onLayout?: () => void;
+  observe?: React.Ref<React.ComponentRef<typeof View>>;
+}) {
   const { t } = useTranslation('markets');
   return (
-    <View style={[styles.tile, styles.surface, styles.slot(layout?.tiles ?? 'sparkline')]}>
+    <View
+      ref={observe}
+      onLayout={onLayout}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.tile, styles.surface, styles.slot(layout?.tiles ?? 'sparkline')]}
+    >
       <TileLabel
         label={t(side === 'rise' ? 'moves.rise' : 'moves.fall')}
         textScale={layout?.textScale ?? 1}
@@ -242,11 +258,19 @@ type Shown = {
 export function MoveTile({
   side,
   leader,
+  focused,
+  visible,
+  observe,
+  onLayout,
   assets,
   layout,
 }: {
   side: Side;
   leader: Leader | undefined;
+  focused: boolean;
+  visible: boolean;
+  onLayout?: () => void;
+  observe: React.Ref<React.ComponentRef<typeof View>>;
   /** The listed stocks by id, for the leader and the stock fading out. */
   assets: ReadonlyMap<string, ListedAsset>;
   layout: RowLayout | undefined;
@@ -291,10 +315,15 @@ export function MoveTile({
   };
 
   const asset = shown.id === undefined ? undefined : assets.get(shown.id);
+  useQuoteSubscription(asset ? [asset.id] : [], focused && (visible || pressed || open));
+  if (shown.id && !asset)
+    return <TilePlaceholder side={side} layout={layout} observe={observe} onLayout={onLayout} />;
   if (!asset) {
     const message = t(side === 'rise' ? 'moves.none.rise' : 'moves.none.fall');
     return (
       <View
+        ref={observe}
+        onLayout={onLayout}
         style={[styles.tile, styles.surface, styles.slot(tiles)]}
         accessible
         accessibilityLabel={t('moves.empty', { label, message })}
@@ -312,7 +341,7 @@ export function MoveTile({
   const outgoing = shown.outgoing === undefined ? undefined : assets.get(shown.outgoing);
   const stock = <TileStock asset={asset} textScale={textScale} tiles={tiles} />;
   return (
-    <View style={styles.slot(tiles)}>
+    <View ref={observe} onLayout={onLayout} style={styles.slot(tiles)}>
       <RowA11y
         id={asset.id}
         name={asset.name}
@@ -328,7 +357,7 @@ export function MoveTile({
         menuEdge={side === 'fall' ? 'end' : 'start'}
       >
         <View style={styles.tile}>
-          <TileLabel label={label} textScale={textScale} />
+          <TileLabel id={asset.id} label={label} textScale={textScale} />
           <View>
             {outgoing ? (
               <Fading

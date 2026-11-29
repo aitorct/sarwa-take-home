@@ -25,7 +25,7 @@ export function arrowed(text: string, tone: Tone, locale: FormattingLocale): str
 
 export function ChangeLabel({ id }: { id: string }) {
   const percent = useDayPercent(id);
-  const stale = useStale();
+  const stale = useStale(id);
   if (!percent) return null;
   return (
     <Text

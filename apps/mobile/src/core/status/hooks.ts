@@ -42,12 +42,17 @@ export function useCapsuleProblemReader(): () => boolean {
 }
 
 /** Whether prices are marked stale: while the capsule's connection state is a problem. */
-export function useStale(): boolean {
-  const { capsule } = useMarket();
-  return useSyncExternalStore(
+export function useStale(id?: string): boolean {
+  const { capsule, stream } = useMarket();
+  const pending = useSyncExternalStore(
+    stream.subscribeFreshness,
+    () => !!id && stream.isQuotePending(id),
+  );
+  const stale = useSyncExternalStore(
     (listener) => capsule.subscribe(listener),
     () => capsule.getView().stale,
   );
+  return pending || stale;
 }
 
 /** The capsule's latest messages and announcements, for the gallery. */
