@@ -6,6 +6,7 @@ import {
   ClientMessage,
   Envelope,
   HEARTBEAT_INTERVAL_MS,
+  MAX_IDS_PER_MESSAGE,
   PROTOCOL_VERSION,
   type KnownSocketErrorCode,
   type Quote,
@@ -57,6 +58,7 @@ type Connection = {
   readonly sent: Map<string, number>;
   readonly references: Map<string, number>;
   readonly pendingQuotes: Map<string, number | undefined>;
+  readonly pendingRefusals: Map<string, number | undefined>;
   moves?: { requestId: number; sent: Leaders | undefined; snapshot: boolean };
   alive: boolean;
   /** While chaos is on, when this connection drops. */
@@ -123,6 +125,7 @@ export class StreamHub {
       sent: new Map(),
       references: new Map(),
       pendingQuotes: new Map(),
+      pendingRefusals: new Map(),
       alive: true,
       chaosDeadline: undefined,
     };
@@ -149,6 +152,7 @@ export class StreamHub {
   }
 
   #receive(connection: Connection, data: unknown, isBinary: boolean): void {
+    if (connection.socket.readyState !== OPEN) return;
     if (isBinary) {
       this.#error(connection, 'invalid_message', 'Messages are JSON text');
       return;
@@ -183,11 +187,10 @@ export class StreamHub {
     const request = message.data;
     if (request.type === 'subscribe_biggest_moves') {
       connection.moves = { requestId: request.requestId, sent: undefined, snapshot: true };
-      if (this.#rankWindow === undefined) {
-        const now = this.#clock();
-        this.#rank(now, new Set(), (id) => this.#market.quote(id, now));
-      }
-      this.#deliverMoves(connection);
+      const now = this.#clock();
+      const quoteFor = (id: string) => this.#market.quote(id, now);
+      if (this.#rankWindow !== floorTo(now, BAR)) this.#rank(now, new Set(), quoteFor);
+      this.#deliverSnapshots(connection, now, quoteFor);
       this.#trace(connection);
       return;
     }
@@ -203,6 +206,7 @@ export class StreamHub {
         connection.subscriptions.delete(id);
         connection.sent.delete(id);
         connection.pendingQuotes.delete(id);
+        connection.pendingRefusals.delete(id);
         connection.references.delete(id);
       }
       this.#trace(connection);
@@ -211,8 +215,17 @@ export class StreamHub {
 
     // Ids are checked one by one, so one bad stored id never silences a whole watchlist.
     for (const id of ids) {
-      if (this.#known(id)) connection.subscriptions.add(id);
-      connection.pendingQuotes.set(id, request.requestId);
+      if (this.#market.has(id)) {
+        if (this.#known(id)) connection.subscriptions.add(id);
+        connection.pendingQuotes.set(id, request.requestId);
+      } else {
+        connection.pendingRefusals.set(id, request.requestId);
+      }
+    }
+    // Known IDs are bounded by the catalog. Reserve one protocol batch for deferred refusals.
+    if (connection.pendingRefusals.size > MAX_IDS_PER_MESSAGE) {
+      connection.socket.close(1008, 'Too many pending unknown assets');
+      return;
     }
     const now = this.#clock();
     this.#deliverQuotes(connection, (id) => this.#market.quote(id, now));
@@ -271,14 +284,20 @@ export class StreamHub {
   }
 
   #deliverQuotes(connection: Connection, quoteFor: (id: string) => Quote): void {
-    if (!connection.pendingQuotes.size || this.#switches.stall) return;
+    if (
+      this.#switches.stall ||
+      (!connection.pendingQuotes.size && !connection.pendingRefusals.size)
+    )
+      return;
     const batches = new Map<number | undefined, { quotes: Quote[]; unknown: string[] }>();
-    for (const [id, request] of connection.pendingQuotes) {
+    const add = (id: string, request: number | undefined) => {
       const batch = batches.get(request) ?? { quotes: [], unknown: [] };
       if (this.#known(id)) batch.quotes.push(quoteFor(id));
       else batch.unknown.push(id);
       batches.set(request, batch);
-    }
+    };
+    connection.pendingQuotes.forEach((request, id) => add(id, request));
+    connection.pendingRefusals.forEach((request, id) => add(id, request));
     for (const [requestId, { quotes, unknown }] of batches) {
       if (!this.#send(connection, { v: PROTOCOL_VERSION, type: 'snapshot', requestId, quotes }))
         continue;
@@ -292,6 +311,7 @@ export class StreamHub {
         this.#error(connection, 'unknown_asset', 'No asset with these ids', unknown);
         for (const id of unknown) {
           connection.pendingQuotes.delete(id);
+          connection.pendingRefusals.delete(id);
           connection.subscriptions.delete(id);
           connection.references.delete(id);
           connection.sent.delete(id);
@@ -303,6 +323,21 @@ export class StreamHub {
 
   #known(id: string): boolean {
     return AssetId.safeParse(id).success && this.#market.has(id) && !this.#switches.isHidden(id);
+  }
+
+  /** Send held quotes on the new reference before publishing leaders calculated from it. */
+  #deliverSnapshots(connection: Connection, now: number, quoteFor: (id: string) => Quote): void {
+    const referenceTs = floorTo(now, BAR) - DAY;
+    for (const [id, reference] of connection.references) {
+      if (
+        reference < referenceTs &&
+        !connection.pendingQuotes.has(id) &&
+        !this.#switches.isHidden(id)
+      )
+        connection.pendingQuotes.set(id, undefined);
+    }
+    this.#deliverQuotes(connection, quoteFor);
+    this.#deliverMoves(connection);
   }
 
   /** Sends each connection the latest quote of every subscribed asset that ticked since the last frame. */
@@ -342,17 +377,7 @@ export class StreamHub {
         continue;
       }
 
-      for (const [id, reference] of connection.references) {
-        if (
-          reference < floorTo(now, BAR) - DAY &&
-          !connection.pendingQuotes.has(id) &&
-          !this.#switches.isHidden(id)
-        ) {
-          connection.pendingQuotes.set(id, undefined);
-        }
-      }
-      this.#deliverQuotes(connection, quoteFor);
-      this.#deliverMoves(connection);
+      this.#deliverSnapshots(connection, now, quoteFor);
       const frame: Quote[] = [];
       for (const id of connection.subscriptions) {
         if (!ticked.has(id) || this.#switches.isHidden(id)) continue;

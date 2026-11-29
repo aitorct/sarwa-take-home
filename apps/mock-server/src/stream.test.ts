@@ -1,5 +1,5 @@
-import { HEARTBEAT_INTERVAL_MS, ServerMessage } from '@markets/contracts';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { HEARTBEAT_INTERVAL_MS, MAX_IDS_PER_MESSAGE, ServerMessage } from '@markets/contracts';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 
 import { createLogger } from './log.ts';
@@ -238,7 +238,10 @@ function fakeSocket(bufferedAmount = 0) {
     send(data: string) {
       socket.sent.push(data);
     },
-    close() {},
+    close(code?: number) {
+      socket.readyState = 3;
+      listeners.get('close')?.(code);
+    },
     terminate() {
       socket.terminated = true;
       listeners.get('close')?.(1006);
@@ -317,6 +320,7 @@ describe('market-wide ranking', () => {
       const socket = fakeSocket();
       local.attach(socket as unknown as StreamSocket);
       return {
+        socket,
         send: (message: object) =>
           socket.emit('message', JSON.stringify({ v: 1, ...message }), false),
         read: () => socket.sent.splice(0).map((data) => ServerMessage.parse(JSON.parse(data))),
@@ -325,6 +329,9 @@ describe('market-wide ranking', () => {
     return {
       connect,
       switches,
+      advanceClock: (ms: number) => {
+        time += ms;
+      },
       frame: (ms = 100) => {
         time += ms;
         local.frame();
@@ -425,5 +432,35 @@ describe('market-wide ranking', () => {
       ts: before.ts,
       reference24hTs: before.reference24hTs + 300_000,
     });
+  });
+
+  it('sends the new quote reference before a topic opened between the boundary and next frame', () => {
+    const { connect, frame, advanceClock } = setupRanking();
+    const viewer = connect();
+    frame(300_000 - (TEST_NOW % 300_000) - 1);
+    viewer.send({ type: 'subscribe', ids: ['TSLA'], requestId: 7 });
+    const before = viewer.read().find((m) => m.type === 'snapshot')!.quotes[0]!;
+    advanceClock(1);
+    viewer.send({ type: 'subscribe_biggest_moves', requestId: 8 });
+    expect(viewer.read()).toMatchObject([
+      {
+        type: 'snapshot',
+        quotes: [{ id: 'TSLA', ts: before.ts, reference24hTs: before.reference24hTs + 300_000 }],
+      },
+      { type: 'biggest_moves', kind: 'snapshot', requestId: 8 },
+    ]);
+  });
+
+  it('limits deferred unknown IDs to one protocol batch during a stall', () => {
+    const { connect, switches } = setupRanking();
+    const viewer = connect();
+    switches.replace({ ...switches.values, stall: true });
+    const close = vi.spyOn(viewer.socket, 'close');
+    const ids = Array.from({ length: MAX_IDS_PER_MESSAGE }, (_, i) => 'MISSING-' + i);
+    viewer.send({ type: 'subscribe', ids });
+    viewer.send({ type: 'subscribe', ids: ['AAPL'] });
+    expect(close).not.toHaveBeenCalled();
+    viewer.send({ type: 'subscribe', ids: ['UNKNOWN'] });
+    expect(close).toHaveBeenCalledWith(1008, expect.any(String));
   });
 });
