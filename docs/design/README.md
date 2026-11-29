@@ -61,6 +61,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 
 - **Mockups:** [`exports/mockups/`](exports/mockups/), at twice the device size.
 - **Tokens:** [`exports/brand/tokens.png`](exports/brand/tokens.png) shows every color in both themes, the type scale, spacing and radii.
+- **Banner:** the README's banner in light and dark, [still](exports/brand/banner-light.png) and [animated](exports/brand/banner-light-animated.png), built from the design system's components and tokens. Its rows update in place, as the app's rows do, and its detail header rolls its digits, as the app's header does. The still versions serve viewers who prefer reduced motion.
 - **Component cards,** each in light and dark, in [`exports/components/`](exports/components/):
 
 | Card | What it shows |
