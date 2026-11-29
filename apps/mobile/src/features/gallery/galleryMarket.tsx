@@ -158,7 +158,43 @@ const ALL = [
 
 function createGalleryMarket() {
   // It leaves TanStack Query's online and focus managers to the app's market.
-  const { market, sockets } = createTestMarket({ followQueries: false });
+  const latest = new Map(ALL.map(({ quote }) => [quote.id, quote]));
+  let topic: number | undefined;
+  function pair() {
+    // These four demo samples all have a 100.00 reference.
+    const ranked = MOVES_SAMPLES.map(({ quote }) => latest.get(quote.id)!).sort(
+      (a, b) => Number(b.price) - Number(a.price) || a.id.localeCompare(b.id),
+    );
+    return {
+      rise: ranked.find((q) => Number(q.price) > 100)?.id ?? null,
+      fall: ranked.findLast((q) => Number(q.price) < 100)?.id ?? null,
+    };
+  }
+  const { market, sockets } = createTestMarket({
+    followQueries: false,
+    socket: {
+      onSend(message, socket) {
+        if (message.type === 'subscribe_biggest_moves') {
+          topic = message.requestId;
+          socket.receive({
+            v: 1,
+            type: 'biggest_moves',
+            requestId: topic,
+            kind: 'snapshot',
+            ...pair(),
+          });
+        } else if (message.type === 'unsubscribe_biggest_moves') topic = undefined;
+        else if (message.type === 'subscribe') {
+          socket.receive({
+            v: 1,
+            type: 'snapshot',
+            requestId: message.requestId,
+            quotes: message.ids.flatMap((id) => latest.get(id) ?? []),
+          });
+        }
+      },
+    },
+  });
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   const send = (message: unknown) => sockets.latest().receive(message);
   // The preview's weeks, cached before the first render, as a press-in's prefetch would leave them;
@@ -185,10 +221,15 @@ function createGalleryMarket() {
         ALL.map((item) => item.quote),
         'rest',
       );
+      market.stream.reconnectNow();
+      if (!sockets.latest().isOpen) topic = undefined;
       sockets.latest().open();
-      send({ v: 1, type: 'heartbeat', ts: Date.now() });
-      send({ v: 1, type: 'snapshot', quotes: ALL.map((item) => item.quote) });
-      heartbeat = setInterval(() => send({ v: 1, type: 'heartbeat', ts: Date.now() }), 1000);
+      send({ v: 1, type: 'heartbeat', topics: ['biggest_moves'], ts: Date.now() });
+      send({ v: 1, type: 'snapshot', quotes: [...latest.values()] });
+      heartbeat = setInterval(
+        () => send({ v: 1, type: 'heartbeat', topics: ['biggest_moves'], ts: Date.now() }),
+        1000,
+      );
     },
     /** The loading preview's week loads again, failing after the retries unless it arrives. */
     weekReloads() {
@@ -217,7 +258,10 @@ function createGalleryMarket() {
           low24h: Math.min(price, Number(quote.low24h)).toFixed(2),
         };
       });
+      for (const q of quotes) latest.set(q.id, q);
       market.store.apply(quotes, 'frame');
+      if (topic !== undefined)
+        send({ v: 1, type: 'biggest_moves', requestId: topic, kind: 'update', ...pair() });
     },
     /** Moves every row's price a little, as a frame would. */
     tick() {
@@ -231,6 +275,7 @@ function createGalleryMarket() {
           low24h: Math.min(price, Number(quote.low24h)).toFixed(2),
         };
       });
+      for (const quote of quotes) latest.set(quote.id, quote);
       market.store.apply(quotes, 'frame');
     },
     stop: stopBeating,
@@ -253,8 +298,15 @@ export function GalleryMarketProvider({ children }: { children: ReactNode }) {
   const [gallery] = useState(createGalleryMarket);
   // Runs after MarketProvider's own effect has started the market and opened its stream.
   useEffect(() => {
+    // Standalone design samples read this isolated fake feed outside a screen viewport.
+    const release = gallery.market.store.hold(
+      ALL.filter((sample) => !MOVES_SAMPLES.includes(sample)).map(({ asset }) => asset.id),
+    );
     gallery.goLive();
-    return gallery.stop;
+    return () => {
+      release();
+      gallery.stop();
+    };
   }, [gallery]);
   return (
     <GalleryMarketContext value={gallery}>

@@ -14,14 +14,12 @@ export function MovesPreview({
   assets,
   loading = false,
   windowWidth,
-  holdMs,
 }: {
   assets: readonly ListedAsset[];
   /** Shows the card's placeholder, as while the list loads. */
   loading?: boolean;
   /** The window's width, as on a narrower device; the device's own when left out. */
   windowWidth?: number;
-  holdMs?: number;
 }) {
   const { layout, measure } = useRowLayout(assets, windowWidth);
   return (
@@ -29,7 +27,7 @@ export function MovesPreview({
       {measure}
       <SkeletonProvider state="running">
         <RowMenuProvider>
-          <BiggestMoves assets={loading ? undefined : assets} layout={layout} holdMs={holdMs} />
+          <BiggestMoves assets={loading ? undefined : assets} layout={layout} />
         </RowMenuProvider>
       </SkeletonProvider>
     </View>

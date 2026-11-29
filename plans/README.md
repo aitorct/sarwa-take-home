@@ -16,8 +16,9 @@ Every unit of work starts here: a plan is drafted, refined and committed before 
 | [009](009-brand-platform-polish.md) | Brand and platform polish | Opens with the reviewer rename; then cobalt day and night palettes, the Biggest moves card on Stocks, company logos from the API in every row, tile, preview and detail bar, the corrected iOS header mockups and Android's large flexible app bar, the true minus sign, the app icon and splash screen, motion tuning, and a review of every screen against the design spec | Done |
 | [010](010-qa-performance.md) | QA and performance | The four core journeys as Argent flows run by `pnpm e2e` on release builds of both platforms, and a pass against the performance goals on release builds, with its summary for the README | Done |
 | [011](011-arabic-rtl.md) | Arabic and right-to-left | Arabic catalogs, ar-AE formatting with Western digits and prices as left-to-right blocks, a right-to-left layout that follows the app's language, language changes applied on return, Arabic text styles, and every screen checked in Arabic on both platforms | Done |
-| 012 | Submission | README, AI workflow summary, demo recordings, final review | Planned |
+| [012](012-visible-stock-subscriptions.md) | Stream quotes for the stocks on screen | Buffered quote windows, Stocks retention on Watchlist, and market-wide movers on the existing WebSocket | Done |
+| 013 | Submission | README, AI workflow summary, demo recordings, final review | Planned |
 
-Submission moved from 011 to 012 when plan 011 picked up Arabic, so the hand-offs in plans 001 to 010, written before then, address it as 011.
+Submission is now plan 013. Plans 001–010 refer to it as 011, and plan 011 refers to it as 012.
 
 Lasting decisions live in [`docs/decisions/`](../docs/decisions/README.md).

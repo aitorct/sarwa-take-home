@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  biggestMovesSnapshot,
   errorMessage,
   heartbeatMessage,
   quotesMessage,
@@ -64,5 +65,33 @@ describe('Envelope', () => {
     });
     expect(Envelope.safeParse({ type: 'subscribe' }).success).toBe(false);
     expect(Envelope.safeParse('subscribe').success).toBe(false);
+  });
+});
+
+describe('the optional ranking topic', () => {
+  it.each(['subscribe_biggest_moves', 'unsubscribe_biggest_moves'])(
+    'requires a positive request ID for %s',
+    (type) => {
+      expect(ClientMessage.safeParse({ v: 1, type, requestId: 1 }).success).toBe(true);
+      for (const requestId of [0, -1, 1.2, undefined])
+        expect(ClientMessage.safeParse({ v: 1, type, requestId }).success).toBe(false);
+    },
+  );
+  it('accepts a complete nullable pair, tagged snapshots and future topic names', () => {
+    expect(ServerMessage.parse(biggestMovesSnapshot)).toEqual(biggestMovesSnapshot);
+    expect(ServerMessage.safeParse({ ...biggestMovesSnapshot, fall: undefined }).success).toBe(
+      false,
+    );
+    expect(ServerMessage.safeParse({ ...biggestMovesSnapshot, rise: 'bad symbol' }).success).toBe(
+      false,
+    );
+    expect(ServerMessage.parse({ ...snapshotMessage, requestId: 4 })).toHaveProperty(
+      'requestId',
+      4,
+    );
+    expect(ServerMessage.parse({ ...heartbeatMessage, topics: ['future'] })).toHaveProperty(
+      'topics',
+      ['future'],
+    );
   });
 });

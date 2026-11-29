@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Status | Accepted |
+| Quote ownership revised by | [0016 Visible quote subscriptions](0016-visible-quote-subscriptions.md) and [0017 Buffered quote windows](0017-buffered-quote-windows.md) |
 | Date | 2026-11-28 |
 | Decided in | [008 Watchlist](../../plans/008-watchlist.md) |
 | Validated by | The animated-rows check in plan 008 |

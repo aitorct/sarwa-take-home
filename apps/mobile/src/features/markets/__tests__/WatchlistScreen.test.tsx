@@ -17,6 +17,7 @@ import type { RowMenuProps } from '@/ui/native';
 import { marketsCatalogs } from '../index';
 import { menuCloseMs } from '../menu/menuClose';
 import { WatchlistScreen } from '../WatchlistScreen';
+import { Viewport } from '../viewport';
 
 initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
 
@@ -145,6 +146,70 @@ describe('WatchlistScreen', () => {
     await mountScreen(setup);
     expect(rows()).toEqual(['NVIDIA Corp., NVDA', 'Microsoft Corp., MSFT', 'Apple Inc., AAPL']);
     expect(screen.getByTestId('watchlist-top')).toBeTruthy();
+  });
+
+  it('keeps a buffered Watchlist price fresh as its row scrolls into view', async () => {
+    let viewport!: Viewport;
+    const observe = Viewport.prototype.observe;
+    let offset = 0;
+    const positions = new Map([
+      ['NVDA', 230],
+      ['MSFT', 300],
+      ['AAPL', 370],
+    ]);
+    jest.spyOn(Viewport.prototype, 'observe').mockImplementation(function (
+      this: Viewport,
+      id,
+      node,
+    ) {
+      viewport = this;
+      const start = positions.get(id);
+      return observe.call(
+        this,
+        id,
+        start === undefined
+          ? node
+          : {
+              getBoundingClientRect: () => ({ top: start - offset, bottom: start + 70 - offset }),
+            },
+      );
+    });
+    await mountScreen(setup);
+    viewport.setRoot({ getBoundingClientRect: () => ({ top: 0, bottom: 300 }) });
+    const socket = setup.sockets.latest();
+    await act(async () => {
+      socket.open();
+      socket.receive({ ...fixtures.heartbeatMessage, topics: ['biggest_moves'] });
+    });
+    await wait(250);
+    await wait(250);
+    const message = socket.sent.find((m) => m.type === 'subscribe' && m.ids.includes('MSFT'));
+    if (message?.type !== 'subscribe') throw new Error('Missing buffered MSFT subscription');
+    expect(message.ids).not.toContain('AAPL');
+    expect(setup.market.stream.isQuotePending('MSFT')).toBe(true);
+    await act(async () =>
+      socket.receive({
+        v: 1,
+        type: 'snapshot',
+        requestId: message.requestId,
+        quotes: [{ ...MSFT.quote, ts: MSFT.quote.ts + 1, price: '412.11', high24h: '412.11' }],
+      }),
+    );
+    expect(setup.market.stream.isQuotePending('MSFT')).toBe(false);
+    expect(setup.market.store.getHeadline('MSFT')?.price).toBe('412.11');
+    const sent = socket.sent.length;
+    offset = 70;
+    viewport.scroll(offset);
+    await wait(250);
+    await wait(250);
+    expect(
+      socket.sent
+        .slice(sent)
+        .filter(
+          (m) => (m.type === 'subscribe' || m.type === 'unsubscribe') && m.ids.includes('MSFT'),
+        ),
+    ).toEqual([]);
+    expect(setup.market.stream.isQuotePending('MSFT')).toBe(false);
   });
 
   it('removes a swiped stock from the store at once, then its row', async () => {

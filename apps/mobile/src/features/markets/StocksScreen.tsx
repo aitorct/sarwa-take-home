@@ -14,7 +14,7 @@
 // - On Android the large flexible app bar, in the stack's header, follows the list on its own.
 // - The Biggest moves card leads the list, as its header (plan 009, Decision 2).
 import { useIsFocused } from 'expo-router';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -30,6 +30,7 @@ import { BiggestMoves } from './moves/BiggestMoves';
 import { keepOrder } from './order';
 import { StockList } from './StockList';
 import { useListRefresh } from './useListRefresh';
+import { StocksViewportContext } from './viewport';
 
 /**
  * The stocks in the order to show: the incoming order at launch and after a pull lands, the
@@ -57,6 +58,7 @@ function useOrderedAssets(data: ListedAsset[] | undefined, landed: boolean, onLa
 export function StocksScreen() {
   const { t } = useTranslation(['markets', 'common']);
   const isFocused = useIsFocused();
+  const sharedViewport = use(StocksViewportContext);
   const list = useAssetList();
   const { message } = useCapsule();
 
@@ -104,6 +106,7 @@ export function StocksScreen() {
     <RootAppBar>
       <RowMenuProvider>
         <StockList
+          sharedViewport={sharedViewport}
           assets={failed ? [] : assets}
           header={
             failed || empty

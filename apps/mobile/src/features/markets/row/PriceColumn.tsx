@@ -25,7 +25,7 @@ export function PriceColumn({
   width?: { live: number; stale: number };
 }) {
   const headline = useLiveQuote(id);
-  const stale = useStale();
+  const stale = useStale(id);
   const { theme } = useUnistyles();
   const columnWidth = stale ? width?.stale : width?.live;
   if (!headline) return <View style={styles.column(columnWidth)} />;

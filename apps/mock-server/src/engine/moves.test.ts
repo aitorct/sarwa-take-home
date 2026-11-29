@@ -1,18 +1,16 @@
-import type { Quote } from '@markets/contracts';
-
+import { describe, expect, it } from 'vitest';
+import { quote as fixture } from '@markets/contracts/fixtures';
 import {
   MOVE_MARGIN,
-  MovesTracker,
+  displayedChange,
   NO_LEADERS,
   pickMoves,
   type Leader,
   type Leaders,
   type Mover,
-} from '../moves';
-import { QuoteStore } from '../QuoteStore';
+} from './moves.ts';
 
 const HOLD = 5000;
-const T0 = 1_795_600_000_000;
 
 const mover = (id: string, hundredths: number): Mover => ({ id, hundredths });
 const leader = (id: string, since = 0): Leader => ({ id, since, instant: false });
@@ -111,85 +109,13 @@ describe('pickMoves', () => {
   });
 });
 
-function quote(id: string, price: string, ts: number): Quote {
-  return {
-    id,
-    price,
-    ts,
-    reference24h: '100.00',
-    reference24hTs: T0 - 24 * 60 * 60 * 1000,
-    high24h: '110.00',
-    low24h: '90.00',
-    volume24h: 1000,
-  };
-}
-
-describe('MovesTracker', () => {
-  function setup() {
-    const store = new QuoteStore();
-    store.apply(
-      [quote('A', '103.15', T0), quote('B', '101.20', T0), quote('C', '97.92', T0)],
-      'rest',
-    );
-    let now = 0;
-    const tracker = new MovesTracker(store, ['A', 'B', 'C'], HOLD, () => now);
-    const listener = jest.fn();
-    // React reads the snapshot before it subscribes.
-    tracker.getSnapshot();
-    const stop = tracker.subscribe(listener);
-    return { store, tracker, listener, stop, setNow: (time: number) => (now = time) };
-  }
-
-  it('picks from the quotes on hand at once', () => {
-    const { tracker } = setup();
-    expect(tracker.getSnapshot()).toEqual({
-      rise: { id: 'A', since: 0, instant: true },
-      fall: { id: 'C', since: 0, instant: true },
-    });
-  });
-
-  it('notifies only when a tile changes, after the hold and past the margin', () => {
-    const { store, tracker, listener, setNow } = setup();
-    setNow(1000);
-    store.apply([quote('B', '101.30', T0 + 1000)], 'frame');
-    expect(listener).not.toHaveBeenCalled();
-    // B passes A within the hold.
-    setNow(2000);
-    store.apply([quote('B', '104.00', T0 + 2000)], 'frame');
-    expect(tracker.getSnapshot().rise?.id).toBe('A');
-    expect(listener).not.toHaveBeenCalled();
-    // After the hold, B's next tick takes the tile.
-    setNow(HOLD);
-    store.apply([quote('B', '104.01', T0 + HOLD)], 'frame');
-    expect(tracker.getSnapshot().rise).toEqual({ id: 'B', since: HOLD, instant: false });
-    expect(listener).toHaveBeenCalledTimes(1);
-  });
-
-  it('applies a snapshot at once, within the hold', () => {
-    const { store, tracker, setNow } = setup();
-    setNow(1000);
-    store.apply([quote('B', '103.20', T0 + 1000)], 'snapshot');
-    expect(tracker.getSnapshot().rise).toEqual({ id: 'B', since: 1000, instant: true });
-  });
-
-  it('compares four-decimal prices by their displayed change', () => {
-    const store = new QuoteStore();
-    // Against a reference of 1.2345: +3.14%, +3.15% and −2.88% as displayed.
-    const at = (id: string, price: string) => ({ ...quote(id, price, T0), reference24h: '1.2345' });
-    store.apply([at('A', '1.2733'), at('B', '1.2734'), at('C', '1.1990')], 'rest');
-    const tracker = new MovesTracker(store, ['A', 'B', 'C'], HOLD, () => 0);
-    expect(tracker.getSnapshot()).toEqual({
-      rise: { id: 'B', since: 0, instant: true },
-      fall: { id: 'C', since: 0, instant: true },
-    });
-  });
-
-  it('stops listening when its last subscriber leaves', () => {
-    const { store, tracker, listener, stop, setNow } = setup();
-    stop();
-    setNow(HOLD);
-    store.apply([quote('B', '110.00', T0 + HOLD)], 'frame');
-    expect(tracker.getSnapshot().rise?.id).toBe('A');
-    expect(listener).not.toHaveBeenCalled();
-  });
+it.each([
+  ['100.005', '100.000', 1],
+  ['99.995', '100.000', -1],
+  ['99.996', '100.000', 0],
+  ['99.999', '0.000', 0],
+])('rounds the displayed change for %s against %s', (price, base, expected) => {
+  expect(displayedChange({ ...fixture, price: String(price), reference24h: String(base) })).toBe(
+    expected,
+  );
 });

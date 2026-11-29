@@ -138,7 +138,14 @@ export class QuoteStore {
         continue;
       }
       // A late quote never moves a price, a high, a low or the volume back.
-      if (quote.ts <= previous.latestTs) continue;
+      if (quote.ts < previous.latestTs || quote.reference24hTs < previous.headline.reference24hTs)
+        continue;
+      if (
+        quote.ts === previous.latestTs &&
+        (quote.reference24hTs === previous.headline.reference24hTs ||
+          quote.price !== previous.headline.price)
+      )
+        continue;
 
       const tail = nextTail(previous.tail, previous, quote);
       let { headline, stats } = previous;

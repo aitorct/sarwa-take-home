@@ -13,7 +13,7 @@
 // A Biggest moves tile is the same stock, so it shares all of this as the `tile` variant (plan
 // 009, Decision 2): its label leads with the tile's own, "Biggest rise", its spoken value is the
 // change alone, since the tile shows no price or star, and its corners clip the highlight.
-import { Link } from 'expo-router';
+import { Link, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -30,7 +30,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { usePrefetch } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
-import { useLiveQuote } from '@/core/realtime';
+import { useQuoteSubscription, useLiveQuote } from '@/core/realtime';
 import { useCapsuleProblemReader, useStale } from '@/core/status';
 import { toggleWatched, useIsLeavingRow, useShowsWatched } from '@/features/watchlist';
 import { formatPrice } from '@/lib/format';
@@ -59,7 +59,7 @@ function useSpokenValue(id: string, precision: number, variant: Variant): string
   const headline = useLiveQuote(id);
   const percent = useDayPercent(id, { signed: false });
   const watched = useShowsWatched(id);
-  const stale = useStale();
+  const stale = useStale(id);
   if (!headline || !percent) return undefined;
   if (variant === 'tile') {
     return (
@@ -263,7 +263,7 @@ export function RowA11y({
       {Platform.OS === 'ios' ? (
         <Link.Preview style={previewSize(window, previewLayout)}>
           <RowPreview asset={{ id, name, symbol, precision, logoUrl }} layout={previewLayout} />
-          <PreviewShown onChange={onOpenChange} />
+          <PreviewShown id={id} onChange={onOpenChange} />
         </Link.Preview>
       ) : null}
     </Link>
@@ -274,7 +274,9 @@ export function RowA11y({
  * Mounted inside iOS's Link.Preview, whose content mounts only while the preview shows, so it
  * reports the preview opening and closing.
  */
-function PreviewShown({ onChange }: { onChange?: (open: boolean) => void }) {
+function PreviewShown({ id, onChange }: { id: string; onChange?: (open: boolean) => void }) {
+  const focused = useIsFocused();
+  useQuoteSubscription([id], focused);
   useEffect(() => {
     onChange?.(true);
     return () => onChange?.(false);

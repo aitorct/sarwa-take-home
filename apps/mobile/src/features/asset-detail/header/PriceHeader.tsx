@@ -129,7 +129,7 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
   const timeZone = useDeviceTimeZone();
   const reduced = useMotionPreference();
   const headline = useLiveQuote(asset.id);
-  const stale = useStale();
+  const stale = useStale(asset.id);
   const scrubbed = useScrub(scrub);
   const now = useMinute();
   const live = useRangeChange({ id: asset.id, range, base, precision: asset.precision });

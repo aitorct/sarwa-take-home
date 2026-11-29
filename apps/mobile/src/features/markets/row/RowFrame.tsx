@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { useViewportRef } from '../viewport';
 import { COLUMN_GAP, MONOGRAM_SIZE } from './layout';
 
 /**
@@ -17,16 +18,20 @@ export type RowPosition = { first: boolean; last: boolean; inCard?: boolean };
 /** The cell's slice of the card: rounded only at the card's ends, clipping what it holds. */
 export function RowCell({
   position,
+  assetId,
   onLayout,
   children,
 }: {
   position: RowPosition;
+  assetId?: string;
   onLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 }) {
+  const observe = useViewportRef(assetId ?? '');
   const sliced = !position.inCard;
   return (
     <View
+      ref={assetId ? observe : undefined}
       style={sliced ? styles.cell(position.first, position.last) : styles.cellInCard}
       onLayout={onLayout}
     >

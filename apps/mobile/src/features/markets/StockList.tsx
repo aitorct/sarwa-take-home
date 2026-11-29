@@ -1,21 +1,20 @@
 // A list of stocks on Legend List v3, as record 0001 decides: recycled rows that read their own
-// prices, so a tick never re-renders the list. The list holds the rows Legend List reports as
-// visible while its screen is focused, as plan 006, Decision 3, decides.
+// prices, so a tick never re-renders the list. Its visible rows anchor a bounded quote window.
 //
 // While the list loads, placeholder rows fill the screen under the list's header. When the list arrives,
 // every row draws a placeholder over itself and one shared value fades them all out, starting once
 // the first row is laid out and the price column is measured (Decision 13). An empty response or
 // an error shows the screen's state view in the list's place, so pull to refresh still works.
-import { LegendList, type ViewToken } from '@legendapp/list/react-native';
+import { LegendList, type LegendListRef, type ViewToken } from '@legendapp/list/react-native';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import type { ListedAsset } from '@/core/api';
 import type { RowLayout } from './row/layout';
-import { useQuoteSubscription } from '@/core/realtime';
+import { useViewport, ViewportContext, ViewportQuotes, type Viewport } from './viewport';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
 import { largeTitleScroll, useListAppBar } from '@/ui/navigation';
@@ -29,38 +28,7 @@ import { useFadeIn } from './skeleton/useFadeIn';
 import { useCollapseRoom } from './useCollapseRoom';
 import { useEmptyHeight } from './useEmptyHeight';
 
-// The stream batches subscription changes over the same window, so committing the visible ids
-// more often than this would only re-render the list during a fling.
-const VISIBLE_COMMIT_MS = 250;
-
 type Item = { kind: 'asset'; asset: ListedAsset } | { kind: 'placeholder'; index: number };
-
-/** The visible ids, committed at once and then at most every 250 ms while they keep changing. */
-function useVisibleIds() {
-  const [visible, setVisible] = useState<readonly string[]>([]);
-  const pending = useRef<readonly string[] | undefined>(undefined);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const flush = () => {
-    if (pending.current) setVisible(pending.current);
-    pending.current = undefined;
-    timer.current = setTimeout(() => {
-      timer.current = undefined;
-      if (pending.current) flush();
-    }, VISIBLE_COMMIT_MS);
-  };
-
-  const onViewableItemsChanged = ({ viewableItems }: { viewableItems: ViewToken<Item>[] }) => {
-    pending.current = viewableItems.flatMap((token) =>
-      token.item.kind === 'asset' ? [token.item.asset.id] : [],
-    );
-    if (!timer.current) flush();
-  };
-
-  return { visible, onViewableItemsChanged };
-}
 
 export function StockList({
   assets,
@@ -69,6 +37,7 @@ export function StockList({
   shimmer,
   refreshing,
   onRefresh,
+  sharedViewport,
 }: {
   /** The stocks in the order to show, or undefined while the list loads. */
   assets: readonly ListedAsset[] | undefined;
@@ -80,23 +49,37 @@ export function StockList({
   shimmer: ShimmerState;
   refreshing: boolean;
   onRefresh: () => void;
+  sharedViewport?: Viewport;
 }) {
   const { t } = useTranslation('common');
   const { theme } = useUnistyles();
   const window = useWindowDimensions();
   const isFocused = useIsFocused();
-  const { visible, onViewableItemsChanged } = useVisibleIds();
-  useQuoteSubscription(visible, isFocused);
   const { layout, templates, measure } = useRowLayout(assets ?? []);
   const { phase, fade, returns } = useFadeIn(assets, layout);
   // On Android the app bar draws over the list, which starts at the bar's expanded height.
   const appBar = useListAppBar();
+  const viewport = useViewport(assets, isFocused, appBar?.heights, false, sharedViewport);
+  const attachBar = appBar?.scrollRef;
+  const attach = useCallback(
+    (list: LegendListRef | null) => {
+      viewport.setRoot(list?.getNativeScrollRef() ?? undefined);
+      return attachBar?.(list);
+    },
+    [attachBar, viewport],
+  );
+  const onViewableItemsChanged = ({ viewableItems }: { viewableItems: ViewToken<Item>[] }) => {
+    viewport.setCandidates(
+      viewableItems.flatMap(({ item }) => (item.kind === 'asset' ? [item.asset.id] : [])),
+    );
+  };
   const top = appBar?.heights.expanded ?? 0;
   const collapse = useCollapseRoom(appBar, { focused: isFocused, refreshing });
   const empty = useEmptyHeight(appBar?.heights);
   // The capsule floats over the list's end, so the list makes room for it while it shows.
   const capsule = useCapsuleInset();
   const onLayout = (event: LayoutChangeEvent) => {
+    viewport.schedule();
     empty.onLayout(event);
     collapse.onLayout(event);
   };
@@ -110,74 +93,81 @@ export function StockList({
   const count = items.length;
 
   return (
-    <SkeletonProvider state={phase === 'fading' ? 'frozen' : shimmer} showing={returns}>
-      <SkeletonFadeContext value={fade}>
-        {/* One swipe at a time across the list. */}
-        <SwipeGroup>
-          <LegendList
-            ref={appBar?.scrollRef}
-            data={items}
-            keyExtractor={(item) =>
-              item.kind === 'asset' ? item.asset.id : `placeholder-${item.index}`
-            }
-            getItemType={(item) => item.kind}
-            recycleItems
-            // Rows mount on the first commit from the window's size, since their height is known,
-            // rather than a frame later after layout.
-            showImmediately
-            estimatedItemSize={theme.size.rowMinHeight}
-            renderItem={({ item, index }) => {
-              const position = { first: index === 0, last: index === count - 1 };
-              return item.kind === 'asset' ? (
-                <StockRow asset={item.asset} position={position} layout={layout} />
-              ) : (
-                <RowCell position={position}>
-                  <PlaceholderRow
-                    index={item.index}
-                    layout={layout}
-                    templates={templates}
-                    loadingLabel={t('loading')}
-                    fadeIn={returns > 0}
-                  />
-                </RowCell>
-              );
-            }}
-            // Rows re-render when the shared layout changes, as when the measures first arrive.
-            extraData={layout}
-            onViewableItemsChanged={onViewableItemsChanged}
-            ListHeaderComponent={
-              <>
-                {typeof header === 'function' ? header(layout) : header}
-                {measure}
-              </>
-            }
-            ListEmptyComponent={emptyView}
-            contentInsetAdjustmentBehavior="automatic"
-            onLayout={onLayout}
-            onContentSizeChange={collapse.onContentSizeChange}
-            style={styles.list}
-            contentContainerStyle={
-              count > 0
-                ? styles.content(top, capsule + collapse.room)
-                : empty.height
-                  ? styles.empty(top, empty.height)
-                  : styles.fill
-            }
-            scrollIndicatorInsets={{ bottom: capsule }}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                // Legend List's own control isn't themed, so its colors are set here.
-                tintColor={theme.colors.textSecondary}
-                colors={[theme.colors.accent]}
-                progressBackgroundColor={theme.colors.surfaceElevated}
-              />
-            }
-          />
-        </SwipeGroup>
-      </SkeletonFadeContext>
-    </SkeletonProvider>
+    <ViewportContext value={viewport}>
+      <ViewportQuotes viewport={viewport} focused={isFocused} />
+      <SkeletonProvider state={phase === 'fading' ? 'frozen' : shimmer} showing={returns}>
+        <SkeletonFadeContext value={fade}>
+          {/* One swipe at a time across the list. */}
+          <SwipeGroup>
+            <LegendList
+              ref={attach}
+              onScroll={(event) => viewport.scroll(event.nativeEvent.contentOffset.y)}
+              data={items}
+              keyExtractor={(item) =>
+                item.kind === 'asset' ? item.asset.id : `placeholder-${item.index}`
+              }
+              getItemType={(item) => item.kind}
+              recycleItems
+              // Rows mount on the first commit from the window's size, since their height is known,
+              // rather than a frame later after layout.
+              showImmediately
+              estimatedItemSize={theme.size.rowMinHeight}
+              renderItem={({ item, index }) => {
+                const position = { first: index === 0, last: index === count - 1 };
+                return item.kind === 'asset' ? (
+                  <StockRow asset={item.asset} position={position} layout={layout} />
+                ) : (
+                  <RowCell position={position}>
+                    <PlaceholderRow
+                      index={item.index}
+                      layout={layout}
+                      templates={templates}
+                      loadingLabel={t('loading')}
+                      fadeIn={returns > 0}
+                    />
+                  </RowCell>
+                );
+              }}
+              // Rows re-render when the shared layout changes, as when the measures first arrive.
+              extraData={layout}
+              onViewableItemsChanged={onViewableItemsChanged}
+              ListHeaderComponent={
+                <>
+                  {typeof header === 'function' ? header(layout) : header}
+                  {measure}
+                </>
+              }
+              ListEmptyComponent={emptyView}
+              contentInsetAdjustmentBehavior="automatic"
+              onLayout={onLayout}
+              onContentSizeChange={(width, height) => {
+                viewport.schedule();
+                collapse.onContentSizeChange(width, height);
+              }}
+              style={styles.list}
+              contentContainerStyle={
+                count > 0
+                  ? styles.content(top, capsule + collapse.room)
+                  : empty.height
+                    ? styles.empty(top, empty.height)
+                    : styles.fill
+              }
+              scrollIndicatorInsets={{ bottom: capsule }}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  // Legend List's own control isn't themed, so its colors are set here.
+                  tintColor={theme.colors.textSecondary}
+                  colors={[theme.colors.accent]}
+                  progressBackgroundColor={theme.colors.surfaceElevated}
+                />
+              }
+            />
+          </SwipeGroup>
+        </SkeletonFadeContext>
+      </SkeletonProvider>
+    </ViewportContext>
   );
 }
 

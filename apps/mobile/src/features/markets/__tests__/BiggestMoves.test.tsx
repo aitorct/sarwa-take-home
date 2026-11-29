@@ -18,7 +18,6 @@ import { initI18n } from '@/core/i18n';
 import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
 import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
-import { delay } from '@/ui/motion';
 
 import { marketsCatalogs } from '../index';
 import { RowMenuProvider } from '../menu/RowMenuProvider';
@@ -46,7 +45,15 @@ const LAYOUT: RowLayout = {
 
 /** A quote at `price` against a reference of 100, so the price reads as the change. */
 function quote(id: string, price: string, ts = Date.now()): Quote {
-  return { ...fixtures.quote, id, price, ts, reference24h: '100.00' };
+  return {
+    ...fixtures.quote,
+    id,
+    price,
+    ts,
+    reference24h: '100.00',
+    low24h: '90.00',
+    high24h: '110.00',
+  };
 }
 
 /** Elements a screen reader stops on: those marked accessible, and texts outside them. */
@@ -79,7 +86,28 @@ async function mount(content: ReactNode) {
     { index: () => <>{content}</>, 'asset/[id]': () => <Text>Detail</Text> },
     { initialUrl: '/', wrapper },
   );
-  return { ...test, commits };
+  const socket = test.sockets.latest();
+  await act(async () => {
+    socket.open();
+    socket.receive({ v: 1, type: 'heartbeat', ts: Date.now(), topics: ['biggest_moves'] });
+  });
+  const rank = (rise: string | null, fall: string | null, kind = 'snapshot') => {
+    const sub = socket.sent.find((m) => m.type === 'subscribe_biggest_moves')!;
+    socket.receive({ v: 1, type: 'biggest_moves', requestId: sub.requestId, kind, rise, fall });
+  };
+  const confirm = () => {
+    jest.advanceTimersByTime(250);
+    for (const msg of socket.sent)
+      if (msg.type === 'subscribe') {
+        socket.receive({
+          v: 1,
+          type: 'snapshot',
+          requestId: msg.requestId,
+          quotes: msg.ids.map((id) => quote(id, test.market.store.getHeadline(id)!.price)),
+        });
+      }
+  };
+  return { ...test, commits, rank, confirm };
 }
 
 const tile = (name: RegExp) => screen.getByRole('button', { name });
@@ -97,13 +125,15 @@ describe('the Biggest moves card', () => {
   });
 
   it('shows the biggest rise and fall, each one button, under one heading', async () => {
-    const { market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    const { rank, confirm, market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    await act(async () => rank('TSLA', 'LLY'));
     await act(async () =>
       market.store.apply(
         [quote('TSLA', '103.15'), quote('LLY', '97.92'), quote('KO', '100.40')],
         'snapshot',
       ),
     );
+    await act(async () => confirm());
     expect(screen.getByRole('header')).toHaveAccessibleName('Biggest moves, past 24 hours');
     expect(tile(/^Biggest rise/)).toHaveAccessibleName('Biggest rise, Tesla Inc., TSLA');
     expect(tile(/^Biggest rise/)).toHaveAccessibilityValue({ text: 'up 3.15% over 24 hours' });
@@ -125,7 +155,8 @@ describe('the Biggest moves card', () => {
   });
 
   it('shows a message, not a button, on a side with no stock', async () => {
-    const { market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    const { rank, market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    await act(async () => rank(null, 'LLY'));
     await act(async () =>
       market.store.apply(
         [quote('TSLA', '99.00'), quote('LLY', '97.92'), quote('KO', '100.00')],
@@ -138,25 +169,40 @@ describe('the Biggest moves card', () => {
   });
 
   it('keeps a pressed tile’s stock until it’s let go', async () => {
-    const { market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    const { rank, market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    await act(async () => rank('TSLA', 'LLY'));
     await act(async () =>
       market.store.apply([quote('TSLA', '103.15'), quote('LLY', '97.92')], 'snapshot'),
     );
     await fireEvent(tile(/^Biggest rise/), 'pressIn');
     // A snapshot hands the tile to KO at once, but the pressed tile keeps TSLA.
     await act(async () => market.store.apply([quote('KO', '105.00')], 'snapshot'));
+    await act(async () => rank('KO', 'LLY'));
     expect(tile(/^Biggest rise/)).toHaveAccessibleName('Biggest rise, Tesla Inc., TSLA');
     await fireEvent(tile(/^Biggest rise/), 'pressOut');
     expect(tile(/^Biggest rise/)).toHaveAccessibleName('Biggest rise, The Coca-Cola Co., KO');
   });
 
+  it('keeps a pressed tile and its quote while the new leader lacks metadata', async () => {
+    const { rank, market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    await act(async () => rank('TSLA', 'LLY'));
+    await fireEvent(tile(/^Biggest rise/), 'pressIn');
+    await act(async () => rank('MISSING', 'LLY', 'update'));
+    expect(tile(/^Biggest rise/)).toHaveAccessibleName('Biggest rise, Tesla Inc., TSLA');
+    expect(market.store.heldIds()).toContain('TSLA');
+    await fireEvent(tile(/^Biggest rise/), 'pressOut');
+    expect(screen.queryByRole('button', { name: /^Biggest rise/ })).toBeNull();
+    expect(market.store.heldIds()).toEqual(['LLY']);
+  });
+
   it('hands a tile to a new leader after the hold, with the fade', async () => {
-    const { market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    const { rank, market } = await mount(<BiggestMoves assets={ASSETS} layout={LAYOUT} />);
+    await act(async () => rank('TSLA', 'LLY'));
     await act(async () =>
       market.store.apply([quote('TSLA', '103.15'), quote('KO', '100.40')], 'snapshot'),
     );
-    await act(async () => jest.advanceTimersByTime(delay.leaderHold));
     await act(async () => market.store.apply([quote('KO', '104.00')], 'frame'));
+    await act(async () => rank('KO', 'LLY', 'update'));
     expect(tile(/^Biggest rise/)).toHaveAccessibleName('Biggest rise, The Coca-Cola Co., KO');
     // Reanimated's test mock never reports the fade's end, so the fallback drops the outgoing
     // stock.
@@ -179,17 +225,19 @@ describe('the Biggest moves card', () => {
   });
 
   it('draws a tile’s sparkline as its row’s: the same line in the same color, live and stale', async () => {
-    const { market, sockets } = await mount(
+    const { rank, confirm, market, sockets } = await mount(
       <>
         <StockRow asset={ASSETS[0]!} position={{ first: true, last: true }} />
         <BiggestMoves assets={ASSETS} layout={LAYOUT} />
       </>,
     );
     // The connection opens, so prices are live, and a snapshot arrives.
+    await act(async () => rank('TSLA', 'LLY'));
     await act(async () => {
       sockets.latest().open();
       market.store.apply([quote('TSLA', '103.15'), quote('LLY', '97.92')], 'snapshot');
     });
+    await act(async () => confirm());
     // The row's line, then the rise tile's, then the fall tile's.
     const lines = () => screen.getAllByTestId('skia-path', { includeHiddenElements: true });
     const [row, rise] = lines();
@@ -209,12 +257,13 @@ describe('the Biggest moves card', () => {
   });
 
   it('shows a tick in the row and the tile in the same commit', async () => {
-    const { market, commits } = await mount(
+    const { rank, market, commits } = await mount(
       <>
         <StockRow asset={ASSETS[0]!} position={{ first: true, last: true }} />
         <BiggestMoves assets={ASSETS} layout={LAYOUT} />
       </>,
     );
+    await act(async () => rank('TSLA', 'LLY'));
     await act(async () =>
       market.store.apply([quote('TSLA', '103.15'), quote('LLY', '97.92')], 'snapshot'),
     );
