@@ -1,6 +1,6 @@
 ---
 name: verify-on-device
-description: Build, launch and check the Markets app on the iOS simulator and the Android emulator with Argent. Starts Metro and the mock server, rebuilds when native code changed, opens a screen by deep link, reaches server states through the mock server's switches, and checks it by screenshot and accessibility tree, in light and dark and in English and Spanish. Use for every plan's device checks and the pull request's screenshots.
+description: Build, launch and check the Markets app on the iOS simulator and the Android emulator with Argent. Starts Metro and the mock server, rebuilds when native code changed, opens a screen by deep link, reaches server states through the mock server's switches, and checks it by screenshot and accessibility tree, in light and dark and in English, Spanish and Arabic. Use for every plan's device checks and the pull request's screenshots.
 ---
 
 # Verify on device

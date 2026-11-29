@@ -66,19 +66,19 @@ The four mockups show the screens' structure on each platform. The states, the l
 | Card | What it shows |
 |---|---|
 | `cover` | The mark and three rows |
-| `stock-row` | Live, watched, neutral, swiping, stale, the logo loading and failed, loading and the largest text size |
+| `stock-row` | Live, watched, neutral, swiping, stale, the logo loading and failed, loading, the largest text size, Spanish, and Arabic right to left with its swipe |
 | `logo` | Logos as served with their ring, the three sizes, loading, the monogram fallback and right to left |
-| `biggest-moves` | The Biggest moves card live, stale, loading, without sparklines on narrower windows, in one column at the largest text in Spanish, and right to left |
-| `long-press` | The iOS context menu with the week's preview, loaded and loading, and the Android menu anchored to the row |
-| `chart` | 1D, still with no live dot and ending at the screen margin ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)), scrubbing, a range loading, the skeleton line shimmering, failed while connected, connection down, and stale |
-| `price-header` | The identity line, and the context label's three states: the period, scrubbing and stale |
-| `bar-title` | The detail screen's title on iOS and Android: the logo and the symbol, loading, the monogram, a cold link's empty title, and the largest text on iOS |
-| `range-selector` | The iOS segmented control, Android's connected button group, and the Spanish labels |
-| `stat-tiles` | The stat tiles and About, in English and Spanish |
+| `biggest-moves` | The Biggest moves card live, stale, loading, without sparklines on narrower windows, in one column at the largest text in Spanish, and Arabic right to left |
+| `long-press` | The iOS context menu with the week's preview, loaded and loading, the Android menu anchored to the row, and the preview in Arabic |
+| `chart` | 1D, still with no live dot and ending at the screen margin ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)), scrubbing, a range loading, the skeleton line shimmering, failed while connected, connection down, stale, and Arabic labels and time chip on the unmirrored chart |
+| `price-header` | The identity line, the context label's three states (the period, scrubbing and stale), and Arabic |
+| `bar-title` | The detail screen's title on iOS and Android: the logo and the symbol, loading, the monogram, a cold link's empty title, the largest text on iOS, and both bars mirrored in Arabic |
+| `range-selector` | The iOS segmented control, Android's connected button group, and the Spanish and Arabic labels |
+| `stat-tiles` | The stat tiles and About, in English, Spanish and Arabic |
 | `header-star` | The detail header's star, off and on |
-| `status-capsule` | The capsule above the tab bar on iOS, the snackbar on Android, every state, and Spanish |
+| `status-capsule` | The capsule above the tab bar on iOS, the snackbar on Android, every state, Spanish, and Arabic right to left |
 | `skeleton` | Skeletons for the list with the Biggest moves card's placeholder, and for the detail screen from a deep link, with the chart line's shimmer |
-| `empty-states` | The empty Watchlist, the error while connected and the route error, with Spanish |
+| `empty-states` | The empty Watchlist, the error while connected and the route error, with Spanish and Arabic |
 | `motion` | The motion demos' starting frames, including a logo arriving and a new leader in the Biggest moves card; the live demos are in the design system |
 
 ## Hand-offs
