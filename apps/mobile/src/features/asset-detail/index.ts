@@ -17,4 +17,5 @@ export { titleOptions } from './DetailChrome';
 export { DetailTitle, TITLE_LOGO_SIZE } from './DetailTitle';
 export { PriceHeader } from './header/PriceHeader';
 export { DetailSkeleton } from './skeleton/DetailSkeleton';
+export { About } from './stats/About';
 export { StatTiles } from './stats/StatTiles';

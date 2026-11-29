@@ -181,6 +181,7 @@ export function AssetDetailScreen() {
                   <StatTiles id={id} precision={asset.precision} marketCap={asset.marketCap} />
                   <About
                     description={detail.data?.description}
+                    language={detail.data?.descriptionLanguage}
                     failed={detail.isError && !detail.data}
                     fetching={detail.fetchStatus === 'fetching'}
                     onRetry={() => void detail.refetch()}

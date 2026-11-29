@@ -1,22 +1,27 @@
 // About: a section title over the stock's description in a card. The
 // description waits for the detail, so it shows a skeleton until then; if the detail fails while
 // the list is cached, the card holds "Couldn't load the details" with Try again instead, and the
-// title stays (plan 007, Decision 11).
+// title stays (plan 007, Decision 11). The description comes in the app's language, or in English
+// when the server has no translation, and reads in its own language's direction (record 0015).
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { textDirectionOf } from '@/core/i18n';
 import { useStale } from '@/core/status';
 import { Button } from '@/ui/native';
 import { SkeletonBlock, SkeletonProvider } from '@/ui/skeleton';
 
 export function About({
   description,
+  language,
   failed,
   fetching,
   onRetry,
 }: {
   description: string | undefined;
+  /** The description's language, as the server says it sent it. */
+  language: string | undefined;
   failed: boolean;
   fetching: boolean;
   onRetry: () => void;
@@ -30,7 +35,12 @@ export function About({
       </Text>
       <View style={styles.card}>
         {description !== undefined ? (
-          <Text style={styles.body}>{description}</Text>
+          <Text
+            style={styles.body(textDirectionOf(language ?? 'en'))}
+            accessibilityLanguage={language}
+          >
+            {description}
+          </Text>
         ) : failed ? (
           <View style={styles.error}>
             <Text style={styles.errorText}>{t('about.error')}</Text>
@@ -59,10 +69,15 @@ const styles = StyleSheet.create((theme) => ({
     borderCurve: 'continuous',
     backgroundColor: theme.colors.surface,
   },
-  // The description is English text from the server, so it stays a left-aligned, left-to-right
-  // paragraph in Arabic too, and its skeleton keeps that shape (record 0014).
-  body: { ...theme.typography.body, color: theme.colors.textPrimary, direction: 'ltr' },
-  lines: { gap: 8, paddingVertical: 4, direction: 'ltr' },
+  // A paragraph aligns by its language (record 0014): Arabic at the right, and an English
+  // fallback inside the Arabic app at the left. The skeleton follows the layout, since the
+  // description is expected in the app's language.
+  body: (direction: 'ltr' | 'rtl') => ({
+    ...theme.typography.body,
+    color: theme.colors.textPrimary,
+    direction,
+  }),
+  lines: { gap: 8, paddingVertical: 4 },
   error: { gap: 12, alignItems: 'flex-start' },
   errorText: { ...theme.typography.body, color: theme.colors.textSecondary },
 }));

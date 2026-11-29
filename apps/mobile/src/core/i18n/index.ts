@@ -1,6 +1,7 @@
 export {
   runningDirection,
   syncLayoutDirection,
+  textDirectionOf,
   useDirectionReloadPending,
   watchLanguage,
 } from './direction';

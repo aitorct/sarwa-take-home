@@ -16,7 +16,7 @@ import { createLogger } from '@/core/logging';
 import { storage } from '@/core/storage';
 import { DEFAULT_FORMATTING_LOCALES, isRightToLeft } from '@/lib/format';
 
-import { resolveLocaleSettings, type Language } from './resolve';
+import { LANGUAGES, resolveLocaleSettings, type Language } from './resolve';
 
 export type LayoutDirection = 'ltr' | 'rtl';
 
@@ -28,6 +28,17 @@ const WANTED_KEY = 'layout-direction.wanted';
 /** The direction a catalog language reads in: its formatting locale's, so one list decides both. */
 export function directionOf(language: Language): LayoutDirection {
   return isRightToLeft(DEFAULT_FORMATTING_LOCALES[language]) ? 'rtl' : 'ltr';
+}
+
+/**
+ * The direction text in a language reads in, from its tag's language subtag: an app language's
+ * direction, and left to right for any other. The app asks the server only for its own language,
+ * and the server falls back to English, so no other language reaches it (record 0015).
+ */
+export function textDirectionOf(tag: string): LayoutDirection {
+  const subtag = tag.split('-')[0]?.toLowerCase();
+  const language = LANGUAGES.find((candidate) => candidate === subtag);
+  return language === undefined ? 'ltr' : directionOf(language);
 }
 
 /** The direction this run of the app started with. */

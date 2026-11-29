@@ -10,6 +10,7 @@ import { storage } from '@/core/storage';
 import {
   resetDirectionForTests,
   syncLayoutDirection,
+  textDirectionOf,
   useDirectionReloadPending,
   watchLanguage,
 } from '../direction';
@@ -191,5 +192,20 @@ describe('watchLanguage', () => {
     listener('active');
     expect(forceRTL).not.toHaveBeenCalled();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('textDirectionOf', () => {
+  it('reads an app language in its own direction, with or without a region', () => {
+    expect(textDirectionOf('ar')).toBe('rtl');
+    expect(textDirectionOf('ar-AE')).toBe('rtl');
+    expect(textDirectionOf('AR')).toBe('rtl');
+    expect(textDirectionOf('en')).toBe('ltr');
+    expect(textDirectionOf('es-MX')).toBe('ltr');
+  });
+
+  it('reads any other language left to right, since the server falls back to English', () => {
+    expect(textDirectionOf('fr')).toBe('ltr');
+    expect(textDirectionOf('')).toBe('ltr');
   });
 });
