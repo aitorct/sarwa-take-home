@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted |
 | Date | 2026-11-30 |
-| Amends | The viewport ownership rules in [0016](0016-visible-quote-subscriptions.md) and [plan 013](../../plans/013-visible-stock-subscriptions.md) |
+| Amends | The viewport ownership rules in [0016](0016-visible-quote-subscriptions.md) and [plan 012](../../plans/012-visible-stock-subscriptions.md) |
 
 ## Context
 
@@ -26,7 +26,7 @@ An equal buffer in each direction covers slow scrolling and a change of directio
 
 ## Validation
 
-The market tests deliver a snapshot for a buffered row before it enters view on each list and check that it stays fresh without another subscribe. The iOS and Android checks compare the actual rows and server subscriptions before and after scrolling and switching tabs. [Plan 013 results](../../plans/013-visible-stock-subscriptions.md#subscription-window-update)
+The market tests deliver a snapshot for a buffered row before it enters view on each list and check that it stays fresh without another subscribe. The iOS and Android checks compare the actual rows and server subscriptions before and after scrolling and switching tabs. [Plan 012 results](../../plans/012-visible-stock-subscriptions.md#subscription-window-update)
 
 ## Alternatives considered
 

@@ -1,4 +1,4 @@
-# 013: Stream quotes for the stocks on screen
+# 012: Stream quotes for the stocks on screen
 
 | | |
 |---|---|
@@ -6,7 +6,7 @@
 | Date | 2026-11-30 |
 | Scope | Make quote subscriptions follow the visible stocks and deliver the market-wide Biggest moves ranking over the same WebSocket. |
 | Depends on | [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md), [008 Watchlist](008-watchlist.md), [009 Brand and platform polish](009-brand-platform-polish.md) |
-| Branch | `feature/visible-stock-subscriptions`, in a separate worktree based on `main` |
+| Branch | `plan/012-visible-stock-subscriptions`, in a separate worktree based on `main` |
 | Amended | The current row window and Watchlist tab behavior follow [decision 0017](../docs/decisions/0017-buffered-quote-windows.md). |
 
 ## Context
@@ -108,7 +108,7 @@ Argent drove an iOS simulator and an Android emulator through the same release-b
 | Watchlist | Both held AAPL, ADBE, AMD, AMZN, AVGO, BA, BAC, BRK-B, CAT and COST. After removing Apple, CRM entered. Removing Adobe without scrolling released ADBE and brought in CVX when the animation settled. |
 | Detail and empty Watchlist | Opening AMD left only AMD. Back restored the ten visible Watchlist rows. An empty Watchlist held zero quote IDs and released the ranking topic on both platforms. The server heartbeat test covers this zero-demand connection. |
 
-The iOS long press opened Disney's weekly preview and Android opened its stock menu. The comparable row and tile accessibility frames matched at the top of Stocks and Watchlist before and after the change. [Stocks on iOS](../docs/screenshots/013-visible-stock-subscriptions/stocks-ios.png) · [One stacked tile visible on Android](../docs/screenshots/013-visible-stock-subscriptions/stacked-fall-android.png)
+The iOS long press opened Disney's weekly preview and Android opened its stock menu. The comparable row and tile accessibility frames matched at the top of Stocks and Watchlist before and after the change. [Stocks on iOS](../docs/screenshots/012-visible-stock-subscriptions/stocks-ios.png) · [One stacked tile visible on Android](../docs/screenshots/012-visible-stock-subscriptions/stacked-fall-android.png)
 
 One matched release replay per platform covered a Watchlist removal followed by a fling. Android reported six missed frame deadlines on `main` and one on the feature branch (17 ms). Instruments reported no UI hang in either iOS replay. These measurements cover the tested simulator gesture.
 
@@ -148,6 +148,6 @@ Aitor asked for the project's review roles to run in Codex and for the staff eng
 | Correctness review | A ranking request between the five-minute boundary and the next frame could arrive ahead of the held quotes' new reference. The server now reconciles rollover quotes before either type of ranking delivery. A deterministic socket test covers the original ordering. The reviewer rechecked the fixes and cleared the finding. |
 | Standards reviewer | The server now reserves at most one protocol batch for deferred unknown IDs while allowing valid catalog subscriptions. Its test checks the overflow close. The contributor guide links both records, and decision 0017 records its validation, alternatives and revisit conditions. The reviewer confirmed the findings were resolved. |
 
-For the native regression, TSLA was hidden at launch on an isolated mock server. While both devices displayed Watchlist, the server restored TSLA and promoted it. Each client fetched the updated catalog once and added TSLA to its existing connection before returning to Stocks. Both Stocks screens then showed Tesla as the biggest rise with a live percentage. [iOS Stocks](../docs/screenshots/013-visible-stock-subscriptions/stocks-ios-light.png) · [Android Stocks](../docs/screenshots/013-visible-stock-subscriptions/stocks-android-light.png) · [iOS Watchlist](../docs/screenshots/013-visible-stock-subscriptions/watchlist-ios-light.png) · [Android Watchlist](../docs/screenshots/013-visible-stock-subscriptions/watchlist-android-light.png)
+For the native regression, TSLA was hidden at launch on an isolated mock server. While both devices displayed Watchlist, the server restored TSLA and promoted it. Each client fetched the updated catalog once and added TSLA to its existing connection before returning to Stocks. Both Stocks screens then showed Tesla as the biggest rise with a live percentage. [iOS Stocks](../docs/screenshots/012-visible-stock-subscriptions/stocks-ios-light.png) · [Android Stocks](../docs/screenshots/012-visible-stock-subscriptions/stocks-android-light.png) · [iOS Watchlist](../docs/screenshots/012-visible-stock-subscriptions/watchlist-ios-light.png) · [Android Watchlist](../docs/screenshots/012-visible-stock-subscriptions/watchlist-android-light.png)
 
 Both devices also showed live mover values in Spanish and Arabic in dark mode, with the rise and fall slots mirrored in Arabic. After the fixes, `pnpm typecheck` and `pnpm lint` passed, and `pnpm test` passed all 1,126 tests (77 contracts, 167 server and 882 mobile).

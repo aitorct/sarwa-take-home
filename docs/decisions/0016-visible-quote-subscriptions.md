@@ -4,10 +4,10 @@
 |---|---|
 | Status | Accepted. [0017](0017-buffered-quote-windows.md) amends list buffers and tab ownership. |
 | Date | 2026-11-30 |
-| Implemented in | [013 Stream quotes for the stocks on screen](../../plans/013-visible-stock-subscriptions.md) |
+| Implemented in | [012 Stream quotes for the stocks on screen](../../plans/012-visible-stock-subscriptions.md) |
 | Extends | [0010 Market API](0010-market-api.md), with an optional ranking topic on the existing connection |
 | Revises | The full-market hold in plan 009 and the session-wide Watchlist subscription assumed by [0012](0012-watchlist-list.md) |
-| Validation | Protocol and stream tests, plus iOS and Android release checks with server-side subscription traces. [Results](../../plans/013-visible-stock-subscriptions.md#outcome) |
+| Validation | Protocol and stream tests, plus iOS and Android release checks with server-side subscription traces. [Results](../../plans/012-visible-stock-subscriptions.md#outcome) |
 
 ## Context
 
@@ -54,7 +54,7 @@ Consider a visible AAPL row and a gainers tile that also shows AAPL. Scrolling t
 
 ## Validation
 
-Use a real hub with two test connections. Only one opts in, receives its initial pair and sees an off-screen challenger promoted. Assert that neither enabling the topic nor publishing an update changes either connection's quote IDs. Cover duplicates, a side becoming null, disabling and re-enabling, an unsupported peer, reconnect, stale responses and two subscribers joining at different times. Exercise a stall that ends before the dead-connection timeout and a reference rollover before the next trade, including repeated snapshots and an unsubscribed stock. Cross-check native viewport evidence as described in [plan 013](../../plans/013-visible-stock-subscriptions.md).
+Use a real hub with two test connections. Only one opts in, receives its initial pair and sees an off-screen challenger promoted. Assert that neither enabling the topic nor publishing an update changes either connection's quote IDs. Cover duplicates, a side becoming null, disabling and re-enabling, an unsupported peer, reconnect, stale responses and two subscribers joining at different times. Exercise a stall that ends before the dead-connection timeout and a reference rollover before the next trade, including repeated snapshots and an unsubscribed stock. Cross-check native viewport evidence as described in [plan 012](../../plans/012-visible-stock-subscriptions.md).
 
 ## Alternatives considered
 
