@@ -30,7 +30,7 @@ The visual sources are two Claude artifacts. The Markdown specs and the PNG expo
 
 The four mockups show the screens' structure on each platform. The states, the long-press menus, the status capsule and the empty Watchlist are shown on the design system's component cards. On Android, the range selector is Material 3's connected button group, which plan 003 settled, and the mockup shows it.
 
-[Plan 009](../../plans/009-brand-platform-polish.md) updated both artifacts and the exports in place, as [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code) allows until the design is delivered: cobalt day and night, company logos, the Biggest moves card, the iOS headers with their 54-point bar row, Android's large flexible app bar, the logo in the detail bar, the still chart, and no list caption or detail footnote.
+[Plan 009](../../plans/009-brand-platform-polish.md) updated both artifacts and the exports in place, as [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code) allows until the design is delivered: cobalt day and night, company logos, the Biggest moves card, the iOS headers with their 54-point bar row, Android's large flexible app bar, the logo in the detail bar, the still chart, and no list caption or detail footnote. [Plan 011](../../plans/011-arabic-rtl.md) added Arabic (ar-AE) the same way: a right-to-left example on every design system card that shows text or numbers, Arabic in the brand book's voice, and the exports of those cards.
 
 ## Brand
 
@@ -55,7 +55,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 
 **Refinements after the choice:** rows dropped their star button, and watching moved to a swipe; lists stopped flashing on ticks; and connection problems moved into one quiet capsule. Plan 002's decisions record each one. Plan 009 then gave the brand more presence: a Biggest moves card leads Stocks, with the day's biggest rise and fall in a light cobalt frame; every company shows its own logo, the monogram kept as the fallback; the detail screen names the stock with its logo and symbol in the bar; Android gained Material 3's large flexible app bar; and the list caption and the detail footnote went, since a 24-hour change is expected in a market list.
 
-**Voice:** Markets sounds like a calm, precise instrument. It says what happened in a few plain words, with no error codes, blame, exclamation marks or hype around gains and losses. It asks only for what the app can't do itself, so connection messages never ask the user to retry. Numbers stay exact, follow the user's locale and stay in US dollars. Spanish speaks the same way, with the informal "tú", and calls the watchlist "Favoritos".
+**Voice:** Markets sounds like a calm, precise instrument. It says what happened in a few plain words, with no error codes, blame, exclamation marks or hype around gains and losses. It asks only for what the app can't do itself, so connection messages never ask the user to retry. Numbers stay exact, follow the user's locale and stay in US dollars. Spanish speaks the same way, with the informal "tú", and calls the watchlist "Favoritos". Arabic speaks in Modern Standard Arabic, calls the watchlist "قائمة المراقبة" and writes Western digits.
 
 ## Exports
 
@@ -66,19 +66,19 @@ The four mockups show the screens' structure on each platform. The states, the l
 | Card | What it shows |
 |---|---|
 | `cover` | The mark and three rows |
-| `stock-row` | Live, watched, neutral, swiping, stale, the logo loading and failed, loading and the largest text size |
+| `stock-row` | Live, watched, neutral, swiping, stale, the logo loading and failed, loading, the largest text size, Spanish, and Arabic right to left with its swipe |
 | `logo` | Logos as served with their ring, the three sizes, loading, the monogram fallback and right to left |
-| `biggest-moves` | The Biggest moves card live, stale, loading, without sparklines on narrower windows, in one column at the largest text in Spanish, and right to left |
-| `long-press` | The iOS context menu with the week's preview, loaded and loading, and the Android menu anchored to the row |
-| `chart` | 1D, still with no live dot and ending at the screen margin ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)), scrubbing, a range loading, the skeleton line shimmering, failed while connected, connection down, and stale |
-| `price-header` | The identity line, and the context label's three states: the period, scrubbing and stale |
-| `bar-title` | The detail screen's title on iOS and Android: the logo and the symbol, loading, the monogram, a cold link's empty title, and the largest text on iOS |
-| `range-selector` | The iOS segmented control, Android's connected button group, and the Spanish labels |
-| `stat-tiles` | The stat tiles and About, in English and Spanish |
+| `biggest-moves` | The Biggest moves card live, stale, loading, without sparklines on narrower windows, in one column at the largest text in Spanish, and Arabic right to left |
+| `long-press` | The iOS context menu with the week's preview, loaded and loading, the Android menu anchored to the row, and the preview in Arabic |
+| `chart` | 1D, still with no live dot and ending at the screen margin ([`motion.md`, section 4.7](motion.md#47-the-chart-stays-still)), scrubbing, a range loading, the skeleton line shimmering, failed while connected, connection down, stale, and Arabic labels and time chip on the unmirrored chart |
+| `price-header` | The identity line, the context label's three states (the period, scrubbing and stale), and Arabic |
+| `bar-title` | The detail screen's title on iOS and Android: the logo and the symbol, loading, the monogram, a cold link's empty title, the largest text on iOS, and both bars mirrored in Arabic |
+| `range-selector` | The iOS segmented control, Android's connected button group, and the Spanish and Arabic labels |
+| `stat-tiles` | The stat tiles and About, in English, Spanish and Arabic |
 | `header-star` | The detail header's star, off and on |
-| `status-capsule` | The capsule above the tab bar on iOS, the snackbar on Android, every state, and Spanish |
+| `status-capsule` | The capsule above the tab bar on iOS, the snackbar on Android, every state, Spanish, and Arabic right to left |
 | `skeleton` | Skeletons for the list with the Biggest moves card's placeholder, and for the detail screen from a deep link, with the chart line's shimmer |
-| `empty-states` | The empty Watchlist, the error while connected and the route error, with Spanish |
+| `empty-states` | The empty Watchlist, the error while connected and the route error, with Spanish and Arabic |
 | `motion` | The motion demos' starting frames, including a logo arriving and a new leader in the Biggest moves card; the live demos are in the design system |
 
 ## Hand-offs

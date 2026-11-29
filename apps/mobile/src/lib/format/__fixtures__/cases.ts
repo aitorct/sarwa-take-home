@@ -29,6 +29,11 @@ export function normalizeSpaces(text: string): string {
 
 const US = { locale: 'en-US' } as const;
 const ES = { locale: 'es-ES' } as const;
+const AR = { locale: 'ar-AE-u-nu-latn' } as const;
+// The direction controls ar-AE's values carry (record 0014): a left-to-right isolate around each
+// price, change, percentage and figure.
+const LRI = '\u2066';
+const PDI = '\u2069';
 // 2026-11-26 14:31 UTC.
 const TIMESTAMP = Date.UTC(2026, 10, 26, 14, 31);
 // Just after midnight and just after noon, where 12- and 24-hour clocks differ most.
@@ -197,5 +202,72 @@ export const FORMAT_CASES: FormatCase[] = [
     name: 'date and time, Spain',
     run: () => formatDateTime(TIMESTAMP, { ...ES, ...UTC, hour12: false }),
     expected: '26 nov, 14:31',
+  },
+
+  // Arabic, as ar-AE with Western digits: the currency after the number, values as
+  // left-to-right blocks, and compact amounts in Arabic order with only "US$" isolated.
+  {
+    name: 'price, Arabic',
+    run: () => formatPrice('189.23', { ...AR, precision: 2 }),
+    expected: `${LRI}189.23 US$${PDI}`,
+  },
+  {
+    name: 'price with grouping, Arabic',
+    run: () => formatPrice('1234.5', { ...AR, precision: 2 }),
+    expected: `${LRI}1,234.50 US$${PDI}`,
+  },
+  signedCase(
+    'rise, Arabic',
+    () => formatChange('2.31', { ...AR, precision: 2 }),
+    `${LRI}+2.31 US$${PDI}`,
+    'up',
+  ),
+  signedCase(
+    'fall, Arabic',
+    () => formatChange('-2.31', { ...AR, precision: 2 }),
+    `${LRI}\u22122.31 US$${PDI}`,
+    'down',
+  ),
+  signedCase('percent rise, Arabic', () => formatPercent('0.0125', AR), `${LRI}+1.25%${PDI}`, 'up'),
+  signedCase(
+    'percent fall, Arabic',
+    () => formatPercent('-0.0125', AR),
+    `${LRI}\u22121.25%${PDI}`,
+    'down',
+  ),
+  {
+    name: 'market cap in trillions, Arabic',
+    run: () => formatCompactCurrency('2950000000000', AR),
+    expected: `${LRI}2.95${PDI} ترليون ${LRI}US$${PDI}`,
+  },
+  {
+    name: 'market cap in billions, Arabic',
+    run: () => formatCompactCurrency('350000000000', AR),
+    expected: `${LRI}350${PDI} مليار ${LRI}US$${PDI}`,
+  },
+  {
+    name: 'volume, Arabic',
+    run: () => formatCompactNumber(48213900, AR),
+    expected: `${LRI}48.2${PDI} مليون`,
+  },
+  {
+    name: 'seconds, Arabic',
+    run: () => formatNumber(1234.56, { ...AR, fractionDigits: 1 }),
+    expected: `${LRI}1,234.6${PDI}`,
+  },
+  {
+    name: 'time, Arabic, 12-hour',
+    run: () => formatTime(TIMESTAMP, { ...AR, ...UTC, hour12: true }),
+    expected: '2:31 م',
+  },
+  {
+    name: 'time, Arabic, 24-hour',
+    run: () => formatTime(TIMESTAMP, { ...AR, ...UTC, hour12: false }),
+    expected: '14:31',
+  },
+  {
+    name: 'date and time, Arabic',
+    run: () => formatDateTime(TIMESTAMP, { ...AR, ...UTC, hour12: true }),
+    expected: '26 نوفمبر، 2:31 م',
   },
 ];

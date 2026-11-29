@@ -9,7 +9,7 @@ Each record explains one lasting choice: its context, the decision, why it won, 
 | [0003](0003-client-state.md) | Client state with Zustand on MMKV | Accepted |
 | [0004](0004-charts.md) | Charts with Victory Native | Accepted |
 | [0005](0005-styling.md) | Styling with Unistyles 3 | Accepted |
-| [0006](0006-localization.md) | Localization with i18next, RTL-ready | Accepted, partly replaced by 0009 |
+| [0006](0006-localization.md) | Localization with i18next, RTL-ready | Accepted, partly replaced by 0009 and 0014 |
 | [0007](0007-numbers.md) | Numbers as decimal strings with big.js | Accepted |
 | [0008](0008-testing.md) | Testing with Jest, React Native Testing Library, Vitest and Argent flows | Accepted |
 | [0009](0009-number-formatting.md) | Number and date formatting with FormatJS's NumberFormat, by locale | Accepted |
@@ -17,3 +17,4 @@ Each record explains one lasting choice: its context, the decision, why it won, 
 | [0011](0011-market-reachability.md) | The stream decides when the market is reachable | Accepted |
 | [0012](0012-watchlist-list.md) | The Watchlist's rows in one card, with removals animated on the UI thread | Accepted |
 | [0013](0013-company-logos.md) | Company logos come from the API and are cached with expo-image | Accepted |
+| [0014](0014-arabic-rtl.md) | Arabic with Western digits, in a layout that follows the app's language | Accepted |

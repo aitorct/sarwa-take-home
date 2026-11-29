@@ -8,7 +8,7 @@ import { getDeviceSettings } from '@/core/i18n';
 import { useMaxPriceDigits } from '@/core/realtime';
 import { formatPercent, formatPrice } from '@/lib/format';
 
-import { ARROWS } from './ChangeLabel';
+import { arrowed } from './ChangeLabel';
 import {
   PLACEHOLDER_PRICE_DIGITS,
   rowLayout,
@@ -47,8 +47,8 @@ export function useRowLayout(
   const spareTemplate = template(integerDigits + 1);
   // The widest rise and the widest fall: the true minus is drawn as wide as the plus sign, and
   // the column fits whichever measures wider.
-  const changeTemplate = `${ARROWS.up}${formatPercent('0.8888', { locale }).text}`;
-  const fallTemplate = `${ARROWS.down}${formatPercent('-0.8888', { locale }).text}`;
+  const changeTemplate = arrowed(formatPercent('0.8888', { locale }).text, 'up', locale);
+  const fallTemplate = arrowed(formatPercent('-0.8888', { locale }).text, 'down', locale);
   const symbols = [...new Set(assets.map((asset) => asset.symbol))];
   // Known before anything is measured, so placeholders draw their price column from the first frame.
   const templates: PlaceholderTexts = {

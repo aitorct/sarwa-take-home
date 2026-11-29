@@ -50,8 +50,8 @@ const config: ExpoConfig = {
     [
       'expo-localization',
       {
-        supportedLocales: ['en', 'es'],
-        supportsRTL: false,
+        supportedLocales: ['en', 'es', 'ar'],
+        supportsRTL: true,
       },
     ],
     // Android release builds also allow cleartext to EXPO_PUBLIC_API_URL's host, when it's set.

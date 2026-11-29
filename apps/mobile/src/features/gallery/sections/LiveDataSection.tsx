@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAssetHistory, useAssetList, useQueriesOnline, type ListedAsset } from '@/core/api';
-import { getDeviceSettings } from '@/core/i18n';
+import { getDeviceSettings, runningDirection } from '@/core/i18n';
 import { useMarket } from '@/core/market';
 import {
   useDayChange,
@@ -188,11 +188,19 @@ export function LiveDataSection() {
   useFullScreenState(fullScreen);
 
   const fetchedAt = (at: number) => (at > 0 ? clockTime(at) : t('liveData.never'));
+  const settings = getDeviceSettings();
 
   return (
     <Section title={t('liveData.title')}>
       <Readout>{t('liveData.http', { url: market.config.httpUrl })}</Readout>
       <Readout>{t('liveData.socket', { url: market.config.streamUrl })}</Readout>
+      <Readout>
+        {t('liveData.language', {
+          language: settings.language,
+          locale: settings.formattingLocale,
+          direction: t(`liveData.directions.${runningDirection()}`),
+        })}
+      </Readout>
       <Readout>
         {clock?.lastFrameAt === undefined
           ? t('liveData.streamNoFrame', {

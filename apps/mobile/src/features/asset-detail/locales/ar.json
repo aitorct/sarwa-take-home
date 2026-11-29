@@ -1,0 +1,94 @@
+{
+  "range": {
+    "label": "فترة المخطط",
+    "short": {
+      "1D": "1\u00a0ي",
+      "1W": "1\u00a0أ",
+      "1M": "1\u00a0ش",
+      "3M": "3\u00a0ش",
+      "1Y": "1\u00a0س",
+      "5Y": "5\u00a0س"
+    },
+    "spoken": {
+      "day_zero": "{{count}} يوم",
+      "day_one": "يوم واحد",
+      "day_two": "يومان",
+      "day_few": "{{count}} أيام",
+      "day_many": "{{count}} يومًا",
+      "day_other": "{{count}} يوم",
+      "week_zero": "{{count}} أسبوع",
+      "week_one": "أسبوع واحد",
+      "week_two": "أسبوعان",
+      "week_few": "{{count}} أسابيع",
+      "week_many": "{{count}} أسبوعًا",
+      "week_other": "{{count}} أسبوع",
+      "month_zero": "{{count}} شهر",
+      "month_one": "شهر واحد",
+      "month_two": "شهران",
+      "month_few": "{{count}} أشهر",
+      "month_many": "{{count}} شهرًا",
+      "month_other": "{{count}} شهر",
+      "year_zero": "{{count}} سنة",
+      "year_one": "سنة واحدة",
+      "year_two": "سنتان",
+      "year_few": "{{count}} سنوات",
+      "year_many": "{{count}} سنة",
+      "year_other": "{{count}} سنة"
+    }
+  },
+  "sector": {
+    "technology": "التكنولوجيا",
+    "communication-services": "خدمات الاتصالات",
+    "consumer-discretionary": "السلع الكمالية",
+    "consumer-staples": "السلع الأساسية",
+    "health-care": "الرعاية الصحية",
+    "financials": "الخدمات المالية",
+    "energy": "الطاقة",
+    "industrials": "الصناعات",
+    "materials": "المواد الأساسية",
+    "real-estate": "العقارات",
+    "utilities": "المرافق العامة"
+  },
+  "lastUpdated": "آخر تحديث: {{time}}",
+  "header": {
+    "spoken": {
+      "up": "{{identity}}، {{price}}، بارتفاع {{change}}، {{percent}}، {{period}}",
+      "down": "{{identity}}، {{price}}، بانخفاض {{change}}، {{percent}}، {{period}}",
+      "neutral": "{{identity}}، {{price}}، دون تغيير، {{period}}",
+      "none": "{{identity}}، {{price}}، {{period}}"
+    },
+    "scrubbed": "{{time}}: {{identity}}، {{price}}، {{direction}}",
+    "identity": "{{name}}، {{sector}}",
+    "direction": {
+      "up": "بارتفاع {{percent}}",
+      "down": "بانخفاض {{percent}}",
+      "neutral": "دون تغيير"
+    },
+    "stale": "، قد لا يكون السعر محدثًا"
+  },
+  "chart": {
+    "high": "أعلى {{price}}",
+    "low": "أدنى {{price}}",
+    "label": "مخطط السعر، {{period}}",
+    "value": "بدأ عند {{start}}، والآن {{now}}، {{direction}}. الأدنى {{low}}، والأعلى {{high}}{{stale}}.",
+    "step": "{{time}}، {{price}}، {{direction}}",
+    "stepHigh": "، الأعلى",
+    "stepLow": "، الأدنى",
+    "error": "تعذر تحميل هذه الفترة"
+  },
+  "tiles": {
+    "low": "أدنى سعر خلال 24 ساعة",
+    "high": "أعلى سعر خلال 24 ساعة",
+    "marketCap": "القيمة السوقية",
+    "volume": "حجم التداول خلال 24 ساعة",
+    "spoken": "{{label}}، {{value}}"
+  },
+  "about": {
+    "title": "عن الشركة",
+    "error": "تعذر تحميل التفاصيل"
+  },
+  "error": {
+    "title": "تعذر تحميل هذا السهم",
+    "body": "حدث خطأ ما من جهتنا."
+  }
+}

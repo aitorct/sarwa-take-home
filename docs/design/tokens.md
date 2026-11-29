@@ -96,6 +96,8 @@ Every ratio below is computed with the WCAG 2 formula from the values above. Tex
 
 System faces: SF Pro on iOS and Roboto on Android, so Dynamic Type and font scaling apply. Every number uses tabular figures. Android uses the same sizes in sp with Roboto, except `large-title`, which becomes Material 3's Display Small at 36/44 at weight 500 in the large flexible app bar, `nav-title`, which becomes Title Large at 22/28 at weight 500, and `segment`, which follows the native control at 14/20 medium.
 
+Arabic sets in each platform's Arabic system face at the same sizes and line heights, which clip no mark at the default or the largest text sizes, as plan 011 checked on both platforms. Letter spacing stays on styles that show only numbers, since kerning would pull joined Arabic letters apart.
+
 | Style | Size / line height | Weight | Use |
 |---|---|---|---|
 | `large-title` | 34px / 41px | 700 | The large title on Stocks and the Watchlist: iOS's Large Title; on Android, Material 3's Display Small at 36/44 at weight 500 in the large flexible app bar. |

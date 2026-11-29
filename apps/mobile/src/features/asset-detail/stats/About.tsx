@@ -59,8 +59,10 @@ const styles = StyleSheet.create((theme) => ({
     borderCurve: 'continuous',
     backgroundColor: theme.colors.surface,
   },
-  body: { ...theme.typography.body, color: theme.colors.textPrimary },
-  lines: { gap: 8, paddingVertical: 4 },
+  // The description is English text from the server, so it stays a left-aligned, left-to-right
+  // paragraph in Arabic too, and its skeleton keeps that shape (record 0014).
+  body: { ...theme.typography.body, color: theme.colors.textPrimary, direction: 'ltr' },
+  lines: { gap: 8, paddingVertical: 4, direction: 'ltr' },
   error: { gap: 12, alignItems: 'flex-start' },
   errorText: { ...theme.typography.body, color: theme.colors.textSecondary },
 }));

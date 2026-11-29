@@ -27,7 +27,10 @@ import {
   formatPrice,
   formatPriceParts,
   formatTime,
+  inReadingOrder,
+  isolated,
   isSameDay,
+  type FormattingLocale,
   type Tone,
 } from '@/lib/format';
 import { Icon } from '@/ui/icons';
@@ -95,10 +98,16 @@ function useToneColor(color: string, tone: Tone | 'stale', atOnce: boolean) {
   return useAnimatedStyle(() => ({ color: shown.get() }));
 }
 
-/** The change as the line shows it: "▲ +$2.31 (+1.25%)", or the amount alone with no percent. */
-export function changeText(change: Pick<RangeChange, 'change' | 'percent' | 'tone'>): string {
+/**
+ * The change as the line shows it: "▲ +$2.31 (+1.25%)", or the amount alone with no percent. In
+ * Arabic the line reads from the right in the same order, arrow first (record 0014).
+ */
+export function changeText(
+  change: Pick<RangeChange, 'change' | 'percent' | 'tone'>,
+  locale: FormattingLocale,
+): string {
   if (!change.percent) return change.change;
-  return `${ARROWS[change.tone]}${change.change}${NBSP}(${change.percent})`;
+  return inReadingOrder(`${ARROWS[change.tone]}${change.change}${NBSP}(${change.percent})`, locale);
 }
 
 /**
@@ -178,9 +187,14 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
         importantForAccessibility="no-hide-descendants"
       >
         <Text style={styles.identity} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+          {/* In Arabic the line reads from the right, with the English name in its own
+              direction, so "Inc." keeps its period (record 0014). */}
+          {inReadingOrder('', locale)}
           {/* A nested text's style isn't updated by Unistyles on a theme change, so its color
               comes from the theme in render. */}
-          <Text style={[styles.name, { color: theme.colors.textPrimary }]}>{asset.name}</Text>
+          <Text style={[styles.name, { color: theme.colors.textPrimary }]}>
+            {isolated(asset.name, locale)}
+          </Text>
           {asset.sector ? ` ·${NBSP}${asset.sector}` : null}
         </Text>
         {priceText !== undefined ? (
@@ -197,7 +211,7 @@ export function PriceHeader({ asset, range, base, unavailable, scrub }: PriceHea
             style={[styles.change, changeColor]}
             maxFontSizeMultiplier={TEXT_SCALE_CAP}
           >
-            {dash && !point ? '—' : changeText(shown)}
+            {dash && !point ? '—' : changeText(shown, locale)}
           </Animated.Text>
           <Animated.View key={label.key} {...labelFade} style={styles.labelRow}>
             {label.clock ? (
@@ -305,16 +319,22 @@ function useLabelPlacement(
     `○${NBSP}${t('lastUpdated', { time: formatTime(sample, { locale, hour12, timeZone: 'UTC' }) })}`,
   ];
   const candidates: Record<string, string> = {
-    change: changeText({
-      change: formatChange(amount, { locale, precision }).text,
-      percent: formatPercent('0.8888', { locale }).text,
-      tone: 'up',
-    }),
-    fall: changeText({
-      change: formatChange(`-${amount}`, { locale, precision }).text,
-      percent: formatPercent('-0.8888', { locale }).text,
-      tone: 'down',
-    }),
+    change: changeText(
+      {
+        change: formatChange(amount, { locale, precision }).text,
+        percent: formatPercent('0.8888', { locale }).text,
+        tone: 'up',
+      },
+      locale,
+    ),
+    fall: changeText(
+      {
+        change: formatChange(`-${amount}`, { locale, precision }).text,
+        percent: formatPercent('-0.8888', { locale }).text,
+        tone: 'down',
+      },
+      locale,
+    ),
     ...Object.fromEntries(labels.map((label, index) => [`label${index}`, label])),
   };
   const complete = Object.keys(candidates).every((part) => widths[part] !== undefined);

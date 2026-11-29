@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet, UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
 
 import { apiConfig } from '@/core/config';
+import { useDirectionReloadPending } from '@/core/i18n';
 import { createMarket, MarketProvider } from '@/core/market';
 import {
   useAnnouncement,
@@ -132,7 +133,16 @@ function LogoRetry() {
   return null;
 }
 
+/**
+ * The root renders nothing while a reload for the layout direction or the language is on its way,
+ * behind the splash screen, so no frame shows the old direction and the market never connects.
+ */
 export default function RootLayout() {
+  const reloading = useDirectionReloadPending();
+  return reloading ? null : <App />;
+}
+
+function App() {
   const { t } = useTranslation(['markets', 'watchlist']);
   const { theme } = useUnistyles();
   const navigationTheme = useNavigationTheme();

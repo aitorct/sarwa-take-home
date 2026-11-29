@@ -18,6 +18,11 @@
     "title": "Datos en vivo",
     "http": "HTTP: {{url}}",
     "socket": "Socket: {{url}}",
+    "language": "Idioma: {{language}}, números {{locale}}, {{direction}}",
+    "directions": {
+      "ltr": "de izquierda a derecha",
+      "rtl": "de derecha a izquierda"
+    },
     "stream": "Flujo: {{state}}, intento {{attempt}}, último mensaje hace {{seconds}} s",
     "streamNoFrame": "Flujo: {{state}}, intento {{attempt}}, aún sin mensajes",
     "health": "Estado: {{problem}}",

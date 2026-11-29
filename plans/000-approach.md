@@ -415,7 +415,8 @@ Record template: Context · Decision · Why · Validation, where a spike applies
 | 008 | Watchlist | Zustand store saved to MMKV, star toggle motion, Watchlist tab | S |
 | 009 | Brand and platform polish | Cobalt day and night palettes, the Biggest moves card on Stocks, company logos from the API, the corrected iOS header mockups and Android's large flexible app bar, the true minus sign, the app icon and splash screen, motion tuning, and a review of every screen against the design spec on both platforms and themes, covering accessibility and the reconnect experience | L |
 | 010 | QA and performance | Argent flows on both platforms, and a check against the performance goals | S |
-| 011 | Submission | README with the map of the AI setup, `docs/ai-workflow.md` summarized from the plans' AI notes, one demo recording per platform, final review | S |
+| 011 | Arabic and right-to-left | Arabic catalogs, ar-AE formatting with Western digits, a right-to-left layout that follows the app's language, Arabic text styles, and every screen checked in Arabic on both platforms | M |
+| 012 | Submission | README with the map of the AI setup, `docs/ai-workflow.md` summarized from the plans' AI notes, one demo recording per platform, final review | S |
 
 002 runs in parallel with 003–005 and finishes before 006, the first plan that renders product UI. Its tokens replace the foundation's starter theme as soon as they are final. The spike in 003 exists so native-component and chart risks surface before any feature depends on them.
 
@@ -445,15 +446,15 @@ Record template: Context · Decision · Why · Validation, where a spike applies
 
 ### 12.3 Nice-to-haves
 
-In the order they would be picked up:
+In the order they would be picked up. Once the core app was built, Aitor moved the right-to-left language to the top of the list:
 
-1. **Motion on the splash screen:** a short animated handoff from the splash screen into the app.
-2. **CI on pull requests:** typecheck, lint and tests on Linux runners. It reports on each PR but is not a required check, so it never blocks a merge.
-3. **Secondary microinteractions:** watchlist rows animating in and out, and a custom press animation on rows, beyond the platform's native highlight and ripple.
-4. **Opening offline with last known data:** the last stock list is cached in MMKV, so a cold start without the server shows the last known prices, marked as stale.
-5. **Search on the Markets list**, using the native header search field.
-6. **LIVE range:** a rolling real-time chart next to the fixed ranges. The brief doesn't ask for it, and it behaves differently from 1D or 1W, so it needs its own product and technical design. Revisited in the stock detail plan.
-7. **An RTL language such as Arabic or Hebrew:** a third catalog with right-to-left layout, verified on both platforms. The digit and chart-direction decisions in the [localization record](../docs/decisions/0006-localization.md) apply.
+1. **An RTL language such as Arabic or Hebrew:** a third catalog with right-to-left layout, verified on both platforms. The digit and chart-direction decisions in the [localization record](../docs/decisions/0006-localization.md) apply. Done as Arabic for the UAE in [plan 011](011-arabic-rtl.md).
+2. **Motion on the splash screen:** a short animated handoff from the splash screen into the app.
+3. **CI on pull requests:** typecheck, lint and tests on Linux runners. It reports on each PR but is not a required check, so it never blocks a merge.
+4. **Secondary microinteractions:** watchlist rows animating in and out, and a custom press animation on rows, beyond the platform's native highlight and ripple.
+5. **Opening offline with last known data:** the last stock list is cached in MMKV, so a cold start without the server shows the last known prices, marked as stale.
+6. **Search on the Markets list**, using the native header search field.
+7. **LIVE range:** a rolling real-time chart next to the fixed ranges. The brief doesn't ask for it, and it behaves differently from 1D or 1W, so it needs its own product and technical design. Revisited in the stock detail plan.
 8. Sorting, watchlist reordering, home-screen widgets, and custom Liquid Glass surfaces beyond the system ones.
 
 ### 12.4 Out of scope

@@ -23,7 +23,7 @@ import type { ListedAsset } from '@/core/api';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
 import { useMotionPreference } from '@/ui/motion';
-import { useListAppBar } from '@/ui/navigation';
+import { largeTitleScroll, useListAppBar } from '@/ui/navigation';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from '../row/RowFrame';
@@ -232,16 +232,20 @@ export function WatchlistList({
   );
 }
 
+// Under the iOS large title, the list keeps its title upright in right-to-left layouts.
 const styles = StyleSheet.create((theme) => ({
-  list: { flex: 1, backgroundColor: theme.colors.bg },
+  list: { flex: 1, backgroundColor: theme.colors.bg, ...largeTitleScroll.scroll },
   content: (top: number, bottom: number) => ({
     paddingTop: top,
     paddingBottom: theme.space[4] + bottom,
+    ...largeTitleScroll.content,
   }),
   // The empty view centers in the visible area, below Android's app bar, and grows past it at the
   // largest text sizes, so its action stays reachable above the capsule.
   emptyContent: (top: number, height: number | undefined) =>
-    height === undefined ? { flexGrow: 1 } : { paddingTop: top, minHeight: top + height },
+    height === undefined
+      ? { flexGrow: 1, ...largeTitleScroll.content }
+      : { paddingTop: top, minHeight: top + height, ...largeTitleScroll.content },
   emptyOver: (top: number, capsule: number) => ({
     ...StyleSheet.absoluteFillObject,
     top,

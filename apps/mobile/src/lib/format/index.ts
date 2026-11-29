@@ -5,10 +5,12 @@ export {
   isSameDay,
   type ChartTimeGranularity,
 } from './dates';
+export { inReadingOrder, isolated } from './bidi';
 export {
   DEFAULT_FORMATTING_LOCALES,
   FORMATTING_LOCALES,
   isFormattingLocale,
+  isRightToLeft,
   type FormattingLocale,
 } from './locales';
 export {

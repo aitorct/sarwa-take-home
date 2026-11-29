@@ -88,6 +88,7 @@ On iOS's accessibility sizes and Android's non-linear scaling up to 200%:
 - **The price column** is sized from the longest formatted value in the current locale. Spain writes "1234,56 US$", with no grouping for four-digit numbers and the currency after the number.
 - **The change** fits "−12,34 %", with the true minus sign, including the space Spanish puts before the percent sign.
 - **In right-to-left layouts** the row mirrors, prices and percentages stay left to right, and the vertical arrows don't mirror. Sparklines keep time flowing left to right, like the chart.
+- **Arabic** formats as ar-AE with Western digits, the currency after the number: "1,234.50 US$". Each price and percentage is a left-to-right block, so its sign stays left of its digits, and the row's change reads from the right, arrow first, so it shows as "+1.25% ▲". The symbol and the English name start at the right, like the Arabic text around them.
 
 ### Acceptance criteria
 
@@ -203,6 +204,14 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 - Range labels come from the catalog. Spanish uses 1D, 1S, 1M, 3M, 1A and 5A, so the segments stay equal in width.
 - The chart doesn't mirror. The native selector and header mirror on their own.
 - The header's title is the logo and the symbol in every language. In right-to-left layouts the logo stays at the symbol's start, the iOS title stays centered, the Android title starts after the mirrored back arrow, and the back button and star swap ends.
+- **In Arabic:**
+  - the identity line reads from the right, "Apple Inc. · التكنولوجيا", with the English name kept whole;
+  - the price starts at the right margin, with the identity and change lines, and reads left to right inside: "1,234.50 US$";
+  - the change line reads from the right as ▲, the amount, then the percentage in its parentheses;
+  - the market cap keeps Arabic order, "2.95 ترليون US$", reading from the right;
+  - the chart keeps its frame, from the left screen edge to the 16-point margin at the right, so its latest point stays clear of the edge;
+  - the range labels are Apple's Arabic abbreviations with Western digits, "1 ي", "1 أ", "1 ش", "3 ش", "1 س" and "5 س", and screen readers hear the full words with Arabic plural forms, such as "شهر واحد" and "3 أشهر";
+  - About's English description stays a left-aligned paragraph.
 
 ### Acceptance criteria
 
@@ -255,9 +264,11 @@ The same chrome and rows as Stocks, with the most recently starred stock first. 
 - **Pull to refresh:** the same as Stocks, and not offered while the list is empty.
 - **Live prices:** already live when the tab opens, because starred stocks stay subscribed for the session.
 
-### Spanish
+### Spanish and Arabic
 
 Spanish uses one short term, "Favoritos", in the tab, the menu items ("Añadir a Favoritos", "Quitar de Favoritos") and the empty state, because "Lista de seguimiento" doesn't fit a tab label.
+
+Arabic uses "قائمة المراقبة", the term Apple's Arabic guides use for watchlists, in the tab, the menu items ("إضافة إلى قائمة المراقبة", "إزالة من قائمة المراقبة") and the empty state. It fits the Android tab label at 200%, and the swipe actions keep the menu's verbs, "إضافة" and "إزالة".
 
 ### Acceptance criteria
 
@@ -411,7 +422,7 @@ On Android, the app draws Material Symbols as text from the outlined and filled 
 
 ## 7. Content direction
 
-These are directions, not final strings; each feature's catalog holds the final English and Spanish text.
+These are directions, not final strings; each feature's catalog holds the final English, Spanish and Arabic text. Arabic follows the glossary in [plan 011](../../plans/011-arabic-rtl.md#strings), in Modern Standard Arabic.
 
 | Element | Direction |
 |---|---|

@@ -1,6 +1,6 @@
 ---
 name: new-feature
-description: Scaffold a feature folder in apps/mobile/src/features that follows this project's conventions. Adds its public index.ts, a screen, English and Spanish catalogs registered for typed translation, and its route files. Use when a plan adds a feature area.
+description: Scaffold a feature folder in apps/mobile/src/features that follows this project's conventions. Adds its public index.ts, a screen, English, Spanish and Arabic catalogs registered for typed translation, and its route files. Use when a plan adds a feature area.
 ---
 
 # New feature
@@ -18,6 +18,7 @@ A feature is a folder in `apps/mobile/src/features/` with one public entry, `ind
 features/<name>/
   index.ts             the feature's only public entry
   <Name>Screen.tsx     the screen the routes render
+  locales/ar.json      Arabic strings, with the same keys
   locales/en.json      English strings
   locales/es.json      Spanish strings, with the same keys
   __tests__/           unit and component tests
@@ -26,17 +27,18 @@ features/<name>/
 - **`index.ts`** exports the catalogs and the screen, and anything else another feature may use:
 
   ```ts
+  import ar from './locales/ar.json';
   import en from './locales/en.json';
   import es from './locales/es.json';
 
-  /** The feature's English and Spanish catalogs, registered as its i18next namespace. */
-  export const priceAlertsCatalogs = { en, es };
+  /** The feature's English, Spanish and Arabic catalogs, registered as its i18next namespace. */
+  export const priceAlertsCatalogs = { en, es, ar };
 
   export { PriceAlertsScreen } from './PriceAlertsScreen';
   ```
 
-- **The screen** renders its scroll view or list first, with `contentInsetAdjustmentBehavior="automatic"`, so the iOS large title collapses with it. Styles use Unistyles' `StyleSheet.create` with the theme tokens, and text comes from `useTranslation('<name>')`.
-- **The catalogs** keep the same keys in both languages; `src/i18n.test.ts` checks them. Plurals use i18next's `_one` and `_other` suffixes, and Spanish may add `_many`.
+- **The screen** renders its scroll view or list first, with `contentInsetAdjustmentBehavior="automatic"`, so the iOS large title collapses with it. Under a large title, that scroll view spreads `largeTitleScroll.scroll` from `ui/navigation` into its style and `largeTitleScroll.content` into its content container's, or iOS 26 draws the title mirrored in Arabic. Styles use Unistyles' `StyleSheet.create` with the theme tokens, and text comes from `useTranslation('<name>')`.
+- **The catalogs** keep the same keys in every language; `src/i18n.test.ts` checks them. Plurals use i18next's `_one` and `_other` suffixes, Spanish may add `_many`, and Arabic takes all six forms: `_zero`, `_one`, `_two`, `_few`, `_many` and `_other`.
 
 ## 3. Register the catalogs
 

@@ -4,6 +4,7 @@ import { formatChartTime, formatTime, isSameDay } from '../dates';
 const TIMESTAMP = Date.UTC(2026, 10, 26, 14, 31);
 const US = { locale: 'en-US', hour12: true } as const;
 const ES = { locale: 'es-ES', hour12: false } as const;
+const AR = { locale: 'ar-AE-u-nu-latn', hour12: true } as const;
 
 describe('formatChartTime', () => {
   it.each([
@@ -14,6 +15,10 @@ describe('formatChartTime', () => {
     ['time', ES, '14:31'],
     ['date', ES, '26 nov'],
     ['monthYear', ES, 'nov 2026'],
+    ['time', AR, '2:31 م'],
+    ['weekdayTime', AR, 'الخميس 2:31 م'],
+    ['date', AR, '26 نوفمبر'],
+    ['monthYear', AR, 'نوفمبر 2026'],
   ] as const)('reads %s in %s', (granularity, options, expected) => {
     expect(formatChartTime(TIMESTAMP, granularity, { ...options, timeZone: 'UTC' })).toBe(expected);
   });
