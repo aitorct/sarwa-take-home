@@ -1,6 +1,9 @@
-<!-- BANNER: the animated banner in light and dark, with still versions for reduced motion (plan 012, task 4) -->
-
-<p align="center"><b>Live stocks, a chart for every range, and a watchlist.</b><br>A mini trading app, native on iOS and Android, built with Expo and React Native.</p>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/design/exports/brand/banner-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/exports/brand/banner-dark-animated.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/design/exports/brand/banner-light.png">
+  <img alt="Markets: live stocks, a chart for every range, and a watchlist" src="docs/design/exports/brand/banner-light-animated.png">
+</picture>
 
 <p align="center">
   <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo_SDK-58-2E4BFF?logo=expo&logoColor=white">
@@ -11,85 +14,103 @@
   <img alt="English, Spanish and Arabic" src="https://img.shields.io/badge/EN_·_ES_·_AR-3_languages-2E4BFF">
 </p>
 
-<!-- VIDEOS: iOS in English and iOS in Arabic, side by side (plan 012, task 6) -->
+<p align="center"><a href="#-run-it">Run it</a> · <a href="#-decisions">Decisions</a> · <a href="#-working-with-ai">Working with AI</a></p>
 
-<p align="center"><b>By the numbers:</b> 13 plans · 15 decision records · 14 pull requests · 1,106 tests · 4 end-to-end flows · 3 languages</p>
+<!-- VIDEOS: iOS in English and iOS in Arabic, side by side in a two-cell table (plan 012, task 6) -->
+
+**Reviewing?** 2 minutes: the videos and the highlights · 10 minutes: [`docs/ai-workflow.md`](docs/ai-workflow.md), then [plan 007's Outcome](plans/007-stock-detail.md#outcome) with [pull request #8](https://github.com/aitorct/sarwa-take-home/pull/8) · Deep dive: [plan 000](plans/000-approach.md), the [decision records](docs/decisions/README.md), the [design spec](docs/design/README.md) and [`CLAUDE.md`](CLAUDE.md)
+
+**By the numbers:** 13 plans · 15 decision records · 14 pull requests · 1,106 tests · 4 end-to-end flows
 
 ## ✨ Highlights
 
-**🎨 Product and design**
+**Product and design**
 
-- 🧭 **Native on each platform:** the system's Liquid Glass tab bar and segmented control on iOS 26, and Material 3's large flexible app bar and connected button group on Android, through [two local Jetpack Compose modules](apps/mobile/modules/).
-- 🌊 **A calm list and an expressive detail screen:** rows update in place without flashing, and the detail screen carries the motion: rolling digits, a morph between ranges, and a scrub with haptics.
-- 📶 **Honest about the connection:** one quiet status capsule driven by [the stream's health](docs/decisions/0011-market-reachability.md), with stale prices marked. The app never asks the user to retry; it reconnects on its own.
-- 🌍 **English, Español, العربية:** [Arabic](docs/decisions/0014-arabic-rtl.md) right to left with Western digits, a layout that follows the app's language, and [descriptions the server sends in that language](docs/decisions/0015-localized-descriptions.md).
-- ♿ **Accessible by default:** a sign and an arrow beside every color, [AA contrast](docs/design/tokens.md) in both themes, 44 pt and 48 dp touch targets, and the chart as one adjustable element for screen readers.
+- 📲 **Native on each platform:** Liquid Glass tabs and segmented control on iOS 26; on Android, Material 3's large flexible app bar and connected button group, through [two local Compose modules](apps/mobile/modules/).
+- 🌊 **A calm list and an expressive detail screen:** rows update in place without flashing, and the detail screen carries the motion: rolling digits, ranges that morph, and a scrub with haptics.
+- 🔗 **One stock, one truth:** a tick reaches the row, the Watchlist and the long-press preview in the same commit, and a star set anywhere shows everywhere at once.
+- 📶 **Honest about the connection:** one quiet status capsule, driven by [the stream's health](docs/decisions/0011-market-reachability.md), with stale prices marked. No connection state has a button: the stream reconnects on its own.
+- 🌍 **English, Español, العربية:** [Arabic](docs/decisions/0014-arabic-rtl.md) right to left with Western digits, a layout direction that follows the app's language, and [descriptions sent in that language](docs/decisions/0015-localized-descriptions.md).
+- ♿ **Accessible:** a sign and an arrow beside every color, [AA contrast](docs/design/tokens.md) in both themes, ticking prices read on focus rather than announced, and the chart as one adjustable element.
 
-**⚙️ Engineering**
+**Engineering**
 
-- ⚡ **A tick re-renders only the rows it changed:** quotes live in a store outside React, split per asset into slices read through `useSyncExternalStore`, and only rows on screen subscribe ([plan 005](plans/005-realtime-client.md#2-quotestore-keeps-each-assets-quote-in-three-slices)).
-- 🧮 **Money stays exact:** prices travel as [decimal strings](docs/decisions/0007-numbers.md) and are computed with big.js, negatives carry a true minus sign, and [FormatJS](docs/decisions/0009-number-formatting.md) supplies the `Intl` features Hermes lacks on iOS.
-- 📈 **Charts on Skia:** [Victory Native 43](docs/decisions/0004-charts.md), with every range resampled to 240 points that keep its high and low, and the morph and the scrub on the UI thread.
-- 🧩 **A current stack on the New Architecture:** React 19 with the React Compiler, Reanimated 4 and worklets, MMKV and Unistyles 3 on Nitro Modules, Pulsar haptics fired from worklets, and [Legend List v3](docs/decisions/0001-lists.md).
+- ⚡ **A tick re-renders only the rows whose stock changed:** quotes live in a store outside React, split per asset into slices read through `useSyncExternalStore`, so the list itself never re-renders on a tick ([plan 005](plans/005-realtime-client.md#2-quotestore-keeps-each-assets-quote-in-three-slices)).
+- 🧮 **Money stays exact:** prices travel as [decimal strings](docs/decisions/0007-numbers.md), computed with big.js and formatted by [FormatJS](docs/decisions/0009-number-formatting.md) without a float, with a true minus sign for every fall.
+- 📈 **Charts on Skia:** [Victory Native 43](docs/decisions/0004-charts.md), each range resampled to 240 points that keep its high and low; the morph, the scrub's cursor and its haptics run on the UI thread.
+- 🧩 **Each library for a reason:** [Legend List v3](docs/decisions/0001-lists.md), maintained and safe to recycle while rows tick; MMKV on Nitro Modules for synchronous storage; Unistyles 3 for typed theme tokens; Reanimated 4 and Pulsar, so haptics fire from worklets; and React 19 with the React Compiler.
 - 🧱 **Boundaries that hold:** [Zod contracts](packages/contracts/) shared by the app and the server, strict TypeScript, typed translation keys, and module boundaries and right-to-left rules enforced by lint.
-- 🛰 **A mock that behaves like a market:** a [seeded, deterministic market](apps/mock-server/README.md) with irregular ticks, a [versioned socket protocol](docs/decisions/0010-market-api.md), and a switch for every failure.
+- 🛰️ **A mock that behaves like a market:** a [seeded, deterministic market](apps/mock-server/README.md) with irregular ticks, a [versioned socket protocol](docs/decisions/0010-market-api.md), and runtime switches that fail, delay, hide, stall or drop any part of it.
 
-**🔁 Refined on evidence**
+**Refined on evidence**
 
-- **The chart stays still and ticks move the header,** as finance apps do ([plan 007](plans/007-stock-detail.md#outcome)).
-- **Rows stopped flashing on ticks,** so the list reads calmly ([plan 002](plans/002-design-spec.md#9-rows-update-in-place-with-no-tint)).
-- **Watching moved from a star in every row to a swipe,** leaving dense rows with fewer targets ([plan 002](plans/002-design-spec.md)).
-- **Connection banners became one capsule** that explains the connection in one place ([plan 002](plans/002-design-spec.md)).
-- **The Biggest moves leaders change only past a margin and a hold,** so the tiles never flicker ([plan 009](plans/009-brand-platform-polish.md#3-the-leaders-follow-the-whole-market-with-a-margin-and-a-hold)).
-
-**✅ Proof**
-
-- 1,106 tests, four Argent flows that pass twice in a row on release builds of both platforms, and [performance measured](#-quality) against the goals.
-- The [design spec](docs/design/README.md) came before the code, every unit of work has a [plan](plans/README.md), and every pull request was reviewed by agents and checked on device.
+- **A moving chart → a still one:** ticks move the header while the line stays put, as finance apps do; 0 changed chart pixels over 12 seconds of ticks ([plan 007](plans/007-stock-detail.md#outcome)).
+- **A star button in every row → swipe to watch,** as in Mail, so dense rows keep fewer targets ([plan 002](plans/002-design-spec.md#10-rows-show-the-watched-state-and-watching-from-a-list-is-a-swipe)).
+- **A tint on every tick → rows that update in place,** since a flash per second per stock was noise ([plan 002](plans/002-design-spec.md#9-rows-update-in-place-with-no-tint)).
+- **Segmented buttons with checkmarks → Material 3's connected button group,** rendered through a local module once the emulator showed Expo UI's version reading like a filter ([plan 003](plans/003-foundation.md#ai-notes)).
+- **14 late frames → none:** resting sparklines dropped their shared values after a release profile traced Android's late frames during Watchlist removals to Skia redraws ([plan 008](plans/008-watchlist.md#outcome)).
 
 ## 📱 Screens
 
-The design spec next to the finished app. The spec is the [Markets design system](https://claude.ai/artifact/3eXEM19eUHrM6nH2j19EyU) and its [mockups](https://claude.ai/artifact/S6AxbqfBrABGNyQCetfz1i), and what ships with the project is its v1.
+The design spec came first, and the app was built to it; both ship as v1. The spec lives in [`docs/design/`](docs/design/README.md), with its [design system](https://claude.ai/artifact/3eXEM19eUHrM6nH2j19EyU) and [mockups](https://claude.ai/artifact/S6AxbqfBrABGNyQCetfz1i).
 
-<!-- SCREENS: design spec, app and Arabic rows for Stocks and the detail screen on iOS light and Android dark (plan 012, task 7) -->
+<table>
+  <tr><td colspan="4" align="center"><b>Design spec, before the code</b></td></tr>
+  <tr>
+    <td><img src="docs/design/exports/mockups/stocks-ios-light.png" alt="Stocks on iOS in light, from the design spec" width="180"></td>
+    <td><img src="docs/design/exports/mockups/stock-detail-ios-light.png" alt="Stock detail on iOS in light, from the design spec" width="180"></td>
+    <td><img src="docs/design/exports/mockups/stocks-android-dark.png" alt="Stocks on Android in dark, from the design spec" width="180"></td>
+    <td><img src="docs/design/exports/mockups/stock-detail-android-dark.png" alt="Stock detail on Android in dark, from the design spec" width="180"></td>
+  </tr>
+  <tr><td colspan="4" align="center"><b>The app, as it ships</b></td></tr>
+  <!-- SCREENS: the same four screens from the release builds (plan 012, task 7) -->
+</table>
 
-<!-- VIDEO: Android (plan 012, task 6) -->
+<!-- VIDEO: Android beside the Watchlist on iOS in light and Android in dark (plan 012, tasks 6 and 7) -->
 
-<sub>Prices are simulated. The logos identify the companies and belong to their owners.</sub>
+<!-- DETAILS: Spanish, Arabic and the largest text size (plan 012, task 7) -->
+
+<sub>Prices are simulated. The logos identify the companies and belong to their owners, as [their sources](apps/mock-server/logos/SOURCES.md) record.</sub>
 
 ## 🚀 Run it
 
-You need [nvm](https://github.com/nvm-sh/nvm), pnpm 12 (`npm install -g pnpm@12.23.0`), Xcode with the iOS 27.2 simulator runtime and CocoaPods, and Android Studio with `ANDROID_HOME` and `JAVA_HOME` set, as [`CLAUDE.md`](CLAUDE.md#commands) lists.
+You need macOS with [nvm](https://github.com/nvm-sh/nvm), Xcode 27.2 with an iOS 26 or later simulator, and Android Studio 2025.3 with an emulator (checked on API 37), with `ANDROID_HOME` and `JAVA_HOME` set as [`CLAUDE.md`](CLAUDE.md#commands) lists.
 
 ```sh
-nvm use && pnpm install
+nvm install && npm install -g pnpm@12.23.0 && pnpm install
 pnpm server     # terminal 1: the simulated market on port 4000
-pnpm ios        # terminal 2: builds and opens the app; or pnpm android
+pnpm ios        # terminal 2, with a simulator booted; or pnpm android, with an emulator running
 ```
 
-⚡ **No native build?** With `pnpm server` running, install the prebuilt [`v1.0.0` release](../../releases/latest) on a booted iOS 26+ simulator (`xcrun simctl install booted Markets.app`) or an Android emulator (`adb install markets.apk`).
+**No native build?** With `pnpm server` running, download the [`v1.0.0` release](https://github.com/aitorct/sarwa-take-home/releases/tag/v1.0.0), then unzip `Markets.app` and run `xcrun simctl install booted Markets.app` on an iOS 26 or later simulator, or `adb install markets.apk` on an emulator. Release builds read the server on port 4000 of the same Mac.
 
-**🎛 Things to try** while the app runs:
+**Things to try:**
 
-| Command | What you'll see |
+| Try | What you'll see |
 |---|---|
-| `pnpm market disconnect` | The socket drops and comes back within seconds |
-| `pnpm market switches '{"stall":true}'` | "Reconnecting…", then "Can't reach the market" with stale prices; `pnpm market reset` brings it back |
-| `pnpm market switches '{"fail":["history:1W"]}'` | The 1W chart fails on its own while every other range works |
-| `pnpm market switches '{"delay":{"list":3000}}'` | Skeletons on a pull to refresh |
-| `xcrun simctl openurl booted markets://gallery` | Every shared component in every state (development builds) |
+| Swipe a row toward the trailing edge, or tap the star on a stock's screen | It joins the Watchlist, and its star shows everywhere at once |
+| Long-press a row | The row's menu, and on iOS the week's preview |
+| Press and hold the chart, then slide | The price at any moment, with haptics at the high and low on a phone |
+| Switch the system to dark | The theme follows, live |
+| `pnpm market switches '{"stall":true}'` | "Reconnecting…", then "Can't reach the market" with prices marked stale; `pnpm market reset` brings it back |
+| `pnpm market switches '{"fail":["history:1W"]}'`, then pick 1W on a stock you haven't opened | "Couldn't load this period" with Try again, after a few retries, while the header stays live |
+| `pnpm market switches '{"delay":{"list":3000}}'`, then quit and reopen the app | Skeletons for 3 seconds, fading into the rows |
+| `pnpm market disconnect` | Nothing, by design: the stream reconnects within the 3-second grace, so prices keep ticking |
+| `xcrun simctl openurl booted markets://gallery` | Every shared component in every state, on a development build |
+
+Each `switches` call replaces the last one, and `pnpm market reset` turns them all off.
 
 <details>
-<summary>🌍 Spanish and Arabic</summary>
+<summary>Spanish and Arabic</summary>
 
-- **iOS:** Settings › Apps › Markets › Language, or launch with `-AppleLanguages "(ar)" -AppleLocale ar_AE`.
+- **iOS:** Settings › Apps › Markets › Language, or `xcrun simctl launch booted com.aitorct.markets -AppleLanguages "(ar)" -AppleLocale ar_AE`.
 - **Android:** `adb shell cmd locale set-app-locales com.aitorct.markets --locales ar-AE`, or `es-ES`.
 
-The app follows its own language, not the phone's. When the language changes, the app applies it on return, reloading once to flip the layout's direction. The agent wrote and reviewed the Arabic copy ([plan 011](plans/011-arabic-rtl.md#9-the-agent-writes-and-reviews-the-arabic-copy)).
+The layout direction follows the app's language, not the phone's. A change of language applies when you return to the app, which reloads once to flip the direction. The Arabic copy follows Apple's Arabic terms; the agent wrote it and reviewed it on screenshots of every screen ([plan 011](plans/011-arabic-rtl.md#9-the-agent-writes-and-reviews-the-arabic-copy)).
 </details>
 
 <details>
-<summary>🧰 More commands</summary>
+<summary>More commands</summary>
 
 | Command | What it does |
 |---|---|
@@ -97,30 +118,12 @@ The app follows its own language, not the phone's. When the language changes, th
 | `pnpm typecheck`, `pnpm lint`, `pnpm test` | Every package's checks |
 | `pnpm e2e --platform ios` | The four Argent flows on a release build, as [their README](.argent/e2e/README.md) describes |
 | `pnpm market tail AAPL --seconds 30` | Prints a socket's frames |
+| `adb shell am start -a android.intent.action.VIEW -d markets://gallery` | The gallery on Android |
 
 The mock server's [README](apps/mock-server/README.md) lists every flag and how to reach each state.
 </details>
 
-## 🧭 Decisions
-
-Each lasting decision has a [record](docs/decisions/README.md) with the alternatives considered.
-
-| Area | Decision | Why |
-|---|---|---|
-| App | Expo SDK 58 with development builds | MMKV, Unistyles and the local Compose modules need native code that Expo Go doesn't include |
-| Chrome | Native tabs and stack, Expo UI controls, local modules where Expo UI stops | The app feels at home on each platform ([plan 000](plans/000-approach.md#3-decision-native-chrome-shared-content)) |
-| Live data | WebSocket, `MarketStream` and `QuoteStore` outside React | Ticks never pass through React state or the query cache ([0002](docs/decisions/0002-live-data.md), [0011](docs/decisions/0011-market-reachability.md)) |
-| API | REST plus a versioned socket protocol, Zod contracts shared with the server | Every payload is validated at the boundary ([0010](docs/decisions/0010-market-api.md)) |
-| Lists | Legend List v3 for Stocks; one animated card for the Watchlist | Fast flings on Stocks; removals that close up on the UI thread ([0001](docs/decisions/0001-lists.md), [0012](docs/decisions/0012-watchlist-list.md)) |
-| Charts | Victory Native on Skia, with the app's own morph and scrub | Custom drawing and gestures on both platforms ([0004](docs/decisions/0004-charts.md)) |
-| State | TanStack Query for fetched data, Zustand on MMKV for the watchlist | Each kind of state has one home ([0003](docs/decisions/0003-client-state.md)) |
-| Styling | Unistyles 3 with tokens from the design spec | A theme switch updates native views without re-rendering the live rows ([0005](docs/decisions/0005-styling.md)) |
-| Numbers | Decimal strings with big.js, formatted by FormatJS | Money is never a float ([0007](docs/decisions/0007-numbers.md), [0009](docs/decisions/0009-number-formatting.md)) |
-| Languages | i18next, ar-AE with Western digits, a direction that follows the app's language | Three languages from one catalog per feature ([0006](docs/decisions/0006-localization.md), [0014](docs/decisions/0014-arabic-rtl.md), [0015](docs/decisions/0015-localized-descriptions.md)) |
-| Logos | From the API, cached by `expo-image` and keyed by the stock's id | A recycled row never shows another company's logo ([0013](docs/decisions/0013-company-logos.md)) |
-| Testing | Jest, Testing Library, Vitest, and Argent flows on release builds | Logic in tests, journeys on devices ([0008](docs/decisions/0008-testing.md)) |
-
-## 🏗 How it fits
+## 🏗️ How it fits
 
 ```mermaid
 flowchart LR
@@ -130,76 +133,107 @@ flowchart LR
   end
   REST -- validated by contracts --> Query[TanStack Query]
   WS -- validated by contracts --> Stream[MarketStream]
-  Query -- seeds --> Store[QuoteStore]
+  Query -- seeds prices --> Store[QuoteStore]
   Stream --> Store
-  Stream --> Status[Connection health]
-  Store -- per-asset slices --> UI[Rows, header and chart]
-  Status --> Capsule[Status capsule]
+  Query -- names, history and descriptions --> UI[Rows, header and chart]
+  Store -- per-asset slices --> UI
+  Stream --> Health[Connection health]
+  Network[expo-network] --> Health
+  Health --> Capsule[Status capsule]
+  Health -- reachable or not --> Query
   Watch[Watchlist: Zustand on MMKV] --> UI
+  Watch -- keeps its stocks subscribed --> Stream
 ```
 
 The app's code lives in `apps/mobile/src/`, split into routes, features, `core`, `ui` and `lib`, with the boundaries between them [enforced by lint](CLAUDE.md#architecture-rules).
 
+## 🧭 Decisions
+
+Each lasting decision has a [record](docs/decisions/README.md) with the alternatives considered.
+
+| Area | Decision | Why |
+|---|---|---|
+| Platforms | iOS 26 and later, and Android | The design is built on Liquid Glass and iOS 26's scroll-edge effect; earlier versions would each need a non-glass surface |
+| App | Expo SDK 58 with development builds | Expo Router's native tabs and Expo UI's native controls, with the native modules Expo Go doesn't include ([plan 000](plans/000-approach.md#3-decision-native-chrome-shared-content)) |
+| Backend | A local mock server, seeded and deterministic | It behaves like a real provider, with latency, irregular ticks, reconnects and failure switches, and shows the same market on every machine ([0010](docs/decisions/0010-market-api.md)) |
+| Live data | WebSocket, with `MarketStream` and `QuoteStore` outside React | Ticks never pass through React state or the query cache ([0002](docs/decisions/0002-live-data.md), [0011](docs/decisions/0011-market-reachability.md)) |
+| API | REST plus a versioned socket protocol, with Zod contracts shared by both sides | Every payload is validated at the boundary ([0010](docs/decisions/0010-market-api.md)) |
+| Lists | Legend List v3 for Stocks; one animated card for the Watchlist | Actively maintained, with opt-in recycling; removals that close up on the UI thread ([0001](docs/decisions/0001-lists.md), [0012](docs/decisions/0012-watchlist-list.md)) |
+| Charts | Victory Native on Skia, with the app's own morph and scrub | Custom drawing and gestures on both platforms ([0004](docs/decisions/0004-charts.md)) |
+| State | TanStack Query for fetched data, Zustand on MMKV for the watchlist | Each kind of state has one home ([0003](docs/decisions/0003-client-state.md)) |
+| Styling | Unistyles 3 with the design spec's tokens | Typed tokens and up and down variants, with light and dark reaching plain views from its C++ core ([0005](docs/decisions/0005-styling.md)) |
+| Numbers | Decimal strings with big.js, formatted by FormatJS | Money is computed and formatted exactly; floats only place chart points ([0007](docs/decisions/0007-numbers.md), [0009](docs/decisions/0009-number-formatting.md)) |
+| Languages | i18next with typed keys; ar-AE with Western digits | Each feature owns its catalogs, and the layout direction follows the app's language ([0006](docs/decisions/0006-localization.md), [0014](docs/decisions/0014-arabic-rtl.md), [0015](docs/decisions/0015-localized-descriptions.md)) |
+| Logos | From the API, cached by `expo-image` and keyed by the stock's id | The backend owns each company's mark, and a recycled row never shows another's logo ([0013](docs/decisions/0013-company-logos.md)) |
+| Testing | Jest, Testing Library, Vitest, and Argent flows on release builds | Logic in tests, journeys on devices ([0008](docs/decisions/0008-testing.md)) |
+
 ## 🤖 Working with AI
 
-Built with Claude Code, one plan at a time: 📝 plan, 🧑‍⚖️ agent reviews, 🔨 small commits, 📱 checks on device with Argent, 🔍 code review, 🧾 Outcome and AI notes. [`docs/ai-workflow.md`](docs/ai-workflow.md) tells how it went, including where the AI was wrong and how that was caught.
+Built with Claude Code, one plan per pull request, some in parallel worktrees with their own devices: plan → agent reviews → small commits → checks on device with Argent → code review → Outcome and AI notes. [`docs/ai-workflow.md`](docs/ai-workflow.md) tells how it went, where the loop was scaled down, and where the AI was wrong and how that was caught.
 
 | Piece | Where | What it does |
 |---|---|---|
-| Guide | [`CLAUDE.md`](CLAUDE.md) | The order of authority, architecture rules and conventions every agent follows |
-| Rules | [`.claude/rules/`](.claude/rules/) | Load only when an agent edits matching files, such as the realtime layer or the mock server |
+| Guide and hooks | [`CLAUDE.md`](CLAUDE.md), [`.claude/settings.json`](.claude/settings.json) | The order of authority, architecture rules and conventions; Prettier on every edit and a typecheck when a turn changes code |
+| Rules | [`.claude/rules/`](.claude/rules/) | Load when an agent works on matching files, such as the realtime layer or the mock server |
 | Subagents | [`.claude/agents/`](.claude/agents/) | Product manager, product designer, motion designer, staff engineer and standards reviewer, read-only |
-| Skills | [`.claude/skills/`](.claude/skills/) | Writing plans, checking on device, scaffolding features, performance checks and charts |
-| Third-party skills | [`skills-lock.json`](skills-lock.json) | Expo, Callstack and Unistyles, pinned to a commit |
-| Hooks | [`.claude/settings.json`](.claude/settings.json) | Prettier on every edit, a typecheck at the end of each turn |
+| Skills | [`.claude/skills/`](.claude/skills/), [`skills-lock.json`](skills-lock.json) | Plans, device checks, scaffolding, performance and charts; Expo, Callstack and Unistyles skills pinned to a commit |
 | Argent | [`.argent/`](.argent/) | Drives the simulators and emulators for checks, profiling, flows and these videos |
-| Plans and records | [`plans/`](plans/README.md), [`docs/decisions/`](docs/decisions/README.md) | Every unit of work planned, reviewed and closed with its AI notes |
+| Plans and records | [`plans/`](plans/README.md), [`docs/decisions/`](docs/decisions/README.md) | Every unit of work planned and closed with its AI notes, and every lasting decision recorded |
 
-**💬 Prompts to try** in your own clone, with Claude Code or any agent:
+**Prompts to try** in your own clone, with Claude Code or another agent:
+
+```text
+Read the AI notes in each plan's Outcome. Where was the AI wrong, and how was each mistake caught?
+```
+
+```text
+Trace one live price from apps/mock-server to a row on the Stocks screen. Which files does it pass through, and where is it validated?
+```
+
+```text
+Check the README's highlights against the code, the records and the measured numbers. Is anything overstated?
+```
+
+<details>
+<summary>More prompts, using the project's subagents and skills</summary>
 
 | Prompt | Needs |
 |---|---|
-| Read the AI notes in each plan's Outcome. Where was the AI wrong, and how was each mistake caught? | The clone |
 | Which decisions did Aitor challenge or overrule, and what changed as a result? Cite the plans. | The clone |
-| Trace one live price from `apps/mock-server` to a row on the Stocks screen. Which files does it pass through, and where is it validated? | The clone |
-| Check the README's highlights against the code, the records and the measured numbers. Is anything overstated? | The clone |
-| Use the `staff-engineer` subagent to challenge record 0002 against current sources. | Claude Code |
-| Use the `standards-reviewer` subagent on the diff of pull request #9. | Claude Code, `gh` |
-| With the server and the app running, use the `verify-on-device` skill to check the detail screen in Arabic on the iOS simulator. | Claude Code, Argent, a simulator |
+| Use the `staff-engineer` subagent to challenge record 0002 against current sources. | Claude Code, with web access |
+| Use the `standards-reviewer` subagent on the diff from `88dc8a3` to `0164f6b`. | Claude Code |
+| With the server and the app running, use the `verify-on-device` skill to check the detail screen in Arabic on the iOS simulator. | Claude Code, and a simulator running the development build from `pnpm ios` |
+| Use the `write-plan` skill to draft a plan for search on Stocks, then have the `product-manager` subagent review it. | Claude Code |
+</details>
 
 ## ✅ Quality
 
-- 🧪 **1,106 tests:** 885 in the app, 147 in the mock server and 74 in the contracts.
-- 🧱 **Lint as architecture:** module boundaries, translation keys, start and end over left and right, and import rules, run on every commit.
-- 🤖 **Four Argent flows,** one per core journey, passing twice in a row on release builds of both platforms with `pnpm e2e`.
-- 📱 **Checked on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel 10 Pro emulator (API 37).** A pass on phones would add the feel of the haptics and springs, as [`motion.md`](docs/design/motion.md#62-what-a-pass-on-phones-adds) lists.
+- **1,106 tests:** 885 in the app with Jest and Testing Library, 147 in the mock server and 74 in the contracts with Vitest.
+- **Lint as architecture:** module boundaries, raw strings, start and end over left and right, and imports, checked on every commit.
+- **Four Argent flows,** one per core journey, passing twice in a row on release builds of both platforms with `pnpm e2e`.
+- **Checked on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel 10 Pro emulator (API 37).** A pass on phones would add the feel of the haptics and springs, and VoiceOver on a device, as [`motion.md`](docs/design/motion.md#62-what-a-pass-on-phones-adds) lists.
 
 <details>
-<summary>⚡ Performance on release builds</summary>
+<summary>Performance on release builds</summary>
 
-<!-- PERFORMANCE: plan 010's table, with the iOS detail trace re-run (plan 012, task 8) -->
+<!-- PERFORMANCE: plan 010's measured goals, with the iOS detail trace re-run (plan 012, task 8) -->
 
 </details>
 
-## 🗺 Where to look
-
-| Time | Start here |
-|---|---|
-| 2 minutes | The videos and the highlights |
-| 10 minutes | [Plan 000](plans/000-approach.md), then one plan end to end, such as [007, the stock detail](plans/007-stock-detail.md) with its [pull request](https://github.com/aitorct/sarwa-take-home/pull/8), and [`docs/ai-workflow.md`](docs/ai-workflow.md) |
-| Deep dive | The [decision records](docs/decisions/README.md), the [design spec](docs/design/README.md), [`CLAUDE.md`](CLAUDE.md) and [`.claude/`](.claude/) |
-
 <details>
-<summary>📁 Repository layout</summary>
+<summary>Repository layout</summary>
 
 ```
 apps/mobile/          The Expo app, with Expo Router
 apps/mobile/modules/  Local Expo modules: Android's connected button group and large app bar
+apps/mobile/plugins/  Local config plugins, such as Android's network security config
 apps/mock-server/     The simulated market: REST and WebSocket
 packages/contracts/   Zod schemas and types shared by the app and the server
 plans/                One plan per unit of work, with its Outcome and AI notes
 docs/                 The brief, decision records, the design spec and the AI workflow
 .claude/              Settings, rules, subagents and skills
-.argent/              End-to-end flows and the demo recordings' flows
+.agents/skills/       Installed third-party skills, pinned in skills-lock.json
+.argent/              The end-to-end flows and the flows that record the demo videos
+.github/              The pull request template
 ```
 </details>
