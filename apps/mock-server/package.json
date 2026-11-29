@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/accepts": "5.0.7",
     "@fastify/websocket": "11.3.7",
     "@markets/contracts": "workspace:*",
     "fastify": "5.12.8",

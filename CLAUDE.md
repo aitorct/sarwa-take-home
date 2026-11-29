@@ -46,11 +46,11 @@ Each area's record:
 | Client state and storage | [0003](docs/decisions/0003-client-state.md) |
 | Charts | [0004](docs/decisions/0004-charts.md) |
 | Styling | [0005](docs/decisions/0005-styling.md) |
-| Localization | [0006](docs/decisions/0006-localization.md), and [0014](docs/decisions/0014-arabic-rtl.md) for Arabic and the layout direction |
+| Localization | [0006](docs/decisions/0006-localization.md), [0014](docs/decisions/0014-arabic-rtl.md) for Arabic and the layout direction, and [0015](docs/decisions/0015-localized-descriptions.md) for descriptions in the app's language |
 | Numbers | [0007](docs/decisions/0007-numbers.md) |
 | Testing | [0008](docs/decisions/0008-testing.md) |
 | Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
-| Market API | [0010](docs/decisions/0010-market-api.md) |
+| Market API | [0010](docs/decisions/0010-market-api.md), and [0015](docs/decisions/0015-localized-descriptions.md) for the descriptions' language |
 | Market reachability | [0011](docs/decisions/0011-market-reachability.md) |
 | Company logos | [0013](docs/decisions/0013-company-logos.md) |
 
@@ -94,10 +94,10 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 - **TypeScript strict.** Every inbound message and payload is validated against `contracts` before the app uses it.
 - **Workspace packages:** `contracts` and the mock server ship TypeScript source that Node runs with type stripping, so relative imports name their `.ts` file, syntax stays erasable, with no enums, namespaces or parameter properties, and type imports say `import type`. `contracts` imports only Zod and no Node module, and `contracts` and the mock server declare what they import; lint enforces both. The API they share is in the [market API record](docs/decisions/0010-market-api.md).
 - **Numbers:** prices and money travel as decimal strings at each asset's precision and are computed with big.js. Plain numbers appear only where exactness can't show, such as chart coordinates and animations. See the [numbers record](docs/decisions/0007-numbers.md).
-- **Text:** every user-facing string, accessibility labels included, comes from the feature's English, Spanish and Arabic catalogs through typed i18next keys; Arabic plurals take all six forms. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`, which writes a true minus sign, U+2212 (`MINUS`), for every negative number, so a fall never shows a hyphen. Arabic formats as ar-AE with Western digits, through the tag `ar-AE-u-nu-latn`. See the [localization record](docs/decisions/0006-localization.md), the [number formatting record](docs/decisions/0009-number-formatting.md) and the [Arabic record](docs/decisions/0014-arabic-rtl.md).
+- **Text:** every user-facing string, accessibility labels included, comes from the feature's English, Spanish and Arabic catalogs through typed i18next keys; Arabic plurals take all six forms. Stock descriptions are the one text the server translates: the API client sends the app's language as `Accept-Language` with every request, and the detail says which language its description came in, as the [descriptions record](docs/decisions/0015-localized-descriptions.md) decides. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`, which writes a true minus sign, U+2212 (`MINUS`), for every negative number, so a fall never shows a hyphen. Arabic formats as ar-AE with Western digits, through the tag `ar-AE-u-nu-latn`. See the [localization record](docs/decisions/0006-localization.md), the [number formatting record](docs/decisions/0009-number-formatting.md) and the [Arabic record](docs/decisions/0014-arabic-rtl.md).
 - **RTL-ready layout:**
   - styles use start and end, never left or right;
-  - text alignment stays on its default, which React Native resolves to the layout's start whatever the script, so an English name or a number in Arabic still sits at the right; a box that sets `direction: 'ltr'`, such as the rolling digits, hugs its content at the start; an English paragraph, such as About's description, sets `direction: 'ltr'`; empty and error states center;
+  - text alignment stays on its default, which React Native resolves to the layout's start whatever the script, so an English name or a number in Arabic still sits at the right; a box that sets `direction: 'ltr'`, such as the rolling digits, hugs its content at the start; a paragraph from the server takes its own language's direction through `textDirectionOf` in `core/i18n`, as both its `direction` and its `writingDirection`, since iOS aligns a paragraph by the app's language otherwise, so About's description reads right to left in Arabic and stays left to right when the server sends English; empty and error states center;
   - directional icons such as chevrons and back arrows mirror, while logos, checkmarks and the chart don't;
   - horizontal animations and swipe directions follow the layout direction;
   - prices, changes and percentages stay left to right inside RTL text: in a right-to-left locale `lib/format` returns them in a left-to-right isolate, and a line that composes an arrow with values goes through `inReadingOrder`, an English name inside an Arabic line through `isolated`;
@@ -119,6 +119,8 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 ## Workflow
 
 One plan, one pull request, as described in [plan 000, section 10](plans/000-approach.md#10-workflow-one-plan-one-pr). The `write-plan` skill holds the templates, numbering and lifecycle.
+
+A small change that needs no architecture or product review may skip the plan, as that section allows: it goes on a branch named for its commit type and scope, such as `feat/localized-descriptions`, still adds a decision record when it changes a decision, and its pull request carries the AI notes and links that record, if there is one.
 
 1. Draft the plan in plan mode, which writes into `plans/`, then refine and approve it. Plans that shape the architecture or the product are also reviewed by the `staff-engineer` and `product-manager` subagents.
 2. Create the branch `plan/NNN-slug` and commit the plan first, with any decision records it adds.

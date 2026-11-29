@@ -10,11 +10,12 @@ import { describe, expect, it } from 'vitest';
 
 import { createLatency } from './latency.ts';
 import { testApp, testMarket, TEST_NOW } from './testing.ts';
+import { UNIVERSE } from './universe.ts';
 
 const { app, waits } = testApp({ latency: () => 120 });
 
-async function get(url: string) {
-  return app.inject({ method: 'GET', url });
+async function get(url: string, headers: Record<string, string> = {}) {
+  return app.inject({ method: 'GET', url, headers });
 }
 
 describe('GET /assets', () => {
@@ -52,6 +53,58 @@ describe('GET /assets/:id', () => {
   it('keeps the id apart from the symbol', async () => {
     const detail = AssetDetail.parse((await get('/assets/BRK-B')).json());
     expect(detail.symbol).toBe('BRK.B');
+  });
+
+  describe('the description’s language', () => {
+    const apple = UNIVERSE.find((asset) => asset.id === 'AAPL')!.description;
+    // The raw body and headers, since the contract reads a missing language as English too.
+    const detailIn = async (headers: Record<string, string>) => {
+      const response = await get('/assets/AAPL', headers);
+      expect(response.statusCode).toBe(200);
+      const raw = response.json<{ descriptionLanguage: unknown }>();
+      const detail = AssetDetail.parse(raw);
+      expect(raw.descriptionLanguage).toBe(detail.descriptionLanguage);
+      expect(response.headers['content-language']).toBe(detail.descriptionLanguage);
+      expect(response.headers.vary).toBe('Accept-Language');
+      return detail;
+    };
+
+    it.each([
+      ['ar', 'ar'],
+      ['ar-AE', 'ar'],
+      ['es', 'es'],
+      ['es-MX', 'es'],
+      ['en-GB', 'en'],
+      ['fr, es;q=0.8, en;q=0.5', 'es'],
+      ['en;q=0.2, ar', 'ar'],
+    ] as const)('follows Accept-Language %s', async (header, language) => {
+      const detail = await detailIn({ 'accept-language': header });
+      expect(detail.descriptionLanguage).toBe(language);
+      expect(detail.description).toBe(apple[language]);
+    });
+
+    it.each([
+      ['no header', {}],
+      ['a wildcard', { 'accept-language': '*' }],
+      ['a language it lacks', { 'accept-language': 'fr-FR, de;q=0.9' }],
+      ['a malformed header', { 'accept-language': ';;;q=x' }],
+    ])('answers English for %s', async (_name, headers) => {
+      const detail = await detailIn(headers);
+      expect(detail.descriptionLanguage).toBe('en');
+      expect(detail.description).toBe(apple.en);
+    });
+
+    it('sends every stock’s description in each language, valid against the contract', async () => {
+      for (const language of ['en', 'es', 'ar'] as const) {
+        for (const id of testMarket().ids) {
+          const response = await get(`/assets/${id}`, { 'accept-language': language });
+          AssetDetail.parse(response.json());
+          expect(response.json<{ descriptionLanguage: unknown }>().descriptionLanguage).toBe(
+            language,
+          );
+        }
+      }
+    });
   });
 
   it.each([

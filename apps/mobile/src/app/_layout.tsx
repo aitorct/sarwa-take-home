@@ -10,7 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet, UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
 
 import { apiConfig } from '@/core/config';
-import { useDirectionReloadPending } from '@/core/i18n';
+import { getDeviceSettings, useDirectionReloadPending } from '@/core/i18n';
 import { createMarket, MarketProvider } from '@/core/market';
 import {
   useAnnouncement,
@@ -33,6 +33,7 @@ import { StatusCapsule, type CapsuleContent } from '@/ui/status';
 function newMarket() {
   return createMarket({
     config: apiConfig,
+    language: getDeviceSettings().language,
     timings: {
       minDwellMs: delay.capsuleMinDwell,
       liveConfirmMs: delay.liveConfirm,

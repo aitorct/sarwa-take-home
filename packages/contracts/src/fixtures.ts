@@ -59,6 +59,7 @@ export const assetListResponse: AssetListResponse = { assets: [assetListItem] };
 export const assetDetail: AssetDetail = {
   ...asset,
   description: 'Designs the iPhone, the Mac and the services that run on them.',
+  descriptionLanguage: 'en',
   quote,
 };
 

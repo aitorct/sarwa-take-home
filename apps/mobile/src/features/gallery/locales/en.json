@@ -181,7 +181,14 @@
     "starNote": "On iOS the header star is the system's bar button with SF Symbols, so it shows only in a stock's navigation bar.",
     "skeleton": "Detail skeleton",
     "fetching": "Fetching",
-    "waiting": "Waiting"
+    "waiting": "Waiting",
+    "about": "Description",
+    "aboutTranslated": "In the app's language",
+    "aboutFallback": "English fallback",
+    "aboutLoading": "Loading",
+    "aboutFailed": "Failed",
+    "aboutNote": "The server sends the description in the app's language, or in English when it has no translation. Every stock is translated, so the English fallback shows only here.",
+    "aboutSample": "Designs the iPhone, Mac, iPad and Apple Watch, and runs services such as the App Store, iCloud and Apple Music."
   },
   "watchlist": {
     "title": "Watchlist removal",

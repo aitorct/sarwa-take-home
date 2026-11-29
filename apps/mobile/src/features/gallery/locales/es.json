@@ -181,7 +181,14 @@
     "starNote": "En iOS, la estrella de la cabecera es el botón del sistema con SF Symbols, así que solo aparece en la barra de navegación de una acción.",
     "skeleton": "Esqueleto del detalle",
     "fetching": "Cargando",
-    "waiting": "Esperando"
+    "waiting": "Esperando",
+    "about": "Descripción",
+    "aboutTranslated": "En el idioma de la app",
+    "aboutFallback": "Inglés de respaldo",
+    "aboutLoading": "Cargando",
+    "aboutFailed": "Error",
+    "aboutNote": "El servidor envía la descripción en el idioma de la app, o en inglés cuando no tiene traducción. Todas las acciones están traducidas, así que el inglés de respaldo solo aparece aquí.",
+    "aboutSample": "Diseña el iPhone, el Mac, el iPad y el Apple Watch, y ofrece servicios como App Store, iCloud y Apple Music."
   },
   "watchlist": {
     "title": "Quitar de Favoritos",

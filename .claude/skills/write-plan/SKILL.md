@@ -5,7 +5,7 @@ description: Write, number, save and close plans and decision records for this p
 
 # Plans and decision records
 
-Every unit of work starts as a plan in `plans/`, and every lasting decision lives in a record in `docs/decisions/`. The workflow behind them is described in [plan 000, section 10](../../../plans/000-approach.md#10-workflow-one-plan-one-pr). Writing style is set by the `docs.md` rule, which loads when you edit these files.
+Every unit of work starts as a plan in `plans/`, and every lasting decision lives in a record in `docs/decisions/`. A small change that needs no architecture or product review may skip the plan, as plan 000, section 10, describes under Small changes; a record it adds then names its pull request under Decided in, and the pull request carries the AI notes. The workflow behind them is described in [plan 000, section 10](../../../plans/000-approach.md#10-workflow-one-plan-one-pr). Writing style is set by the `docs.md` rule, which loads when you edit these files.
 
 ## Plans
 
@@ -31,7 +31,7 @@ Plan 000 stays Accepted, as the standing approach.
 1. **Number:** take the next free four-digit number in `docs/decisions/`.
 2. **Fill in** [`record-template.md`](record-template.md). A record is proposed with its plan and accepted with it, so it is committed with status Accepted alongside the plan.
 3. **Add it** to `docs/decisions/README.md`.
-4. **Never rewrite an accepted record.** A changed decision gets a new record whose context links the old one, and the old record's status becomes `Replaced by NNNN`. When a new record replaces only one point of an old one, the old record stays Accepted, gains a `Partly replaced by` row in its header naming the new record and the point, and reads `Accepted, partly replaced by NNNN` in the index, as record 0006 does. A spike's result is added to the Validation section of the record it validates.
+4. **Never rewrite an accepted record.** A changed decision gets a new record whose context links the old one, and the old record's status becomes `Replaced by NNNN`. When a new record replaces only one point of an old one, the old record stays Accepted, gains a `Partly replaced by` row in its header naming the new record and the point, and reads `Accepted, partly replaced by NNNN` in the index, as record 0006 does. A record that adds to an older one without changing it says `Extends` in its header, and the older record gains an `Extended by` row and reads `Accepted, extended by NNNN` in the index, as records 0010 and 0013 do. A spike's result is added to the Validation section of the record it validates.
 
 ## While the work happens
 

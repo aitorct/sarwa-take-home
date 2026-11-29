@@ -392,9 +392,11 @@ Smooth means a target of 60 fps on both the UI and JavaScript threads during scr
 
 Plan template: Context · Goal · Non-goals · Decisions (with alternatives) · Design · Tasks · Acceptance criteria · Verification · Risks · Outcome, with AI notes.
 
-**AI notes:** each plan's Outcome records the agents and skills used, which suggestions were accepted, changed or declined and why, and any AI mistakes caught and how. They are noted as the work happens and finalized from the session transcripts, not from a summary of them. They name Aitor and the agent in the third person and say who raised each change: what the agent proposed, what Aitor challenged and what Aitor decided. `docs/ai-workflow.md` summarizes them in the same voice.
+**Small changes:** a change that fits one small pull request and needs no architecture or product review, such as translating the stock descriptions, may go straight to a pull request without a plan, on a branch named for its commit type and scope, such as `feat/localized-descriptions`. It still follows steps 4 to 6, adds a decision record when it changes a decision, and writes its AI notes in the pull request, which links that record, if there is one, in place of a plan.
 
-**Pull requests** follow `.github/pull_request_template.md`: the plan, the changes, verification with screenshots on both platforms, review findings and fixes, and AI notes summarized from the plan's Outcome. They are squash-merged with the PR title as a conventional commit message, so `main` gets one commit per plan, and the pull request keeps every original commit.
+**AI notes:** each plan's Outcome records the agents and skills used, which suggestions were accepted, changed or declined and why, and any AI mistakes caught and how. They are noted as the work happens and finalized from the session transcripts, not from a summary of them. They name Aitor and the agent in the third person and say who raised each change: what the agent proposed, what Aitor challenged and what Aitor decided. `docs/ai-workflow.md` summarizes them in the same voice, together with the AI notes of pull requests made without a plan.
+
+**Pull requests** follow `.github/pull_request_template.md`: the plan, the changes, verification with screenshots on both platforms, review findings and fixes, and AI notes summarized from the plan's Outcome. They are squash-merged with the PR title as a conventional commit message, so `main` gets one commit per pull request, and the pull request keeps every original commit.
 
 **Decision records:** a plan is finished once its PR merges, while a decision holds until something replaces it, so lasting decisions live in `docs/decisions/` rather than in a plan. Small decisions stay in their plan, with their alternatives. Lasting ones, such as a library, protocol or data format, get a record, linked from the plan. A record is proposed with its plan and accepted with it. Accepted records aren't rewritten: a changed decision gets a new record that replaces the old one, and a spike's result is added to the record it validates.
 
@@ -416,7 +418,7 @@ Record template: Context · Decision · Why · Validation, where a spike applies
 | 009 | Brand and platform polish | Cobalt day and night palettes, the Biggest moves card on Stocks, company logos from the API, the corrected iOS header mockups and Android's large flexible app bar, the true minus sign, the app icon and splash screen, motion tuning, and a review of every screen against the design spec on both platforms and themes, covering accessibility and the reconnect experience | L |
 | 010 | QA and performance | Argent flows on both platforms, and a check against the performance goals | S |
 | 011 | Arabic and right-to-left | Arabic catalogs, ar-AE formatting with Western digits, a right-to-left layout that follows the app's language, Arabic text styles, and every screen checked in Arabic on both platforms | M |
-| 012 | Submission | README with the map of the AI setup, `docs/ai-workflow.md` summarized from the plans' AI notes, one demo recording per platform, final review | S |
+| 012 | Submission | README with the map of the AI setup, `docs/ai-workflow.md` summarized from the AI notes of the plans and of pull requests made without one, one demo recording per platform, final review | S |
 
 002 runs in parallel with 003–005 and finishes before 006, the first plan that renders product UI. Its tokens replace the foundation's starter theme as soon as they are final. The spike in 003 exists so native-component and chart risks surface before any feature depends on them.
 
@@ -467,7 +469,7 @@ In the order they would be picked up. Once the core app was built, Aitor moved t
 | Authentication | Not in the brief; the watchlist is stored per device. |
 | Order placement and portfolio | Not in the brief. Focus stays on depth and polish in the requested features. |
 | Push notifications | They depend on a hosted backend and store builds, both outside this scope. |
-| Translating stock data | Names and descriptions come from the server in English; translating them is server content. |
+| Translating company names | Names come from the server as the companies write them. Descriptions come in the app's language since [record 0015](../docs/decisions/0015-localized-descriptions.md). |
 | Product analytics | Most valuable once real users and product questions exist. A typed event layer, with screen views taken from navigation, would be the plug-in point. |
 | Crash reporting and monitoring | Quality is verified with tests, Argent profiling and QA flows. The app's logger, its route error boundaries and the realtime layer's connection events are where a tool such as Sentry would plug in. |
 

@@ -97,7 +97,7 @@ How to reach every server-dependent state in [`ux-foundations.md`](../../docs/de
 | Route | What it serves |
 |---|---|
 | `GET /assets` | Every asset with its quote and 1D sparkline, ordered by market cap |
-| `GET /assets/:id` | One asset with its description and quote |
+| `GET /assets/:id` | One asset with its description and quote. The description comes in English, Spanish or Arabic, whichever `Accept-Language` prefers, English otherwise, and `descriptionLanguage` and the `Content-Language` header say which; try `curl -H 'Accept-Language: ar' localhost:4000/assets/AAPL` |
 | `GET /assets/:id/history?range=1D` | A range's points, ending at the current price; ranges are `1D`, `1W`, `1M`, `3M`, `1Y` and `5Y` |
 | `GET /logos/:file` | A company's icon, the file its asset's `logoUrl` names, built from the request's host; [`logos/SOURCES.md`](logos/SOURCES.md) records where each came from |
 | `GET /stream` | The WebSocket: subscribe and unsubscribe, snapshots, quote frames and heartbeats |

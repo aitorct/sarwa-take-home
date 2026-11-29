@@ -1,7 +1,7 @@
 import { AssetId, hasPrecision, Price, SECTORS } from '@markets/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { ANCHOR, UNIVERSE } from './universe.ts';
+import { ANCHOR, DESCRIPTION_LANGUAGES, UNIVERSE } from './universe.ts';
 
 const marketCap = (asset: (typeof UNIVERSE)[number]) =>
   Number(asset.price) * asset.sharesOutstanding;
@@ -47,10 +47,39 @@ describe('the universe', () => {
   it('keeps names short and descriptions factual, with no figures to go out of date', () => {
     for (const asset of UNIVERSE) {
       expect(asset.name.length).toBeLessThan(24);
-      expect(asset.description).toMatch(/^[A-Z].*\.$/);
-      expect(asset.description).not.toMatch(/\d/);
-      expect(asset.description.split('. ').length).toBeLessThanOrEqual(2);
+      for (const language of DESCRIPTION_LANGUAGES) {
+        const description = asset.description[language];
+        expect(description).toMatch(/\.$/);
+        // Neither Western nor Arabic-Indic digits.
+        expect(description).not.toMatch(/[0-9\u0660-\u0669\u06F0-\u06F9]/);
+        expect(description.split('. ').length).toBeLessThanOrEqual(2);
+      }
       expect(asset.averageDailyVolume).toBeGreaterThan(0);
+    }
+  });
+
+  it('describes every stock in English, Spanish and Arabic', () => {
+    for (const { description } of UNIVERSE) {
+      expect(Object.keys(description).sort()).toEqual([...DESCRIPTION_LANGUAGES].sort());
+      expect(description.en).toMatch(/^[A-Z]/);
+      expect(description.es).toMatch(/^\p{Lu}/u);
+      expect(description.es).not.toBe(description.en);
+      expect(description.es).not.toMatch(/\p{Script=Arabic}/u);
+    }
+  });
+
+  it('writes the Arabic descriptions so they lay out right to left with their Latin names in order', () => {
+    for (const { description } of UNIVERSE) {
+      // The first strong character sets a paragraph's direction on both platforms.
+      expect(description.ar).toMatch(/^\p{Script=Arabic}/u);
+      // A comma between two Latin names would join them into one left-to-right run, read in the
+      // wrong order; "و" keeps each name its own run.
+      expect(description.ar).not.toMatch(/[A-Za-z][^\p{Script=Arabic}]*[،,]\s*[A-Za-z]/u);
+      // Punctuation or a symbol ending a Latin name before a space or Arabic text, such as the
+      // "+" of "Disney+", would move to its other side without a left-to-right mark.
+      expect(description.ar).not.toMatch(/[A-Za-z][!-,./:-@[-`{-~]+(?=[\s\p{Script=Arabic}])/u);
+      // A Latin name broken at its hyphen would show the hyphen at the line's other end.
+      expect(description.ar).not.toMatch(/[A-Za-z]-(?!\u2060)/);
     }
   });
 

@@ -1,8 +1,10 @@
 // The detail screen's parts in their states (plan 007): the chart, with controls that switch its
 // range to show the morph, replace its data to show the cross-fade, and mark it stale or dimmed;
 // the chart's placeholder; the price header with a scrubbed point and "—"; the stat tiles; the
-// header star; and the skeleton. They run on the gallery's market, whose AAPL quote they read, so
-// the Prices section's drop makes them stale.
+// header star; the skeleton; and About, with the description in the app's language, the English
+// fallback the server sends when it has no translation, loading and failed (record 0015). They run
+// on the gallery's market, whose AAPL quote they read, so the Prices section's drop makes them
+// stale.
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
@@ -10,6 +12,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { getDeviceSettings } from '@/core/i18n';
 import {
+  About,
   CHART_POINTS,
   ChartPlaceholder,
   DetailSkeleton,
@@ -45,8 +48,17 @@ function wave(from: number, to: number, seed: number): ChartPoint[] {
 
 const RANGES = [wave(187.5, 189.23, 1), wave(195, 189.23, 3)] as const;
 
+const ABOUT_STATES = ['translated', 'fallback', 'loading', 'failed'] as const;
+type AboutState = (typeof ABOUT_STATES)[number];
+const ABOUT_LABELS = {
+  translated: 'detail.aboutTranslated',
+  fallback: 'detail.aboutFallback',
+  loading: 'detail.aboutLoading',
+  failed: 'detail.aboutFailed',
+} as const satisfies Record<AboutState, string>;
+
 export function DetailSection() {
-  const { t } = useTranslation(['gallery', 'asset-detail']);
+  const { t, i18n } = useTranslation(['gallery', 'asset-detail']);
   const scrub = useScrubStore();
   const [range, setRange] = useState(0);
   const [generation, setGeneration] = useState(0);
@@ -54,13 +66,21 @@ export function DetailSection() {
   const [dimmed, setDimmed] = useState(false);
   const [dash, setDash] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [about, setAbout] = useState<AboutState>('translated');
 
   const points = useMemo(
     () => (generation === 0 ? RANGES[range]! : wave(187.5 + generation, 189.23, generation + 5)),
     [range, generation],
   );
   const { high, low } = extremes(points);
-  const { formattingLocale: locale, hour12 } = getDeviceSettings();
+  const { formattingLocale: locale, hour12, language } = getDeviceSettings();
+  // The sample as the server sends it: in the app's language, or in English as its fallback.
+  const aboutSample =
+    about === 'translated'
+      ? { description: t('detail.aboutSample'), language }
+      : about === 'fallback'
+        ? { description: i18n.getFixedT('en', 'gallery')('detail.aboutSample'), language: 'en' }
+        : { description: undefined, language: undefined };
   const prepared = useMemo(
     () => preparePoints(points, { range: '1D', precision: 2, locale, hour12, timeZone: undefined }),
     [points, locale, hour12],
@@ -159,6 +179,27 @@ export function DetailSection() {
         ) : (
           <HeaderStar id={APPLE.asset.id} name={APPLE.asset.name} />
         )}
+      </Section>
+      <Section title={t('detail.about')}>
+        <View style={styles.bleed}>
+          <About
+            description={aboutSample.description}
+            language={aboutSample.language}
+            failed={about === 'failed'}
+            fetching={about === 'loading'}
+            onRetry={() => setAbout('translated')}
+          />
+        </View>
+        <Controls>
+          {ABOUT_STATES.map((state) => (
+            <StateButton
+              key={state}
+              label={t(ABOUT_LABELS[state])}
+              onPress={() => setAbout(state)}
+            />
+          ))}
+        </Controls>
+        <Note>{t('detail.aboutNote')}</Note>
       </Section>
       <Section title={t('detail.skeleton')}>
         <View style={styles.bleed}>
