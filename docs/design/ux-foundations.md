@@ -202,6 +202,7 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
 
 - Tile labels sit **above** their values, because "Capitalización bursátil" is more than twice as long as "Market cap".
 - Range labels come from the catalog. Spanish uses 1D, 1S, 1M, 3M, 1A and 5A, so the segments stay equal in width.
+- About's description comes from the server in the app's language, so it reads in Spanish too, and its card grows with the longer text.
 - The chart doesn't mirror. The native selector and header mirror on their own.
 - The header's title is the logo and the symbol in every language. In right-to-left layouts the logo stays at the symbol's start, the iOS title stays centered, the Android title starts after the mirrored back arrow, and the back button and star swap ends.
 - **In Arabic:**
@@ -211,7 +212,7 @@ Deep links are the minimum handling that Expo Router's URLs need, not a feature 
   - the market cap keeps Arabic order, "2.95 ترليون US$", reading from the right;
   - the chart keeps its frame, from the left screen edge to the 16-point margin at the right, so its latest point stays clear of the edge;
   - the range labels are Apple's Arabic abbreviations with Western digits, "1 ي", "1 أ", "1 ش", "3 ش", "1 س" and "5 س", and screen readers hear the full words with Arabic plural forms, such as "شهر واحد" and "3 أشهر";
-  - About's English description stays a left-aligned paragraph.
+  - About's description reads in Arabic, right to left from the right margin, with brand names in Latin script; a description the server sends in English, when it has no translation, stays a left-aligned paragraph.
 
 ### Acceptance criteria
 
