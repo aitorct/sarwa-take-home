@@ -46,7 +46,7 @@ Each area's record:
 | Client state and storage | [0003](docs/decisions/0003-client-state.md) |
 | Charts | [0004](docs/decisions/0004-charts.md) |
 | Styling | [0005](docs/decisions/0005-styling.md) |
-| Localization | [0006](docs/decisions/0006-localization.md) |
+| Localization | [0006](docs/decisions/0006-localization.md), and [0014](docs/decisions/0014-arabic-rtl.md) for Arabic and the layout direction |
 | Numbers | [0007](docs/decisions/0007-numbers.md) |
 | Testing | [0008](docs/decisions/0008-testing.md) |
 | Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
@@ -93,12 +93,15 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 - **TypeScript strict.** Every inbound message and payload is validated against `contracts` before the app uses it.
 - **Workspace packages:** `contracts` and the mock server ship TypeScript source that Node runs with type stripping, so relative imports name their `.ts` file, syntax stays erasable, with no enums, namespaces or parameter properties, and type imports say `import type`. `contracts` imports only Zod and no Node module, and `contracts` and the mock server declare what they import; lint enforces both. The API they share is in the [market API record](docs/decisions/0010-market-api.md).
 - **Numbers:** prices and money travel as decimal strings at each asset's precision and are computed with big.js. Plain numbers appear only where exactness can't show, such as chart coordinates and animations. See the [numbers record](docs/decisions/0007-numbers.md).
-- **Text:** every user-facing string, accessibility labels included, comes from the feature's English and Spanish catalogs through typed i18next keys. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`, which writes a true minus sign, U+2212 (`MINUS`), for every negative number, so a fall never shows a hyphen. See the [localization record](docs/decisions/0006-localization.md) and the [number formatting record](docs/decisions/0009-number-formatting.md).
+- **Text:** every user-facing string, accessibility labels included, comes from the feature's English, Spanish and Arabic catalogs through typed i18next keys; Arabic plurals take all six forms. Prices, percentages and dates are formatted through the shared `Intl`-based module in `lib`, which writes a true minus sign, U+2212 (`MINUS`), for every negative number, so a fall never shows a hyphen. Arabic formats as ar-AE with Western digits, through the tag `ar-AE-u-nu-latn`. See the [localization record](docs/decisions/0006-localization.md), the [number formatting record](docs/decisions/0009-number-formatting.md) and the [Arabic record](docs/decisions/0014-arabic-rtl.md).
 - **RTL-ready layout:**
-  - styles use start and end, never left or right, and text alignment stays on its default, or centered where the design centers it, as in empty and error states;
+  - styles use start and end, never left or right;
+  - one- and two-line text starts at the layout's start whatever its script, by hugging its content at the start rather than through `textAlign`, so an English name or a number in Arabic still sits at the right; a paragraph aligns by its own language, and empty and error states center;
   - directional icons such as chevrons and back arrows mirror, while logos, checkmarks and the chart don't;
   - horizontal animations and swipe directions follow the layout direction;
-  - prices and percentages stay left to right inside RTL text.
+  - prices, changes and percentages stay left to right inside RTL text: in a right-to-left locale `lib/format` returns them in a left-to-right isolate, and a line that composes an arrow with values goes through `inReadingOrder`, an English name inside an Arabic line through `isolated`;
+  - the layout direction follows the app's language, not the phone's: `core/i18n` pins it on Android and reloads once behind the splash screen when it differs, and reloads when the app returns in another language;
+  - a scroll view under an iOS large title spreads `largeTitleScroll` from `ui/navigation` into its styles, or iOS 26 draws the title mirrored in right-to-left layouts.
 - **Accessibility:**
   - color is never the only signal: changes carry a sign and an arrow next to green and red;
   - up, down and text colors meet WCAG AA contrast in both themes;
@@ -148,7 +151,7 @@ One plan, one pull request, as described in [plan 000, section 10](plans/000-app
 **Project skills** in `.claude/skills/`:
 
 - `write-plan` for plans and decision records;
-- `verify-on-device` to build, launch and check the app on the iOS simulator and the Android emulator with Argent, and to measure motion frame by frame with its scripts;
+- `verify-on-device` to build, launch and check the app on the iOS simulator and the Android emulator with Argent, in English, Spanish and Arabic, and to measure motion frame by frame with its scripts;
 - `new-feature` to scaffold a feature folder that follows the conventions;
 - `perf-check` to count React commits on development builds and measure frames, hangs and the cold start on release builds;
 - `charts` for the current Victory Native API, its pitfalls and this app's chart patterns, before changing or adding a chart.

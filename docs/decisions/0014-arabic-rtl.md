@@ -29,7 +29,7 @@ Arabic is the app's third language, formatted as ar-AE with Western digits, and 
 4. **The direction follows the app's language.** iOS already derives it from the app's localization, and the app checks it. Android pins it with `I18nManager.allowRTL` and `forceRTL` and reloads once, behind the splash screen, when the running direction differs.
 5. **A language change applies on return to the app:** the app reads the phone's locales again when it returns to the foreground, and reloads once if the resolved language changed, pinning the new direction on Android first.
 6. **The chart and sparklines keep time flowing left to right,** and the chart keeps its physical frame, from the left screen edge to the 16-point margin on the right.
-7. **Short text aligns to the layout's start, whatever its script, and Arabic gets its own line heights** for the styles that can show it, with letter spacing only on number-only styles.
+7. **Short text aligns to the layout's start, whatever its script,** by hugging its content at the start, and a paragraph aligns by its language. Arabic keeps the type tokens' line heights, which the device checks found clip nothing, and letter spacing stays on number-only styles.
 
 ## Why
 
@@ -39,7 +39,7 @@ Arabic is the app's third language, formatted as ar-AE with Western digits, and 
 - **The app's language, not the phone's.** Without the pin, an Android phone in Hebrew, which has no catalog, would show English in a mirrored layout. Pinning only on Android avoids a second JavaScript start on iOS after each language change. React Native's `reloadAppAsync()`, exported by `expo` 58, applies the pinned direction.
 - **Return to the app is when a language change arrives** on Android, and one reload gives one clean state with no screen in a mixed language or direction. `expo-localization` 58 exports no locale listener, and re-reading on return follows [Expo's guidance](https://docs.expo.dev/versions/latest/sdk/localization/).
 - **Time flows left to right** in many right-to-left finance apps, and the design spec decided it in plan 002.
-- **Apple's [right-to-left guidance](https://developer.apple.com/design/human-interface-guidelines/right-to-left)** aligns one- and two-line text to the reading direction of its context, including text in another script, and aligns paragraphs by their language. Arabic's marks above and below and deep descenders need more room than the Latin line heights give.
+- **Apple's [right-to-left guidance](https://developer.apple.com/design/human-interface-guidelines/right-to-left)** aligns one- and two-line text to the reading direction of its context, including text in another script, and aligns paragraphs by their language. Plan 011 planned taller Arabic line heights for its marks above and below and its deep descenders, but SF Arabic and Android's Arabic system font fit the existing ones at the default and largest text sizes, so taller lines would only have grown the rows.
 
 ## Validation
 
@@ -54,6 +54,13 @@ Arabic is the app's third language, formatted as ar-AE with Western digits, and 
 - **Language change on Android:** after `cmd locale set-app-locales … ar-AE` while the app runs, the process keeps running and `getLocales()[0]` reports `ar-AE`. The screen half-flips: React Native's rows and tabs mirror, while the large app bar's title stays at the left, the text stays English, and each change shows its sign after its digits, as "5.81%+".
 
 If dates had shown Arabic-Indic digits on a platform, the app would add `@formatjs/intl-datetimeformat`, as record 0009 provides for.
+
+**Device review in plan 011, 2026-11-29,** on the same devices:
+
+- **The number blocks:** the isolates and marks draw nothing on either platform. Prices read "1,234.50 US$", changes "−2.31 US$" with the sign on the left, composed lines from the right, and market caps in Arabic order with "US$" whole.
+- **The direction:** Android pinned it on a fresh install in Hebrew with one reload, then never again; it applied a change between English and Arabic, both ways, on return to the app, with one reload and no mixed frame.
+- **Line heights:** at the default size, the largest iOS size and 200% on Android, no Arabic mark clipped with the type tokens' line heights.
+- **Screen readers:** TalkBack reads rows in Arabic; its utterance text carries the isolates, which are format characters with no sound. The emulator plays no audio, so the speech itself went unheard.
 
 ## Alternatives considered
 
@@ -71,7 +78,8 @@ If dates had shown Arabic-Indic digits on a platform, the app would add `@format
 
 - Every formatted price, change and percentage in Arabic carries two invisible characters. Tests assert the exact strings, and columns sized from the longest formatted value measure them too.
 - On Android, a phone in a right-to-left language without a catalog, or a change into or out of Arabic, costs one reload behind the splash screen. The wanted direction is stored before reloading, so a device that ignores it logs a warning instead of looping.
-- Adding another right-to-left language takes its catalogs, its formatting locale and its line heights; the direction and the number blocks already follow `isRightToLeft`.
+- On iOS 26, a scroll view under a large title stays left to right and lays its content out right to left, through `largeTitleScroll` in `ui/navigation`. iOS places the large title inside the scroll view, and React Native mirrors a right-to-left scroll view with a negative horizontal scale that the title doesn't undo, so the title's glyphs would draw mirrored at the left.
+- Adding another right-to-left language takes its catalogs and its formatting locale; the direction and the number blocks already follow `isRightToLeft` and the language's direction in `core/i18n`.
 
 ## Revisit when
 

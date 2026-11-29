@@ -55,7 +55,7 @@ The four mockups show the screens' structure on each platform. The states, the l
 
 **Refinements after the choice:** rows dropped their star button, and watching moved to a swipe; lists stopped flashing on ticks; and connection problems moved into one quiet capsule. Plan 002's decisions record each one. Plan 009 then gave the brand more presence: a Biggest moves card leads Stocks, with the day's biggest rise and fall in a light cobalt frame; every company shows its own logo, the monogram kept as the fallback; the detail screen names the stock with its logo and symbol in the bar; Android gained Material 3's large flexible app bar; and the list caption and the detail footnote went, since a 24-hour change is expected in a market list.
 
-**Voice:** Markets sounds like a calm, precise instrument. It says what happened in a few plain words, with no error codes, blame, exclamation marks or hype around gains and losses. It asks only for what the app can't do itself, so connection messages never ask the user to retry. Numbers stay exact, follow the user's locale and stay in US dollars. Spanish speaks the same way, with the informal "tú", and calls the watchlist "Favoritos".
+**Voice:** Markets sounds like a calm, precise instrument. It says what happened in a few plain words, with no error codes, blame, exclamation marks or hype around gains and losses. It asks only for what the app can't do itself, so connection messages never ask the user to retry. Numbers stay exact, follow the user's locale and stay in US dollars. Spanish speaks the same way, with the informal "tú", and calls the watchlist "Favoritos". Arabic speaks in Modern Standard Arabic, calls the watchlist "قائمة المراقبة" and writes Western digits.
 
 ## Exports
 
