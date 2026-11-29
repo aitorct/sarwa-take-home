@@ -39,6 +39,7 @@ import { StateView } from '@/ui/state';
 import { RowMenuProvider } from './menu/RowMenuProvider';
 import { menuCloseMs } from './menu/menuClose';
 import { useListRefresh } from './useListRefresh';
+import { RetainedStocksQuotes } from './viewport';
 import { focusTarget, RowFocusContext, type RowFocus } from './watchlist/focus';
 import { isGoing, sameIds, withLeaving } from './watchlist/leaving';
 import { RemovalContext, type Removal, type RemovalVia } from './watchlist/removal';
@@ -244,6 +245,7 @@ export function WatchlistScreen() {
   // On Android the list starts below the app bar from its first frame.
   return (
     <RootAppBar>
+      {isFocused && <RetainedStocksQuotes market={list.data} />}
       <RemovalContext value={removal}>
         <RowFocusContext value={rowFocus}>
           <RowMenuProvider onRemove={(id) => removal.remove(id, 'menu')}>

@@ -7,6 +7,28 @@ const settle = () => jest.advanceTimersByTime(250);
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
+it('adds half the visible row count on each side in list order, including unmounted rows', () => {
+  const view = new Viewport();
+  const order = Array.from({ length: 40 }, (_, i) => String(i).padStart(2, '0'));
+  view.setOrder(order.map((id) => ({ id })));
+  view.configure(true, false, 0, 0);
+  view.setRoot(bounds(0, 100));
+  function show(first: number, count: number) {
+    const ids = order.slice(first, first + count);
+    const remove = ids.map((id, i) => view.observe(id, bounds(i * 5, i * 5 + 5)));
+    view.setCandidates(ids);
+    settle();
+    remove.forEach((stop) => stop());
+    return view.snapshot();
+  }
+  expect(show(0, 10)).toEqual(order.slice(0, 15));
+  expect(show(15, 10)).toEqual(order.slice(10, 30));
+  expect(show(16, 10)).toEqual(order.slice(11, 31));
+  expect(show(17, 5)).toEqual(order.slice(14, 25));
+  expect(show(30, 10)).toEqual(order.slice(25));
+  expect(show(0, 0)).toEqual([]);
+});
+
 it('requires positive overlap after chrome even when Legend List keeps the same candidates', () => {
   const view = new Viewport();
   view.configure(true, false, 0, 30, { expanded: 100, collapsed: 60 });

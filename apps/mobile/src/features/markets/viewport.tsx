@@ -8,10 +8,12 @@ import {
   useLayoutEffect,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from 'react';
 import { Platform } from 'react-native';
 
-import { useQuoteSubscription } from '@/core/realtime';
+import type { ListedAsset } from '@/core/api';
+import { useBiggestMoves, useQuoteSubscription } from '@/core/realtime';
 import type { AppBarHeights } from '@/ui/native';
 import { useScreenBottomInset } from '@/ui/overlay';
 
@@ -19,8 +21,22 @@ type Bounds = { top: number; bottom: number };
 type Measurable = { getBoundingClientRect(): Bounds };
 const EMPTY: readonly string[] = [];
 const TILE = '@tile/';
+const ROW_BUFFER_PER_SIDE = 0.5;
+
+// Use list order so a nearby row can subscribe even before its cell has mounted.
+function neighborRows(order: readonly string[], visible: ReadonlySet<string>): string[] {
+  const first = order.findIndex((id) => visible.has(id));
+  if (first < 0) return [];
+  const last = order.findLastIndex((id) => visible.has(id));
+  const padding = Math.ceil(visible.size * ROW_BUFFER_PER_SIDE);
+  return [
+    ...order.slice(Math.max(0, first - padding), first),
+    ...order.slice(last + 1, last + 1 + padding),
+  ];
+}
 
 export class Viewport {
+  private order: readonly string[] = EMPTY;
   private nodes = new Map<string, Measurable>();
   private candidates?: Set<string>;
   private listeners = new Set<() => void>();
@@ -33,6 +49,12 @@ export class Viewport {
   private bar?: AppBarHeights;
   private offset = 0;
   private root?: Measurable;
+  constructor(private readonly retainOnBlur = false) {}
+
+  setOrder(assets: readonly Pick<ListedAsset, 'id'>[] | undefined) {
+    this.order = assets?.map((asset) => asset.id) ?? EMPTY;
+    this.schedule();
+  }
   setRoot(node?: Measurable) {
     this.root = node;
     this.schedule();
@@ -58,7 +80,7 @@ export class Viewport {
     this.header = header;
     this.footer = footer;
     this.bar = bar;
-    if (!focused) this.setVisible(EMPTY);
+    if (!focused && !this.retainOnBlur) this.setVisible(EMPTY);
     this.schedule();
   }
   stop() {
@@ -104,7 +126,8 @@ export class Viewport {
       const bounds = node.getBoundingClientRect();
       if (Math.min(bottom, bounds.bottom) > Math.max(top, bounds.top)) visible.push(key);
     }
-    this.setVisible(visible.sort());
+    const rows = new Set(visible.filter((id) => !id.startsWith(TILE)));
+    this.setVisible([...visible, ...neighborRows(this.order, rows)].sort());
   }
   private setVisible(next: readonly string[]) {
     if (next.length === this.visible.length && next.every((id, i) => id === this.visible[i]))
@@ -115,11 +138,26 @@ export class Viewport {
 }
 
 export const ViewportContext = createContext<Viewport | undefined>(undefined);
+export const StocksViewportContext = createContext<Viewport | undefined>(undefined);
 
-export function useViewport(focused: boolean, bar?: AppBarHeights, frozen = false) {
-  const [viewport] = useState(() => new Viewport());
+export function StocksViewportProvider({ children }: { children: ReactNode }) {
+  const [viewport] = useState(() => new Viewport(true));
+  return <StocksViewportContext value={viewport}>{children}</StocksViewportContext>;
+}
+
+export function useViewport(
+  assets: readonly ListedAsset[] | undefined,
+  focused: boolean,
+  bar?: AppBarHeights,
+  frozen = false,
+  shared?: Viewport,
+) {
+  const [viewport] = useState(() => shared ?? new Viewport());
   const header = useHeaderHeight();
   const footer = useScreenBottomInset();
+  useLayoutEffect(() => {
+    if (focused) viewport.setOrder(assets);
+  }, [viewport, assets, focused]);
   useLayoutEffect(() => {
     viewport.configure(focused, frozen, Platform.OS === 'ios' ? header : 0, footer, bar);
     return () => viewport.stop();
@@ -136,6 +174,26 @@ export function ViewportQuotes({ viewport, focused }: { viewport: Viewport; focu
   return null;
 }
 
+// The active Watchlist owns this copy of Stocks' last measured window. Native tabs may detach
+// their hidden view. No layout from that view is needed while this owner is mounted.
+export function RetainedStocksQuotes({ market }: { market: readonly ListedAsset[] | undefined }) {
+  const viewport = use(StocksViewportContext);
+  const window = useSyncExternalStore(
+    viewport?.subscribe ?? noop,
+    viewport?.snapshot ?? emptyWindow,
+  );
+  const rise = window.includes(TILE + 'rise');
+  const fall = window.includes(TILE + 'fall');
+  const ranking = useBiggestMoves(rise || fall);
+  const ids = new Set(window);
+  if (ranking && rise && ranking.rise) ids.add(ranking.rise.id);
+  if (ranking && fall && ranking.fall) ids.add(ranking.fall.id);
+  useQuoteSubscription(
+    market?.filter((asset) => ids.has(asset.id)).map((asset) => asset.id) ?? EMPTY,
+  );
+  return null;
+}
+
 export function useViewportRef(key: string) {
   const viewport = use(ViewportContext);
   return useCallback(
@@ -147,6 +205,7 @@ export function useViewportRef(key: string) {
 }
 
 const noop = () => () => {};
+const emptyWindow = () => EMPTY;
 export function useTileVisibility(side: 'rise' | 'fall') {
   const viewport = use(ViewportContext);
   const key = TILE + side;

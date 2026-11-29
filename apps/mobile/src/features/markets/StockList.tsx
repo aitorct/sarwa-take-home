@@ -1,6 +1,5 @@
 // A list of stocks on Legend List v3, as record 0001 decides: recycled rows that read their own
-// prices, so a tick never re-renders the list. The list holds the rows Legend List reports as
-// visible while its screen is focused, as plan 006, Decision 3, decides.
+// prices, so a tick never re-renders the list. Its visible rows anchor a bounded quote window.
 //
 // While the list loads, placeholder rows fill the screen under the list's header. When the list arrives,
 // every row draws a placeholder over itself and one shared value fades them all out, starting once
@@ -15,7 +14,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import type { ListedAsset } from '@/core/api';
 import type { RowLayout } from './row/layout';
-import { useViewport, ViewportContext, ViewportQuotes } from './viewport';
+import { useViewport, ViewportContext, ViewportQuotes, type Viewport } from './viewport';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
 import { largeTitleScroll, useListAppBar } from '@/ui/navigation';
@@ -38,6 +37,7 @@ export function StockList({
   shimmer,
   refreshing,
   onRefresh,
+  sharedViewport,
 }: {
   /** The stocks in the order to show, or undefined while the list loads. */
   assets: readonly ListedAsset[] | undefined;
@@ -49,6 +49,7 @@ export function StockList({
   shimmer: ShimmerState;
   refreshing: boolean;
   onRefresh: () => void;
+  sharedViewport?: Viewport;
 }) {
   const { t } = useTranslation('common');
   const { theme } = useUnistyles();
@@ -58,7 +59,7 @@ export function StockList({
   const { phase, fade, returns } = useFadeIn(assets, layout);
   // On Android the app bar draws over the list, which starts at the bar's expanded height.
   const appBar = useListAppBar();
-  const viewport = useViewport(isFocused, appBar?.heights);
+  const viewport = useViewport(assets, isFocused, appBar?.heights, false, sharedViewport);
   const attachBar = appBar?.scrollRef;
   const attach = useCallback(
     (list: LegendListRef | null) => {

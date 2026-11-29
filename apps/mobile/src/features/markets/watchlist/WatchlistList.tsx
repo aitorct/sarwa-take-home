@@ -80,7 +80,7 @@ export function WatchlistList({
   const { phase, fade, returns } = useFadeIn(assets, layout);
   const capsule = useCapsuleInset();
   const appBar = useListAppBar();
-  const viewport = useViewport(focused, appBar?.heights, leaving.size > 0);
+  const viewport = useViewport(assets, focused, appBar?.heights, leaving.size > 0);
   const reportOffset = viewport.scroll;
   const lastReport = useSharedValue(0);
   const attachBar = appBar?.scrollRef;

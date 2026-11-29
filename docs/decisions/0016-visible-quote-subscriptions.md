@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Accepted. [0017](0017-buffered-quote-windows.md) amends list buffers and tab ownership. |
 | Date | 2026-11-30 |
 | Implemented in | [013 Stream quotes for the stocks on screen](../../plans/013-visible-stock-subscriptions.md) |
 | Extends | [0010 Market API](0010-market-api.md), with an optional ranking topic on the existing connection |

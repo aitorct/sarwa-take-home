@@ -7,6 +7,7 @@
 | Scope | Make quote subscriptions follow the visible stocks and deliver the market-wide Biggest moves ranking over the same WebSocket. |
 | Depends on | [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md), [008 Watchlist](008-watchlist.md), [009 Brand and platform polish](009-brand-platform-polish.md) |
 | Branch | `feature/visible-stock-subscriptions`, in a separate worktree based on `main` |
+| Amended | The current row window and Watchlist tab behavior follow [decision 0017](../docs/decisions/0017-buffered-quote-windows.md). |
 
 ## Context
 
@@ -91,6 +92,8 @@ For the native check, add a development-level mock-server trace of each connecti
 
 ## Outcome
 
+The following measurements document the initial visible-only implementation. The later buffer and tab-retention measurements appear under [Subscription window update](#subscription-window-update).
+
 The mock server now publishes market-wide leader IDs on the existing socket. The focused viewport owns live quotes. Multiple visible surfaces showing the same stock share one subscription. Quotes are confirmed by the matching subscription snapshot after reconnect or a genuine unsubscribe and resubscribe.
 
 Argent drove an iOS simulator and an Android emulator through the same release-build journeys on `main` and the feature branch. A test fixture seeded 40 saved stocks for the comparison. The server trace started before cold launch. Fresh installs without the fixture verified the empty state.
@@ -114,3 +117,20 @@ The suite covers promotion of an off-screen stock, row and tile overlap on the s
 Aitor identified the full-market subscription, proposed using the existing socket for Biggest moves and asked for work in a separate worktree from main. The agent initially tried REST polling, then reverted that work. The agent used the repository’s write-plan skill. The staff-engineer review identified native viewport boundaries, protocol compatibility and reconnect readiness. The product-manager review identified pinned and partially visible tiles, ranking placeholders and cached quote freshness. The written-plan review ran in Codex using the project staff-engineer role. Its findings added same-socket stall recovery, reference-only quote updates, freshness tied to wire subscriptions, a native geometry check and release-build removal checks.
 
 Codex implemented the feature and used Argent for both native runs. The implementation review led to fixes for a cancelled ranking request, a pressed tile awaiting new asset metadata, tile relayout, and a refused quote request during a stall.
+
+## Subscription window update
+
+Aitor requested that a slow scroll reveal live prices and that visiting Watchlist keep the Stocks screen warm. The revised window includes half the visible row count above and half below, rounding each side up and stopping at the ends of the list. Watchlist combines its own window with the last measured Stocks window. The previously visible mover slots keep following their server-reported leaders. [Decision 0017](../docs/decisions/0017-buffered-quote-windows.md)
+
+Argent drove release bundles on iOS and Android with 40 saved stocks. The mock server traced effective quote subscriptions throughout each journey.
+
+| Check | iOS | Android |
+|---|---|---|
+| Stocks at launch | 8 visible rows, 4 ahead and 1 additional mover, for 13 distinct IDs | Same |
+| Slow scroll on Stocks | BRK-B and JPM were already subscribed before entering view | Same |
+| Switch to Watchlist from the top of Stocks | All 13 Stocks IDs stayed subscribed. Together the tabs held 22 distinct IDs and the movers topic stayed active. | Same |
+| Switch after scrolling away from the Stocks header | All 24 Stocks IDs stayed subscribed, for 29 across both tabs. The movers topic stayed off. | All 23 Stocks IDs stayed subscribed, for 29 across both tabs. The movers topic stayed off. |
+| Open Apple detail and go Back | Detail held AAPL alone. Back restored the prior combined window. | Same |
+| Background and resume from a scrolled Watchlist | The new connection restored the same 30 distinct IDs. The movers topic stayed off. | Same |
+
+The regression tests exercise exact row IDs in the middle and at both boundaries, unmounted neighbors, an odd visible count, overlapping tab subscriptions, a retained mover changing, and direct entry into Watchlist before Stocks has a window. All 1,122 tests passed across contracts, server and mobile. Typecheck and lint passed.
