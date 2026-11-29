@@ -19,3 +19,4 @@ Each record explains one lasting choice: its context, the decision, why it won, 
 | [0013](0013-company-logos.md) | Company logos come from the API and are cached with expo-image | Accepted |
 | [0014](0014-arabic-rtl.md) | Arabic with Western digits, in a layout that follows the app's language | Accepted, extended by 0015 |
 | [0015](0015-localized-descriptions.md) | Descriptions come in the app's language, asked for with Accept-Language | Accepted |
+| [0016](0016-visible-quote-subscriptions.md) | Publish Biggest moves on the market socket and stream each visible stock | Accepted |

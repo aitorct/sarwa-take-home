@@ -1,0 +1,98 @@
+# 013: Stream quotes for the stocks on screen
+
+| | |
+|---|---|
+| Status | Accepted |
+| Date | 2026-11-30 |
+| Scope | Make quote subscriptions follow the visible stocks and deliver the market-wide Biggest moves ranking over the same WebSocket. |
+| Depends on | [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md), [008 Watchlist](008-watchlist.md), [009 Brand and platform polish](009-brand-platform-polish.md) |
+| Branch | `feature/visible-stock-subscriptions`, in a separate worktree based on `main` |
+
+## Context
+
+[StockList](../apps/mobile/src/features/markets/StockList.tsx) already passes Legend List's viewable asset IDs to `useQuoteSubscription` while focused. Recycled rows can mount ahead of the viewport and read the local quote store. Those reads do not request network data. The all-market hold comes from [BiggestMoves](../apps/mobile/src/features/markets/moves/BiggestMoves.tsx), which passes the full list to the client-side ranking hook. A second hold comes from [HoldWatched](../apps/mobile/src/features/watchlist/HoldWatched.tsx) in the root layout. Either owner can keep an off-screen stock streaming after its row releases it.
+
+The existing [list test](../apps/mobile/src/features/markets/__tests__/StockList.test.tsx) supplies viewability events by hand and mounts the list without the movers card or the app root. It establishes the list's behavior in isolation. It cannot establish the subscription set for a real screen.
+
+## Goal
+
+Once scrolling or navigation settles, the quote IDs on the server connection equal the distinct stocks displayed in the focused viewport. A displayed AAPL row and AAPL tile need one quote subscription. AAPL leaves the stream when its last visible surface disappears. The server can still discover that an entirely off-screen stock has become the biggest mover.
+
+## Non-goals
+
+This change concerns ongoing socket traffic. The existing REST list can continue to seed `QuoteStore` with a price for each stock. Keep the existing cached prices, list recycling, Watchlist removal animation, status capsule and market simulation.
+
+## Decisions
+
+### 1. Publish the leaders as IDs on the existing socket
+
+The server sees every market tick and can identify both leaders once for all interested clients. A visible card requests the pair of IDs. Each visible tile requests its own stock through the existing quote path. Identifying both leaders costs one small message when either changes, including when the new leader has no visible list row. A stacked card can therefore receive both IDs and stream just the one tile on screen. [Proposed socket record](../docs/decisions/0016-visible-quote-subscriptions.md)
+
+### 2. Give quote ownership to the surfaces the user sees
+
+| Surface | Quote IDs while focused |
+|---|---|
+| Stocks list | Asset rows with positive intersection with the list viewport. Mounted buffer cells and placeholders contribute zero. |
+| Biggest moves | The stock displayed by each intersecting tile. If just the heading is visible, there are zero tile holds. When both tiles scroll out, release the ranking topic as well. |
+| Watchlist | Only intersecting saved rows. Saving, hydrating or removing a favorite changes membership independently of network demand. |
+| Detail and iOS preview | The known stock shown by the focused detail or an open live preview. A prefetched detail, unpresented preview, unknown deep link or full-screen error contributes zero. |
+| Background | The existing stream closes its socket. On return, it rebuilds demand from the current screen. |
+
+Visibility means a positive overlap with the effective scroll viewport after fixed chrome and clipping. A partially visible row counts. Apply navigation focus before using geometry. The existing per-list 250 ms commit and stream's 250 ms reconciliation deliberately coalesce fast flings. In deterministic tests, allow up to their combined 500 ms after a reported visibility change on an open socket. A frame already in transit can still arrive. Compare the server’s effective set after the settled viewport has reached the server.
+
+**Considered.** Mount and unmount are cheap signals but include both recycled buffers and every row of the Watchlist's animated card. Replacing that card with another virtualized list would reopen the measured removal regression in [record 0012](../docs/decisions/0012-watchlist-list.md). Holding both leaders for the entire Stocks tab is cheaper than today's full market but still streams off-screen stocks.
+
+## Design
+
+**Ranking.** Move the pure selection logic and its cases from [moves.ts](../apps/mobile/src/core/realtime/moves.ts) to the server. Rank the displayed 24-hour percentage against the same reference and exact rounding as the app, use stable asset ID for ties, skip zero references and changes rounded to zero, and exclude hidden assets. Preserve the five-second hold and the strictly greater than 0.05 percentage-point margin for a challenger. Replace a missing or wrong-sign incumbent immediately and recompute on a 24-hour reference rollover. A snapshot gives the current published pair immediately, without starting a separate hold timer for each client. The [protocol record](../docs/decisions/0016-visible-quote-subscriptions.md) specifies the exchange and rollout.
+
+**Stocks.** Use Legend List's viewable IDs as candidates. Its callback can report the same candidates on either side of an opaque app-bar edge. On scroll, layout, focus and inset changes, intersect candidate row bounds with the unobscured viewport, using a common coordinate system. An overlap of zero pixels releases the row. Use measured heights for both header tiles, including their placeholders, so the first visible tile can request ranking metadata before a leader is known. Publish only changes to the resulting IDs.
+
+**Watchlist.** Remove the root hold and keep the animated scroll view. Measure row slots and card origin at initial layout and intersect them with the viewport on scroll and layout changes. During a removal, keep the previous visible set through the animation. Reconcile once the last closing slot settles, using the final geometry even if no scroll event fires. Focus loss releases demand immediately at the screen level. This preserves the UI-thread removal and bounds the delay for a newly revealed row to the animation plus the normal batching window.
+
+**Shared quote ownership.** Row, detail, preview and tile holds feed the existing reference counts. A pressed tile or open preview holds the displayed ID until it changes. The outgoing decorative fade layer can use its cached quote. A row handing an ID to a tile, or briefly leaving and returning within the batching window, can keep the same wire subscription throughout.
+
+**Price freshness.** Derive freshness per ID from the current socket and the subscription actually sent. A cached, off-wire price can be drawn immediately with its stale treatment when displayed again. On a server supporting the new protocol extension, the snapshot that echoes the latest quote subscribe request confirms each returned ID, even if its price and timestamp match the cache. Until then ticks can advance the cached price and the stock stays pending. The record specifies compatibility with older servers. A coalesced handoff preserves freshness until an unsubscribe is actually sent. REST can seed the cache but cannot acknowledge a socket request. An acknowledgement from an earlier request or socket cannot clear the pending state. Apply the same per-ID state to visual and spoken prices. Keep the capsule and its announcements tied to connection health.
+
+**Failure and recovery.** Distinguish a ranking that has not arrived from an authoritative pair with an empty side. Use the existing placeholders for initial loading, the last known pair while disconnected, and “No rises” or “No falls” only for a confirmed null side. Apply first and recovery snapshots without a handoff animation. Keep the existing rule that a market with fewer than two listed stocks has no card. A rank ID absent from the list cannot acquire a quote through a missing tile. Reconcile list metadata once through the existing refetch path if needed, without retrying on every tick. The gallery should feed the new ranking messages through its fake market so its controls exercise the same rendering path.
+
+## Tasks
+
+1. Accept the plan and protocol record. Add a debug trace of the server's effective subscriptions and capture the current behavior on both platforms before changing it.
+2. Prove viewport geometry on a device, including a row crossing the app-bar edge while Legend List's candidates stay unchanged. Capture a release-build Watchlist removal and fling baseline with 40 saved stocks.
+3. Add the topic and fixtures to the shared contracts. Implement the server's ranking, stall recovery and reference-rollover delivery with deterministic socket tests.
+4. Add topic reconciliation and quote freshness to the client. Replace the full-market ranking hook, including the gallery's fake feed.
+5. Wire visibility to the row, tile, detail and presented-preview holds. Remove `HoldWatched`. Run the full screen-to-server checks, compare animation performance and update the current behavior in the project rules.
+
+## Acceptance criteria
+
+- With all 40 stocks saved, launching Stocks sends subscriptions only for visible rows and displayed tile IDs. Overlapping IDs occur once. No transient startup message subscribes to the entire list.
+- While scrolling, a symbol leaving a row remains subscribed if a tile still shows it. Leaving the last surface sends an unsubscribe. With the header fully off screen, the active set equals just the visible rows. At large text size, scrolling one stacked tile away releases only its quote if nothing else shows it.
+- An unseen stock can become a leader without ever having had a quote subscription. A rank change reaches a visible tile, the new ID receives a snapshot, and an outgoing ID is released if no other surface needs it. A pressed tile still opens the stock that was pressed.
+- Switching to Watchlist with all stocks saved subscribes only its visible rows. Removing a row can reveal a new one without scrolling. An empty Watchlist has zero quote IDs and continues to receive heartbeats. Opening detail leaves just the selected stock. Going back restores the visible set.
+- After backgrounding or a forced disconnect, reconnecting while scrolled away from the card restores the visible rows only. Returning to the card requests a fresh ranking. Late messages or callbacks from a previous screen or connection cannot reintroduce an off-screen hold.
+- A stall shorter than the dead-connection timeout can suppress either the first ranking snapshot or the only leader change. Once sending resumes, the same connection receives the current complete pair, including with zero quote IDs and no subsequent change. Leaving the topic during the stall cancels that delivery.
+- At the five-minute boundary before the next tick, held quotes and a newly subscribed tile use the same 24-hour reference as the published ranking. A reference-only update changes the percentage without rolling the price or moving its last-trade time.
+- With AAPL continuously subscribed across a batched row-to-tile handoff, its price stays current. After a real unsubscribe and resubscribe, an unchanged-price snapshot clears the stale indication. Deliver an old snapshot and an in-flight tick on the same socket after a real resubscribe but before its matching reply. Neither clears pending freshness. Also cover a concurrent REST response, an unsolicited rollover snapshot and a reply from an obsolete connection.
+
+## Verification
+
+Use contracts tests for message shape and server Vitest tests for eligibility, rounding, tie-breaking, hold expiry and rank changes. Drive the real stream with fake time and sockets to replay its outgoing subscribe/unsubscribe messages into a set. Mount the screen with its header and navigation in Jest. Assert sets and message sequences for overlapping owners, flings, blur, empty states and reconnects, including a case where local quotes would imply a different winner than the server announced.
+
+For the native check, add a development-level mock-server trace of each connection's **effective** quote IDs and movers-topic state after applying each change. With all 40 stars already persisted, start the trace **before the real app root connects** and cold-launch it. Repeat on iOS and Android. An isolated Stocks test cannot detect a subscription acquired by the app root. Save the screen and corresponding trace at the top, mid-list, with one stacked tile showing, on Watchlist after removal, and on detail. Compare actual IDs, not just counts. Include the exact app-bar edge, a tab change, long press and reconnect. Repeat the baseline fling and overlapping Watchlist removals on comparable release builds and check late frames or hangs against the baseline. A screenshot verifies what fits on screen; the trace verifies the wire. `pnpm market tail` opens a different connection and cannot supply that evidence. Run `pnpm typecheck`, `pnpm lint` and `pnpm test` for the implementation.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| A native header, negative iOS offset or shrinking Watchlist row makes a mounted stock appear visible in layout calculations. | Start with a geometry check on both platforms, including zero-pixel intersections, initial layout before the first drag and the largest supported text size. Compare the visible IDs with the server trace. |
+| A rapid leave and return accepts a delayed ranking or an old layout callback. | Scope callbacks to the active screen and socket generation, and distinguish a fresh topic subscription from the previous one. Test both event orders. |
+| The server and UI disagree on the rounded sign or change. | Use identical display-boundary vectors, including both signs of the 0.005% rounding boundary and zero references, on both sides. |
+
+## Outcome
+
+Accepted for implementation.
+
+### AI notes
+
+Aitor identified the full-market subscription, proposed using the existing socket for Biggest moves and asked for work in a separate worktree from main. The agent initially tried REST polling, then reverted that work. The agent used the repository’s write-plan skill. The staff-engineer review identified native viewport boundaries, protocol compatibility and reconnect readiness. The product-manager review identified pinned and partially visible tiles, ranking placeholders and cached quote freshness. The written-plan review ran in Codex using the project staff-engineer role. Its findings added same-socket stall recovery, reference-only quote updates, freshness tied to wire subscriptions, a native geometry check and release-build removal checks.
