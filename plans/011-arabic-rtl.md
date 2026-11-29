@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-29 |
 | Scope | Arabic as the app's third language, written for the United Arab Emirates (ar-AE) with Western digits: Arabic catalogs for every namespace, ar-AE number and date formatting with prices as left-to-right blocks, a right-to-left layout on iOS and Android that follows the app's language, language changes applied on return to the app, Arabic text styles, a review of every screen in Arabic on both platforms, a performance check in Arabic, and Submission moved to plan 012 |
 | Depends on | [000 Approach](000-approach.md), [003 Foundation](003-foundation.md), [006 Markets list](006-markets-list.md), [007 Stock detail](007-stock-detail.md), [008 Watchlist](008-watchlist.md), [009 Brand and platform polish](009-brand-platform-polish.md) |
@@ -442,11 +442,155 @@ If a blocker doesn't fit this plan's size, the branch stays unmerged, `main` kee
 
 ## Outcome
 
-To be filled in when the plan closes.
+Arabic is the app's third language, formatted as ar-AE with Western digits on iOS and Android. Every namespace has an Arabic catalog, the gallery's included, with all six plural forms. Prices, changes and percentages read as left-to-right blocks inside right-to-left lines. The layout direction follows the app's language. Every screen was checked in Arabic on the iOS 27.2 simulator "iPhone 18 Pro (A)" and the Pixel_10_Pro_A emulator on API 37.
+
+**What was built:**
+
+- **Formatting,** in `lib/format`:
+  - `ar-AE-u-nu-latn` is the one Arabic formatting locale, with FormatJS's `ar-AE` number data and `ar` plural rules.
+  - In a right-to-left locale, prices, changes, percentages and plain numbers drop `Intl`'s marks and become left-to-right isolates.
+  - Compact amounts isolate their figure and their currency, and keep their Arabic word in Arabic order: "2.95 ترليون US$".
+  - `inReadingOrder` starts composed lines, such as "▲ +2.31 US$ (+1.25%)", with a right-to-left mark. `isolated` keeps English names whole inside Arabic lines.
+- **Direction,** in `core/i18n/direction.ts`:
+  - `syncLayoutDirection` checks the direction on iOS. On Android it pins it, and reloads once behind the splash screen when the run started in the other one, guarded by the direction it asked for in MMKV.
+  - `watchLanguage` reloads when the app returns in another language, pinning the new direction first.
+  - The root layout renders nothing while a reload is on its way.
+- **Layout fixes** that the device review found:
+  - iOS 26 puts the large title inside the list's scroll view, and React Native mirrors a right-to-left scroll view with a negative scale that the title doesn't undo, so its glyphs drew mirrored at the left. The lists under a large title now stay left to right and lay their content out right to left, through `largeTitleScroll` in `ui/navigation`.
+  - The rolling price hugs its digits at the start, so it starts at the right margin.
+  - About's English description, and its skeleton, stay left to right.
+- **Catalogs:** Arabic for `common`, `markets`, `watchlist`, `asset-detail` and `gallery`, from the plan's glossary. Range labels are Apple's Arabic abbreviations, "1 ي" to "5 س", which a fetch of Apple's Arabic Stocks guide confirmed, years included.
+- **Gallery:** Live data reads the language, the formatting locale and the direction.
+- **Design:**
+  - Aitor asked for the design system to gain Arabic variants. Version 78 adds a right-to-left Arabic example to each of its 10 cards that show text or numbers, and Arabic to the brand book's voice section.
+  - It also fixes the bundle's change order and swipe in right to left, and the chart labels' inset.
+  - The 20 PNG exports of those cards changed in place, as plan 000, section 4.2, allows until delivery.
+- **Docs:**
+  - the spec's Arabic sections, `tokens.md`, the design README, `CLAUDE.md` and record 0014;
+  - the `verify-on-device` and `new-feature` skills;
+  - Submission renumbered to plan 012.
+
+**How it differs from the plan, and why:**
+
+- **Decision 7:** the chart's container didn't need `direction: 'ltr'`. Victory's padding is in canvas coordinates, so the frame stays physical in Arabic. The device review confirmed it ends at the 16-point margin on the right.
+- **Decision 8, line heights:** dropped. At the default size, the largest iOS size and 200% on Android, no Arabic mark clipped with the existing line heights, so taller lines would only have grown the rows. Record 0014 and `tokens.md` say so.
+- **Decision 8, alignment:**
+  - React Native's default alignment already starts short text at the right in Arabic, English names included, so only the rolling digits needed to hug their content.
+  - About's English paragraph needed `direction: 'ltr'`, which the standards review caught.
+  - `CLAUDE.md` and record 0014 describe this mechanism.
+- **Task 5:** its planned commit folded into the reading-order commit and the two large-title fixes, since the large title had not been foreseen.
+- **Decision 11:**
+  - Plan 010 merged first and closed with its references to Submission as 011.
+  - Closed plans keep their text, so the index's note now covers plans 001 to 010.
+  - The branch was rebased onto `main` with plan 010, resolving one conflict in the plans index.
+- **Task 8:** Aitor stopped the performance work after the ticks-at-rest and cold-start checks, so the release timing of a chart range's preparation in ar-AE wasn't run.
+- **Non-goals:**
+  - the plan left Arabic mockups out, and the design system's Arabic variants came in at Aitor's request;
+  - the mockups canvas is unchanged.
+- **A reload on return** shows a blank screen until the new run renders. The old screen isn't kept, because Fabric reads the newly pinned direction on its next layout, so it could half-flip before the reload lands.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, tests | Pass after the rebase onto plan 010: 878 tests, with English and Spanish expectations unchanged |
+| Hermes `DateTimeFormat` in ar-AE | Western digits on both platforms; iOS drops the `nu` key and gets them from ar-AE's data |
+| iOS direction without a pin | Right to left in Arabic, left to right in Hebrew, which shows English |
+| Android direction | A fresh install in Hebrew reloads once behind the splash, then shows English left to right on every later launch |
+| Language change on return | English to Arabic and back on Android reload once into Stocks, with no frame mixing languages or directions |
+| Every screen in Arabic | Stocks, the Biggest moves card, the Watchlist and its empty state, the detail screen, the iOS preview and menu, the capsule and the snackbar, stale marks and the gallery, in light and dark, mirrored |
+| Number blocks | Prices "1,234.50 US$", changes with their sign on the left, rows "+1.25% ▲", the identity line "Apple Inc. · التكنولوجيا", market caps in Arabic order |
+| Largest text | No clipping at the largest iOS size or at 200% on Android; the tiles stack into one column |
+| Swipe | Toward the left, revealing the action at the right; the log shows `swipeThreshold`, then `toggleOff`, as in English |
+| TalkBack | Reads rows in Arabic; its utterance text carries the isolates, which are silent format characters, but the emulator plays no audio, so the speech itself went unheard |
+| Devices afterward | Both in English, left to right, light, at the default text size |
+
+**Performance,** on development builds for the React checks and the Android release build for the cold start, on Pixel_10_Pro_A with API 37, 2026-11-29:
+
+| Check | English | Arabic |
+|---|---|---|
+| Ticks at rest, 10 seconds on Stocks | Only the changed rows' components render, 26.9 a second; React renders 7.6% of the time; RowPressable 0.55 ms each | The same components, 28.0 a second; 7.9%; RowPressable 0.54 ms each |
+| Cold start, six runs each | Median 221 ms (215 to 449) | Median 236 ms (220 to 263), 7% more, within the 10% goal |
+
+The emulator's timings are noisy: two English runs took over 400 ms in the second set.
+
+### Reviews
+
+- **`/code-review`** (high): seven nits, no blocking bug.
+  - Fixed:
+    - a negative compact amount's minus, and compact and plain numbers without a fixed direction, now isolated;
+    - the retry flag, now reset after the app gives up;
+    - the duplicated list of right-to-left languages, now derived from `lib/format`.
+  - Answered:
+    - the `warn` logs stay `warn`, since a direction that doesn't apply is a bug the device checks should catch, as the plan's Risks say;
+    - the blank frame on a reload on return stays, for the reason above;
+    - isolates in accessibility labels stay, since they're silent format characters; TalkBack's audio is still unheard.
+- **`standards-reviewer`:** 16 findings.
+  - Fixed:
+    - About's alignment;
+    - the alignment rule's wording in `CLAUDE.md` and record 0014;
+    - the `new-feature` skill's catalogs, plurals and `largeTitleScroll` note;
+    - literal bidirectional characters in source, now escapes;
+    - the design README's exports table and the device skill's description;
+    - the direction test's call order, plus a pending-return case;
+    - plurals found from English's keys;
+    - test helpers out of `core/i18n`'s index;
+    - Expo's `reloadAppAsync`;
+    - catalog import order;
+    - one settings read in Live data;
+    - the stored direction in `CLAUDE.md`'s state homes.
+  - Answered in this Outcome: Decision 7's container, Task 5's commit, and record 0014's change after it was committed.
 
 ### AI notes
 
-- **Agents and tools:** …
-- **Suggestions accepted, changed or declined, and why:** …
-- **Decisions Aitor challenged, and where each landed:** …
-- **AI mistakes caught:** …
+- **Agents and tools:**
+  - **Before drafting:** the agent researched in the repository and checked FormatJS's ar-AE strings in Node.
+  - **Plan reviews:** the `staff-engineer`, `product-manager` and `product-designer` subagents reviewed the draft in parallel.
+  - **Implementation:**
+    - Argent drove both devices: `debugger-evaluate` for the Task 1 checks, the React profiler for ticks at rest, and screenshots and the accessibility tree for the review.
+    - A web-fetch agent confirmed Apple's Arabic range abbreviations.
+    - Plan 009's headless Chrome tooling rendered the design system's cards locally for checking and export.
+  - **Final reviews:** `/code-review` and the `standards-reviewer` ran side by side.
+  - **Skills:** `write-plan`, `verify-on-device` and `perf-check`.
+- **Suggestions accepted, changed or declined, and why:**
+  - **Plan structure:** Aitor proposed one open-ended "nice to haves" plan to keep adding to. The agent recommended a closed plan per nice-to-have, with Arabic as plan 011 and Submission moved to 012, so each pull request keeps a fixed scope. Aitor agreed.
+  - **The staff-engineer** found several wrong claims in the agent's draft, and all were fixed:
+    - its bidi analysis was wrong: laid out with CoreText, `Intl`'s ar-AE price shows as "$US 1,234.50", and compact amounts broke;
+    - Hermes on iOS drops the `nu` key, so the draft's date check would have passed for the wrong reason;
+    - the app never kept the splash screen up, so the reload wasn't hidden;
+    - iOS needs no pin;
+    - `@expo/ui` hosts already follow the direction;
+    - one Arabic number file is enough.
+  - **The product-manager:**
+    - found that plan 010's session had its branch checked out in the main checkout, which led to the separate worktree, server and Metro;
+    - flagged that "س" can mean an hour, and the Watchlist's mixed terms;
+    - flagged Submission's references across the plans;
+    - pointed out that sectors were already translated, so the agent's draft non-goal was wrong.
+
+    Its suggestion that Saudi phones would switch to the Hijri calendar didn't hold: the agent checked in Node and found Gregorian dates.
+  - **The product-designer:**
+    - predicted the rolling price at the left and the composed lines' order, both confirmed on device;
+    - wrote the glossary, with Apple's "قائمة المراقبة" and range abbreviations;
+    - proposed taller Arabic line heights, which the device checks found unnecessary.
+  - **The final reviews:** see Reviews above.
+- **Decisions Aitor challenged, and where each landed:**
+  - **Locale:** Aitor decided on Western digits, then on ar-AE as the only Arabic locale. When the draft still checked ar-SA dates to tell two causes apart, Aitor asked to care only about ar-AE, and the agent removed that check and criterion.
+  - **Asked in plan mode:**
+    - numbers follow ar-AE's conventions;
+    - the plan checks its own performance;
+    - the gallery is translated too;
+    - no native speaker: the agent reviews the copy itself on screenshots, for sense and for fit.
+  - **During the work:**
+    - Aitor stopped the performance work as good enough after the ticks-at-rest and cold-start checks;
+    - Aitor added the design system's Arabic variants;
+    - Aitor asked for the reviews to wrap up early, then for the rebase onto plan 010 and the pull request.
+- **AI mistakes caught:**
+  - **The draft's bidi and date claims,** which the staff-engineer caught.
+  - **Literal characters:** escapes written through the agent's tools became literal invisible characters in source. The standards-reviewer caught them, and they're escapes again.
+  - **The large title:** the agent's first fix passed a style array to the lists, which Legend List and Reanimated flatten, and Unistyles warned. The device log caught it, and the fix moved into the lists' own styles.
+  - **The design system:**
+    - its first Arabic preview showed ".Apple Inc", because that card's helper didn't isolate names;
+    - its Arabic chart labels clipped at the card's edge.
+
+    The agent's render check caught both before publishing.
+  - **Commands:** a cold-start loop failed once on zsh's word splitting, and the worktree's session guard blocked git with a custom `PATH`, so the agent drove the worktree by path instead.
