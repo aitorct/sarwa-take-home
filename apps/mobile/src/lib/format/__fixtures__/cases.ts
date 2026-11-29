@@ -31,10 +31,9 @@ const US = { locale: 'en-US' } as const;
 const ES = { locale: 'es-ES' } as const;
 const AR = { locale: 'ar-AE-u-nu-latn' } as const;
 // The direction controls ar-AE's values carry (record 0014): a left-to-right isolate around each
-// price, change and percentage, and a right-to-left mark before a compact amount.
-const LRI = '⁦';
-const PDI = '⁩';
-const RLM = '‏';
+// price, change, percentage and figure.
+const LRI = '\u2066';
+const PDI = '\u2069';
 // 2026-11-26 14:31 UTC.
 const TIMESTAMP = Date.UTC(2026, 10, 26, 14, 31);
 // Just after midnight and just after noon, where 12- and 24-hour clocks differ most.
@@ -226,31 +225,35 @@ export const FORMAT_CASES: FormatCase[] = [
   signedCase(
     'fall, Arabic',
     () => formatChange('-2.31', { ...AR, precision: 2 }),
-    `${LRI}−2.31 US$${PDI}`,
+    `${LRI}\u22122.31 US$${PDI}`,
     'down',
   ),
   signedCase('percent rise, Arabic', () => formatPercent('0.0125', AR), `${LRI}+1.25%${PDI}`, 'up'),
   signedCase(
     'percent fall, Arabic',
     () => formatPercent('-0.0125', AR),
-    `${LRI}−1.25%${PDI}`,
+    `${LRI}\u22121.25%${PDI}`,
     'down',
   ),
   {
     name: 'market cap in trillions, Arabic',
     run: () => formatCompactCurrency('2950000000000', AR),
-    expected: `${RLM}2.95 ترليون ${LRI}US$${PDI}`,
+    expected: `${LRI}2.95${PDI} ترليون ${LRI}US$${PDI}`,
   },
   {
     name: 'market cap in billions, Arabic',
     run: () => formatCompactCurrency('350000000000', AR),
-    expected: `${RLM}350 مليار ${LRI}US$${PDI}`,
+    expected: `${LRI}350${PDI} مليار ${LRI}US$${PDI}`,
   },
-  { name: 'volume, Arabic', run: () => formatCompactNumber(48213900, AR), expected: '48.2 مليون' },
+  {
+    name: 'volume, Arabic',
+    run: () => formatCompactNumber(48213900, AR),
+    expected: `${LRI}48.2${PDI} مليون`,
+  },
   {
     name: 'seconds, Arabic',
     run: () => formatNumber(1234.56, { ...AR, fractionDigits: 1 }),
-    expected: '1,234.6',
+    expected: `${LRI}1,234.6${PDI}`,
   },
   {
     name: 'time, Arabic, 12-hour',

@@ -7,12 +7,12 @@
 import { isRightToLeft, type FormattingLocale } from './locales';
 
 /** The left-to-right, right-to-left and Arabic letter marks Intl inserts around signs. */
-const MARKS = /[‎‏؜]/g;
+const MARKS = /[\u200E\u200F\u061C]/g;
 
-const LEFT_TO_RIGHT_ISOLATE = '⁦';
-const FIRST_STRONG_ISOLATE = '⁨';
-const POP_DIRECTIONAL_ISOLATE = '⁩';
-const RIGHT_TO_LEFT_MARK = '‏';
+const LEFT_TO_RIGHT_ISOLATE = '\u2066';
+const FIRST_STRONG_ISOLATE = '\u2068';
+const POP_DIRECTIONAL_ISOLATE = '\u2069';
+const RIGHT_TO_LEFT_MARK = '\u200F';
 
 /** Text without Intl's bidirectional marks. */
 export function withoutMarks(text: string): string {

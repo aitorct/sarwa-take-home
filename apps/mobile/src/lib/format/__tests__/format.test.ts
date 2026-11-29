@@ -119,18 +119,24 @@ describe('right-to-left text', () => {
   it('keeps the tone of an isolated Arabic value from its parts', () => {
     const fall = formatChange('-2.31', { locale: AR, precision: 2 });
     expect(fall.tone).toBe('down');
-    expect(fall.parts.map((part) => part.value).join('')).not.toMatch(/[‎‏⁦⁩]/);
+    expect(fall.parts.map((part) => part.value).join('')).not.toMatch(/[\u200E\u200F\u2066\u2069]/);
   });
 
   it('drops the sign of an unsigned Arabic percentage, keeping it a block', () => {
     expect(normalizeSpaces(formatPercent('-0.0125', { locale: AR, signed: false }).text)).toBe(
-      '⁦1.25%⁩',
+      '\u20661.25%\u2069',
+    );
+  });
+
+  it('keeps the minus of a negative compact amount left of its digits in Arabic', () => {
+    expect(normalizeSpaces(formatCompactCurrency('-2950000000', { locale: AR }))).toBe(
+      '\u2066\u22122.95\u2069 مليار \u2066US$\u2069',
     );
   });
 
   it('reads composed Arabic lines from the right, and isolates names from another script', () => {
-    expect(inReadingOrder('▲ +1.25%', AR)).toBe('‏▲ +1.25%');
-    expect(isolated('Apple Inc.', AR)).toBe('⁨Apple Inc.⁩');
+    expect(inReadingOrder('▲ +1.25%', AR)).toBe('\u200F▲ +1.25%');
+    expect(isolated('Apple Inc.', AR)).toBe('\u2068Apple Inc.\u2069');
   });
 
   it('leaves English and Spanish text as it is', () => {

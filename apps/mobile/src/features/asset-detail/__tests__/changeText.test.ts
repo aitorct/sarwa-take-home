@@ -11,8 +11,8 @@ describe('the change line', () => {
     expect(changeText({ change: '+$1.25', percent: '+0.67%', tone: 'up' }, US)).toBe(
       `▲${NBSP}+$1.25${NBSP}(+0.67%)`,
     );
-    expect(changeText({ change: '−$1.25', percent: '−0.67%', tone: 'down' }, US)).toBe(
-      `▼${NBSP}−$1.25${NBSP}(−0.67%)`,
+    expect(changeText({ change: '\u2212$1.25', percent: '\u22120.67%', tone: 'down' }, US)).toBe(
+      `▼${NBSP}\u2212$1.25${NBSP}(\u22120.67%)`,
     );
   });
 
@@ -30,7 +30,7 @@ describe('the change line', () => {
     const change = formatChange('2.31', { locale: AR, precision: 2 }).text;
     const percent = formatPercent('0.0125', { locale: AR }).text;
     expect(changeText({ change, percent, tone: 'up' }, AR)).toBe(
-      `‏▲${NBSP}⁦+2.31${NBSP}US$⁩${NBSP}(⁦+1.25%⁩)`,
+      `\u200F▲${NBSP}\u2066+2.31${NBSP}US$\u2069${NBSP}(\u2066+1.25%\u2069)`,
     );
   });
 });

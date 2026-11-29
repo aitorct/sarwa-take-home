@@ -162,11 +162,38 @@ export function formatPercent(
   return signed(formatter, ratio, locale);
 }
 
+// The parts that make up a number's figure, with its sign.
+const FIGURE_PARTS = new Set<string>([
+  'minusSign',
+  'plusSign',
+  'integer',
+  'group',
+  'decimal',
+  'fraction',
+]);
+
 /**
- * A large amount of money in compact form, such as a market cap: "$2.95T" or "2,95 B US$". In
- * ar-AE its unit is an Arabic word, "2.95 ترليون US$", so it keeps the locale's right-to-left
- * order, and only its currency becomes a left-to-right block, which would otherwise show as "$US".
+ * A compact value in a right-to-left locale, such as "2.95 ترليون US$": its figure, with its sign,
+ * and its currency become left-to-right blocks, while its Arabic unit keeps the locale's order, so it
+ * reads from the right as figure, unit, currency. Unisolated, "US$" would show as "$US", and a minus
+ * could land after the digits.
  */
+function rightToLeftCompact(parts: NumberPart[], locale: FormattingLocale): string {
+  let text = '';
+  let figure = '';
+  for (const part of withTrueMinus(parts)) {
+    if (FIGURE_PARTS.has(part.type)) {
+      figure += part.value;
+      continue;
+    }
+    if (figure) text += leftToRight(figure, locale);
+    figure = '';
+    text += part.type === 'currency' ? leftToRight(part.value, locale) : part.value;
+  }
+  return figure ? text + leftToRight(figure, locale) : text;
+}
+
+/** A large amount of money in compact form, such as a market cap: "$2.95T" or "2,95 B US$". */
 export function formatCompactCurrency(
   value: DecimalString,
   { locale, currency = 'USD' }: { locale: FormattingLocale; currency?: string },
@@ -178,25 +205,24 @@ export function formatCompactCurrency(
     maximumSignificantDigits: 3,
   });
   if (!isRightToLeft(locale)) return format(formatter, asDecimal(value));
-  return formatter
-    .formatToParts(asDecimal(value))
-    .map((part) => {
-      if (part.type === 'minusSign') return MINUS;
-      return part.type === 'currency' ? leftToRight(part.value, locale) : part.value;
-    })
-    .join('');
+  return rightToLeftCompact(formatter.formatToParts(asDecimal(value)), locale);
 }
 
-/** A large count in compact form, such as a volume: "48.2M". */
+/** A large count in compact form, such as a volume: "48.2M", or "48.2 مليون" in ar-AE. */
 export function formatCompactNumber(
   value: number | DecimalString,
   { locale }: { locale: FormattingLocale },
 ): string {
   const formatter = numberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });
-  return format(formatter, typeof value === 'number' ? value : asDecimal(value));
+  const input = typeof value === 'number' ? value : asDecimal(value);
+  if (!isRightToLeft(locale)) return format(formatter, input);
+  return rightToLeftCompact(formatter.formatToParts(input), locale);
 }
 
-/** A plain number with a fixed number of decimals, such as an age in seconds: "2.5" or "2,5". */
+/**
+ * A plain number with a fixed number of decimals, such as an age in seconds: "2.5" or "2,5". In a
+ * right-to-left locale it's a left-to-right block, so a sign stays left of its digits.
+ */
 export function formatNumber(
   value: number,
   { locale, fractionDigits }: { locale: FormattingLocale; fractionDigits: number },
@@ -205,5 +231,5 @@ export function formatNumber(
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   });
-  return format(formatter, value);
+  return leftToRight(format(formatter, value), locale);
 }
