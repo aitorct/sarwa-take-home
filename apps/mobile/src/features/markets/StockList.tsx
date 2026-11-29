@@ -18,7 +18,7 @@ import type { RowLayout } from './row/layout';
 import { useQuoteSubscription } from '@/core/realtime';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
-import { useListAppBar } from '@/ui/navigation';
+import { largeTitleScroll, useListAppBar } from '@/ui/navigation';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from './row/RowFrame';
@@ -155,14 +155,15 @@ export function StockList({
             contentInsetAdjustmentBehavior="automatic"
             onLayout={onLayout}
             onContentSizeChange={collapse.onContentSizeChange}
-            style={styles.list}
-            contentContainerStyle={
+            style={[styles.list, largeTitleScroll.scroll]}
+            contentContainerStyle={[
               count > 0
                 ? styles.content(top, capsule + collapse.room)
                 : empty.height
                   ? styles.empty(top, empty.height)
-                  : styles.fill
-            }
+                  : styles.fill,
+              largeTitleScroll.content,
+            ]}
             scrollIndicatorInsets={{ bottom: capsule }}
             refreshControl={
               <RefreshControl

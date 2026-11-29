@@ -23,7 +23,7 @@ import type { ListedAsset } from '@/core/api';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
 import { useMotionPreference } from '@/ui/motion';
-import { useListAppBar } from '@/ui/navigation';
+import { largeTitleScroll, useListAppBar } from '@/ui/navigation';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from '../row/RowFrame';
@@ -138,12 +138,13 @@ export function WatchlistList({
             <Animated.ScrollView
               ref={appBar?.scrollRef}
               contentInsetAdjustmentBehavior="automatic"
-              style={styles.list}
-              contentContainerStyle={
+              style={[styles.list, largeTitleScroll.scroll]}
+              contentContainerStyle={[
                 emptyView
                   ? styles.emptyContent(top, empty.height)
-                  : styles.content(top, capsule + collapse.room)
-              }
+                  : styles.content(top, capsule + collapse.room),
+                largeTitleScroll.content,
+              ]}
               scrollIndicatorInsets={{ bottom: capsule }}
               onScroll={onScroll}
               onContentSizeChange={onContentSizeChange}
