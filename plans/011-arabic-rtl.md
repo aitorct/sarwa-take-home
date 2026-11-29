@@ -12,7 +12,7 @@
 
 The app ships in English and Spanish, with a layout that has been right-to-left-ready since plan 003: styles use start and end, lint rejects left and right, and the swipe, the skeleton shimmer, the row menus and Android's large app bar read the layout direction from `useLayoutDirection()` in `ui/direction`. The gallery already renders rows, tiles, previews and logos inside a right-to-left provider. What's missing is the language itself: `expo-localization` is configured with `supportsRTL: false` and `supportedLocales: ['en', 'es']`, so the app never runs mirrored, and no screen has been checked in a real right-to-left session.
 
-An RTL language is item 7 of [plan 000's nice-to-haves](000-approach.md#123-nice-to-haves). It moves ahead of the others because the conventions it depends on have held since plan 003, so most of the work left is the language, its formatting and its checks. [Record 0006](../docs/decisions/0006-localization.md#revisit-when) left three decisions for the plan that adds it: the digits, the chart's direction, and what mirrors on its own.
+An RTL language was item 7 of [plan 000's nice-to-haves](000-approach.md#123-nice-to-haves). Once the core app was built, Aitor made it the first nice-to-have to pick up, and plan 000's list now puts it first. The conventions it depends on have held since plan 003, so most of the work left is the language, its formatting and its checks. [Record 0006](../docs/decisions/0006-localization.md#revisit-when) left three decisions for the plan that adds it: the digits, the chart's direction, and what mirrors on its own.
 
 Aitor's decisions while this plan was drafted, 2026-11-29:
 
@@ -574,6 +574,7 @@ The emulator's timings are noisy: two English runs took over 400 ms in the secon
     - proposed taller Arabic line heights, which the device checks found unnecessary.
   - **The final reviews:** see Reviews above.
 - **Decisions Aitor challenged, and where each landed:**
+  - **Priority:** once the core app was built, Aitor made the right-to-left language the first nice-to-have to pick up, ahead of its place as item 7. Plan 000's list now puts it first.
   - **Locale:** Aitor decided on Western digits, then on ar-AE as the only Arabic locale. When the draft still checked ar-SA dates to tell two causes apart, Aitor asked to care only about ar-AE, and the agent removed that check and criterion.
   - **Asked in plan mode:**
     - numbers follow ar-AE's conventions;
