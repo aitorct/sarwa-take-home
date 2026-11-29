@@ -187,6 +187,7 @@ Each plan adds the commands it introduces. Prerequisites:
 | `pnpm --filter @markets/mobile exec expo start` | Starts Metro alone, for a development build that's already installed |
 | `pnpm server` | Starts the mock server on port 4000, restarting it when a file changes; its [README](apps/mock-server/README.md) lists the flags |
 | `pnpm market <command>` | Changes the mock server's switches while it runs, drops its sockets, or prints a socket's frames |
+| `pnpm e2e --platform ios` | Runs the four QA flows in `.argent/e2e/` on the booted device, `android` for the emulator, with `--device <id>` when several are booted; on a release build, as the flows' [README](.argent/e2e/README.md) describes |
 | `pnpm dev` | Starts the mock server and Metro together; Metro then has no key commands |
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm lint` | Runs ESLint, with the boundary, translation, right-to-left and import rules |

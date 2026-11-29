@@ -1,0 +1,64 @@
+version: 2
+steps:
+  - echo: Turn every mock server switch off, so the market starts live
+  - script:
+      path: scripts/market-reset.mjs
+  - echo: Launch Markets; expect Stocks with live prices
+  - launch: com.aitorct.markets
+  - await:
+      visible: { text: "Biggest moves, past 24 hours" }
+      timeout: 30000
+  - echo: Stocks never holds still while prices tick, so the idle wait gives the
+      launch 6 seconds and warns; every later step waits on a label instead
+  - await: { idle: true, timeout: 6000 }
+  - echo: "Live: Apple's row shows a price ending in an even digit, then one ending
+      in an odd digit. A price that never changed could show only one of them"
+  - await:
+      text:
+        in: { text: { matches: '^Apple Inc\., AAPL' } }
+        matches: '\$[0-9,]+\.[0-9]*[02468][ ,]'
+      timeout: 15000
+  - await:
+      text:
+        in: { text: { matches: '^Apple Inc\., AAPL' } }
+        matches: '\$[0-9,]+\.[0-9]*[13579][ ,]'
+      timeout: 15000
+  - echo: "Lose the market: every request and socket upgrade answers 503 and every
+      socket drops; expect \"Reconnecting…\", then \"Can't reach the market\"
+      after about 10 seconds, in the capsule on iOS and the snackbar on Android,
+      and Apple's row marked stale"
+  - script:
+      path: scripts/market-down.mjs
+  - await:
+      visible: { text: Reconnecting }
+      timeout: 10000
+  - await:
+      visible: { text: "Can't reach the market" }
+      timeout: 20000
+  - await:
+      visible:
+        id: stale-mark
+        within: { text: { matches: '^Apple Inc\., AAPL' } }
+  - echo: "Bring the market back: every switch off; expect the message and the stale
+      mark to clear and prices to resume"
+  - script:
+      path: scripts/market-reset.mjs
+  - await:
+      hidden: { text: "Can't reach the market" }
+      timeout: 30000
+  - await:
+      hidden:
+        id: stale-mark
+        within: { text: { matches: '^Apple Inc\., AAPL' } }
+      timeout: 15000
+  - echo: "Prices resume: Apple's price ends in an even digit, then in an odd one"
+  - await:
+      text:
+        in: { text: { matches: '^Apple Inc\., AAPL' } }
+        matches: '\$[0-9,]+\.[0-9]*[02468][ ,]'
+      timeout: 15000
+  - await:
+      text:
+        in: { text: { matches: '^Apple Inc\., AAPL' } }
+        matches: '\$[0-9,]+\.[0-9]*[13579][ ,]'
+      timeout: 15000

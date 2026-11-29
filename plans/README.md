@@ -14,7 +14,7 @@ Every unit of work starts here: a plan is drafted, refined and committed before 
 | [007](007-stock-detail.md) | Stock detail | Opens with the chart checks; then the Victory Native chart with the range morph and scrubbing, still as prices tick, the rolling header price, the range selector, the stats and About, the header star, every detail state, the chart for screen readers and the detail screen's profile | Done |
 | [008](008-watchlist.md) | Watchlist | Opens with the check for animated rows; then the Watchlist tab: order, empty state and the animated removal; and the long-press menus with the iOS week preview | Done |
 | [009](009-brand-platform-polish.md) | Brand and platform polish | Opens with the reviewer rename; then cobalt day and night palettes, the Biggest moves card on Stocks, company logos from the API in every row, tile, preview and detail bar, the corrected iOS header mockups and Android's large flexible app bar, the true minus sign, the app icon and splash screen, motion tuning, and a review of every screen against the design spec | Done |
-| 010 | QA and performance | Argent flows on both platforms, check against the performance goals | Planned |
+| [010](010-qa-performance.md) | QA and performance | The four core journeys as Argent flows run by `pnpm e2e` on release builds of both platforms, and a pass against the performance goals on release builds, with its summary for the README | Done |
 | 011 | Submission | README, AI workflow summary, demo recordings, final review | Planned |
 
 Lasting decisions live in [`docs/decisions/`](../docs/decisions/README.md).

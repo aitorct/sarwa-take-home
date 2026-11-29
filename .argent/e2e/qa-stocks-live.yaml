@@ -1,0 +1,31 @@
+version: 2
+steps:
+  - echo: Turn every mock server switch off, so prices tick and every request
+      succeeds
+  - script:
+      path: scripts/market-reset.mjs
+  - echo: Launch Markets; expect Stocks with the Biggest moves card and live rows
+  - launch: com.aitorct.markets
+  - await:
+      visible: { text: "Biggest moves, past 24 hours" }
+      timeout: 30000
+  - echo: Stocks never holds still while prices tick, so the idle wait gives the
+      launch 6 seconds and warns; every later step waits on a label instead
+  - await: { idle: true, timeout: 6000 }
+  - assert: { visible: { text: Biggest rise } }
+  - assert: { visible: { text: Biggest fall } }
+  - assert: { visible: { id: logo-AAPL-image } }
+  - echo: "Prices change: Apple's row shows a price ending in an even digit, then
+      one ending in an odd digit. A price that never changed could show only one
+      of them. The row reads \"Apple Inc., AAPL\" and its price on iOS, and its
+      spoken value on Android"
+  - await:
+      text:
+        in: { text: { matches: '^Apple Inc\., AAPL' } }
+        matches: '\$[0-9,]+\.[0-9]*[02468][ ,]'
+      timeout: 15000
+  - await:
+      text:
+        in: { text: { matches: '^Apple Inc\., AAPL' } }
+        matches: '\$[0-9,]+\.[0-9]*[13579][ ,]'
+      timeout: 15000
