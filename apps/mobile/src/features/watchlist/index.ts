@@ -12,3 +12,4 @@ export { toggleWatched, useIsWatched, useWatchedIds, watchlistStore } from './st
 export { FrozenWatched, useIsLeavingRow, useShowsWatched } from './frozen';
 export { WatchedStar } from './WatchedStar';
 export { WatchSwipe } from './WatchSwipe';
+export { useRowMenuToggle } from './rowStarMotion';

@@ -8,7 +8,7 @@ import { SWIPE } from '@/ui/gestures';
 
 import { watchlistCatalogs } from '../index';
 import { watchlistStore } from '../store';
-import { resetSwipeMarks, useSwipeMark } from '../swipeMarks';
+import { resetRowStarMarks, useRowStarDelay } from '../rowStarMotion';
 import { WatchSwipe } from '../WatchSwipe';
 
 initI18n({ watchlist: watchlistCatalogs });
@@ -80,17 +80,17 @@ describe('WatchSwipe', () => {
   });
 
   it('marks a watch for the swiped row’s star only, not the same stock’s star elsewhere', async () => {
-    resetSwipeMarks();
+    resetRowStarMarks();
     watchlistStore.setState({ ids: [] });
     const inside: boolean[] = [];
     const elsewhere: boolean[] = [];
     function Inside() {
-      inside.push(useSwipeMark('AAPL'));
+      inside.push(useRowStarDelay('AAPL') !== undefined);
       return null;
     }
     // The same stock's row in the hidden Watchlist, in another row's scope.
     function Elsewhere() {
-      elsewhere.push(useSwipeMark('AAPL'));
+      elsewhere.push(useRowStarDelay('AAPL') !== undefined);
       return null;
     }
     await render(
@@ -115,12 +115,12 @@ describe('WatchSwipe', () => {
   });
 
   it('marks a watch or unwatch for the star to pop, but not a removal from the Watchlist', async () => {
-    resetSwipeMarks();
+    resetRowStarMarks();
     watchlistStore.getState().add('AAPL');
     const marks: boolean[] = [];
     // The Stocks row for the stock, mounted in the other tab.
     function Elsewhere() {
-      marks.push(useSwipeMark('AAPL'));
+      marks.push(useRowStarDelay('AAPL') !== undefined);
       return null;
     }
     await render(

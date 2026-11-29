@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { SwipeRow, type SwipeAction } from '@/ui/gestures';
 
 import { useIsWatched, watchlistStore } from './store';
-import { markSwiped, SwipeMarkScope } from './swipeMarks';
+import { markRowStar, RowStarScope } from './rowStarMotion';
 
 export function WatchSwipe({
   id,
@@ -51,7 +51,7 @@ export function WatchSwipe({
   const onCommit = () => {
     // The Watchlist's own row is frozen as it leaves, so a removal marks nothing: the Stocks row
     // for the stock, mounted in the other tab, switches at once.
-    if (variant !== 'remove') markSwiped(id, scope);
+    if (variant !== 'remove') markRowStar(id, scope);
     const { add, remove } = watchlistStore.getState();
     if (removes) onLeave?.();
     if (removes) remove(id);
@@ -68,7 +68,7 @@ export function WatchSwipe({
       exit={exit}
       testID={testID}
     >
-      <SwipeMarkScope value={scope}>{children}</SwipeMarkScope>
+      <RowStarScope value={scope}>{children}</RowStarScope>
     </SwipeRow>
   );
 }

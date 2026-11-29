@@ -22,7 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, View, type HostInstance } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { toggleWatched, watchlistStore } from '@/features/watchlist';
+import { watchlistStore } from '@/features/watchlist';
 import { useLayoutDirection } from '@/ui/direction';
 import { feedback } from '@/ui/motion';
 import { RowMenu, type RowMenuProps } from '@/ui/native';
@@ -35,7 +35,12 @@ export type RowMenuEdge = 'start' | 'end';
 
 type RowMenuApi = {
   /** Opens the menu for a stock, at the edge of the element the ref points to. */
-  open: (id: string, row: RefObject<HostInstance | null>, edge?: RowMenuEdge) => void;
+  open: (
+    id: string,
+    row: RefObject<HostInstance | null>,
+    edge: RowMenuEdge,
+    toggle: () => void,
+  ) => void;
   /** Follows which stock's menu is open, so only the rows it concerns re-render. */
   subscribe: (listener: () => void) => () => void;
   openId: () => string | undefined;
@@ -64,6 +69,7 @@ export function useIsMenuOpen(id: string, row?: RefObject<HostInstance | null>):
 type Open = {
   id: string;
   watched: boolean;
+  toggle: () => void;
   anchor: RowMenuAnchor;
   row: RefObject<HostInstance | null>;
 };
@@ -99,7 +105,7 @@ export function RowMenuProvider({
 
   const api = useMemo<RowMenuApi>(
     () => ({
-      open: (id, row, edge = 'end') => {
+      open: (id, row, edge, toggle) => {
         const screen = root.current;
         const target = row.current;
         if (!screen || !target) return;
@@ -112,6 +118,7 @@ export function RowMenuProvider({
             chosen.current = false;
             show({
               id,
+              toggle,
               watched: watchlistStore.getState().ids.includes(id),
               anchor: { x: edge === 'start' ? start : end, y: y - sy, height },
               row,
@@ -155,7 +162,7 @@ export function RowMenuProvider({
               onPress: choose(() => {
                 feedback.toggleOff.play();
                 if (onRemove) onRemove(open.id);
-                else toggleWatched(open.id);
+                else open.toggle();
               }),
             }
           : {
@@ -164,7 +171,7 @@ export function RowMenuProvider({
               icon: 'star',
               onPress: choose(() => {
                 feedback.toggleOn.play();
-                toggleWatched(open.id);
+                open.toggle();
               }),
             },
         {
