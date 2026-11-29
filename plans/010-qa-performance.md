@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-29 |
 | Scope | The four core journeys as committed Argent QA flows on both platforms; one pass against the performance goals on the final build; the fixes they turn up that a reviewer would see; Try again's first tap and visible logos ahead of the prefetch; three of plan 007's unwritten tests |
 | Depends on | [000 Approach](000-approach.md), [006 Markets list](006-markets-list.md), [007 Stock detail](007-stock-detail.md), [008 Watchlist](008-watchlist.md), [009 Brand and platform polish](009-brand-platform-polish.md) |
@@ -320,8 +320,87 @@ Each one conventional commit unless it says otherwise.
 
 ## Outcome
 
-To be written when the plan closes.
+The four core journeys are committed Argent flows in `.argent/e2e/`, and `pnpm e2e` runs them. On release builds of both platforms, the whole folder passed twice in a row on each device, the first run on fresh Argent services. The performance pass checked the release builds against plan 000's goals, reusing the baselines the earlier plans recorded. Aitor wrapped the plan up after the flows and the release checks, so part of the planned scope is left for later, as listed below. The checks ran on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel_10_Pro emulator (Android 17, API 37).
+
+- **The flows:** `qa-stocks-live`, `qa-detail-ranges`, `qa-watchlist-star` and `qa-market-reconnect`, each standalone, with the folder's [README](../.argent/e2e/README.md).
+- **The market scripts:** `market.mjs`, `market-reset.mjs` and `market-down.mjs` in `.argent/e2e/scripts/`, calling the control routes `pnpm market` uses.
+- **`pnpm e2e`** in the root `package.json`, with its row in `CLAUDE.md`'s commands and the testing rule's end-to-end line.
+
+The differences from the plan, and why:
+
+- **The flows run on release builds.** Aitor asked for the flows to check the production app rather than the development build. The release builds read the default server on port 4000, as a reviewer's release run does, so Decision 7's session-owned server on 4001 isn't used: the flows' scripts can only reach the server through the tool-server's environment, which the command line doesn't set. The flows were written on development builds and pass there too.
+- **A price change is read from what each platform's runner sees.** On iOS the runner reads the native view tree, where a row's text is its label and its rendered price, with no spoken value. On Android a row is one element whose description joins the label and the spoken value. So each parity check matches the price followed by a space or a comma, under a selector anchored to the row's label, `^Apple Inc\., AAPL`. Argent's live recorder has no regular expressions, so these checks were recorded as plain text waits and converted afterward, then proved by the two-pass gate. With the market stalled, the check failed after 5 seconds, so it catches a frozen price.
+- **Journey 1 drops "no `stale-mark`".** A `hidden` check with no `visible` first passes for a typo too; journey 4 checks the stale mark appearing and clearing.
+- **Each range is matched by one pattern per range,** such as `^(1W|1 week)$`: the iOS runner reads the segment's text, Android its spoken label.
+- **The scrub's check runs while the finger holds,** as Decision 6 planned: a press, a hold and a drag with no release keeps the finger down on both platforms, and the header's label then starts with the matched time. Journey 2 ends there, since the back control differs between the platforms.
+- **Journey 3 starts on Microsoft's detail screen,** where the star's "Add Microsoft Corp. to Watchlist" is a positive baseline, and taps the selected Stocks tab to return to the list. Two Argent behaviors shaped it:
+  - a `swipe:` anchored on the row's label didn't commit, while one anchored on the row's logo, `logo-MSFT-image` within the row, did;
+  - on iOS, the first swipe after Argent's services restart didn't commit, so the flow's first touch is a tap.
+- **The Watchlist is identified by its content:** Microsoft's row with its star, which the detail screen lacks, and no Biggest moves card, which rules out Stocks. Android leaves empty views such as `watchlist-top` out of its tree. Design's claim that the removal's `hidden` check covers the whole list was wrong: Argent's `hidden` means no match on screen, and the check proves that the row which was on screen left.
+- **The screens never hold still,** with ticking prices, so each flow's idle waits report that they didn't settle. An echo before each says so, and every later step waits on a label.
+- **Try again needed no fix (Decision 9).** With the list failing at launch and then restored, Aitor's first click on the iOS simulator's Try again loaded the list. Argent's near-instant tap is what gets lost: on a development build, a tap on a row right after launch was missed 2 times in 20 with Argent's tap and a 10 ms press, and never with a 90 ms press or on the release build, 0 in 12. Plan 009's finding also came from Argent's taps.
+- **Left out when Aitor wrapped the plan up:**
+  - plan 007's three tests (Decision 11);
+  - visible logos ahead of the prefetch (Decision 10);
+  - the `TICK_RATE=20` headroom run, and with it the answer to plan 005's frame cost;
+  - the development builds' React-commit checks: ticks at rest on Stocks and the detail screen's commits;
+  - the launch with the list delayed;
+  - React Native Skia's "SurfaceTexture is not attached" count;
+  - the logs check on development builds, which the release builds don't support;
+  - `/code-review` and the `standards-reviewer` subagent, which Aitor judged unnecessary for a plan that adds flows already proven on both platforms, and the screenshots for the pull request.
+
+  The README's performance section can cite the table below as it stands; the items above are for a later pass if one is planned.
+
+### QA flows
+
+Each cell is the whole folder, run with `pnpm e2e` on the release builds from `23b24ca`, on 2026-11-29.
+
+| Device | Pass 1, fresh Argent services | Pass 2 |
+|---|---|---|
+| iPhone 18 Pro, iOS 27.2 | 4 of 4, 2 min 12 s | 4 of 4, 2 min 4 s |
+| Pixel_10_Pro, API 37 | 4 of 4, 3 min 15 s | 4 of 4, 2 min 46 s |
+
+Every warning in those runs was an idle wait on a live screen. Each flow also passed twice on each platform's development build while it was written. `qa-watchlist-star` passed once more on each platform with Microsoft already starred, to run its setup branch.
+
+### Performance
+
+On 2026-11-29, on the release builds from `23b24ca`, with the Mac's load average between 5 and 9 while another session ran.
+
+| Goal | Check | Result | Baseline | Met |
+|---|---|---|---|---|
+| Startup | Three Android cold starts, `am start -W` | 112, 129 and 122 ms | 131 to 148 ms (plan 006), 89 to 132 ms (plan 008) | Yes |
+| Animations, Android | Ten flings through Stocks, native profiler | 1 late frame, 25 ms, the main thread waiting | 2 and 1 late frames with logos (record 0001, plan 009) | Yes |
+| Animations, iOS | The same flings, Instruments | No hangs during the flings | No hangs (plan 006) | Yes |
+| The detail screen, Android | Open Apple, six range switches, a 5-second scrub | 2 late frames, 19 and 37 ms | No more than Stocks' 2 (plan 007) | Yes |
+| The detail screen, iOS | The same, in the trace after the flings | One "severe hang" reported from the scrub to the trace's end, 20 s, while the app answered a range switch at once afterward | No hangs (plan 007) | Not settled |
+| Memory, Android | Live prices on Stocks, `dumpsys meminfo` each minute, stopped after 4 minutes when Aitor wrapped up | Total PSS 310 MB at launch, then 325, 326, 330 and 325 MB; Java heap 23 to 31 MB; native heap 131 to 139 MB: level after the first minute, with no climb | The quote and chart bounds' unit tests | Stable over 4 minutes; the planned 20-minute session wasn't run |
+| Live list, headroom | Ticks at rest; `TICK_RATE=20` | Not run | Plans 006 and 009 | Not run |
+
+The formatting cost stands from plan 007, since `chart/prepare.ts` is unchanged.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Commands | `pnpm typecheck`, `pnpm lint` and `pnpm test` pass: 825 app tests, 133 mock server tests and 71 `contracts` tests, unchanged, since this plan adds no app code |
+| Flows | The two-pass gate on release builds of both platforms, above |
+| Baseline restore | Every flow resets the switches first; after the runs, the server's switches were all off |
+| Try again | Aitor's first click on the iOS release build loaded the list |
+| Devices | Development builds reinstalled on both, reconnected to Metro, in light, English and the default text size, with every switch off |
+| Not checked | The items left out above, and physical phones, as `motion.md` section 6.2 lists |
 
 ### AI notes
 
-To be written when the plan closes.
+- **How the plan ran:**
+  - **The kickoff.** An agent wrote the kickoff from Aitor's direction to keep plan 010 to the basics and start wrapping the project up. The kickoff set the scope, the triage of the hand-offs, the open questions and the checkpoints.
+  - **The draft.** The agent drafted the plan in plan mode and brought Aitor four questions, each with a recommendation. Aitor accepted three recommendations: the flows in `.argent/e2e/` with `pnpm e2e`; the server's switches for journey 4 with a session-owned server for the release builds; and three of plan 007's tests. For the small fixes, the agent recommended only Try again's first tap and leaving the logo prefetch out, since a local server hides the queue; Aitor chose both.
+  - **The checkpoint.** Aitor reviewed the first flow on both platforms and asked for the other three in the same style.
+  - **The flows on release builds.** Aitor asked for the flows to run on the production app rather than the development build. The agent agreed, rebuilt both devices in release, and changed the plan's 4001 server to the default 4000, since the flows' scripts can't reach another port.
+  - **Speed and the wrap-up.** After about an hour, Aitor asked to speed things up; the agent proposed release-only checks, a shorter memory session and one reinstall at the end. Aitor confirmed the Try again click, said the review round wasn't needed for a plan that adds proven flows, and then asked to wrap the plan up, so the items listed above were left out.
+- **Agents and tools:** the `write-plan` skill for the plan; Argent's `argent-qa-e2e` and `argent-create-e2e` for the flows, with its recorder, runner, native view search and profilers; the `perf-check` and `verify-on-device` skills for the checks. No subagent reviewed the plan or the diff, as the kickoff and Aitor decided.
+- **What the agent proposed that held:** the parity check for prices, which a stalled market showed fails when prices freeze; the scripts calling the control routes directly; one cross-platform file per journey, with patterns where the platforms' trees differ; and measuring the dropped taps by press length before attributing them to the app.
+- **AI mistakes caught:**
+  - The plan assumed the release builds could read a separate server, which the flows' scripts can't reach; the move to release builds showed it.
+  - The plan's Watchlist claim that a `hidden` check covers rows off screen was wrong, as Argent's selectors only judge what's on screen.
+  - An echo first said the detail screen's idle wait would warn, which the first replay contradicted; the echo was corrected.
+  - The first Watchlist setup swiped Microsoft's row to clear a star, which failed as the first gesture after Argent's services restarted; the agent reproduced it in isolation and moved the setup to the detail screen's star.
