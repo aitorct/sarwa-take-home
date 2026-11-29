@@ -17,5 +17,5 @@ Each record explains one lasting choice: its context, the decision, why it won, 
 | [0011](0011-market-reachability.md) | The stream decides when the market is reachable | Accepted |
 | [0012](0012-watchlist-list.md) | The Watchlist's rows in one card, with removals animated on the UI thread | Accepted |
 | [0013](0013-company-logos.md) | Company logos come from the API and are cached with expo-image | Accepted |
-| [0014](0014-arabic-rtl.md) | Arabic with Western digits, in a layout that follows the app's language | Accepted |
+| [0014](0014-arabic-rtl.md) | Arabic with Western digits, in a layout that follows the app's language | Accepted, extended by 0015 |
 | [0015](0015-localized-descriptions.md) | Descriptions come in the app's language, asked for with Accept-Language | Accepted |

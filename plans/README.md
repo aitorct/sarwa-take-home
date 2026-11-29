@@ -1,6 +1,6 @@
 # Plans
 
-Every unit of work starts here: a plan is drafted, refined and committed before any code, then implemented in one pull request and closed with its Outcome and AI notes. The workflow is described in [plan 000, section 10](000-approach.md#10-workflow-one-plan-one-pr), and the `write-plan` skill in `.claude/skills/` holds the templates, numbering and status rules.
+Every unit of work starts here: a plan is drafted, refined and committed before any code, then implemented in one pull request and closed with its Outcome and AI notes. A small change that needs no architecture or product review may go straight to a pull request instead, as plan 000, section 10, describes under Small changes. The workflow is described in [plan 000, section 10](000-approach.md#10-workflow-one-plan-one-pr), and the `write-plan` skill in `.claude/skills/` holds the templates, numbering and status rules.
 
 | Plan | Title | Main output | Status |
 |---|---|---|---|

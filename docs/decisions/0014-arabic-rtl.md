@@ -6,6 +6,7 @@
 | Date | 2026-11-29 |
 | Decided in | [011 Arabic and right-to-left](../../plans/011-arabic-rtl.md) |
 | Partly replaces | [0006](0006-localization.md), for the languages and the right-to-left decisions it left under Revisit when |
+| Extended by | [0015](0015-localized-descriptions.md), for About's description, which now comes in the app's language and takes its own language's direction |
 | Validated by | The checks in plan 011's first task |
 
 ## Context

@@ -46,7 +46,7 @@ Each area's record:
 | Client state and storage | [0003](docs/decisions/0003-client-state.md) |
 | Charts | [0004](docs/decisions/0004-charts.md) |
 | Styling | [0005](docs/decisions/0005-styling.md) |
-| Localization | [0006](docs/decisions/0006-localization.md), and [0014](docs/decisions/0014-arabic-rtl.md) for Arabic and the layout direction |
+| Localization | [0006](docs/decisions/0006-localization.md), [0014](docs/decisions/0014-arabic-rtl.md) for Arabic and the layout direction, and [0015](docs/decisions/0015-localized-descriptions.md) for descriptions in the app's language |
 | Numbers | [0007](docs/decisions/0007-numbers.md) |
 | Testing | [0008](docs/decisions/0008-testing.md) |
 | Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
@@ -120,7 +120,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 
 One plan, one pull request, as described in [plan 000, section 10](plans/000-approach.md#10-workflow-one-plan-one-pr). The `write-plan` skill holds the templates, numbering and lifecycle.
 
-A small change that adds no feature may skip the plan, as that section allows: it still adds a decision record when it changes a decision, and its pull request carries the AI notes and links the record.
+A small change that needs no architecture or product review may skip the plan, as that section allows: it goes on a branch named for its commit type and scope, such as `feat/localized-descriptions`, still adds a decision record when it changes a decision, and its pull request carries the AI notes and links that record, if there is one.
 
 1. Draft the plan in plan mode, which writes into `plans/`, then refine and approve it. Plans that shape the architecture or the product are also reviewed by the `staff-engineer` and `product-manager` subagents.
 2. Create the branch `plan/NNN-slug` and commit the plan first, with any decision records it adds.
