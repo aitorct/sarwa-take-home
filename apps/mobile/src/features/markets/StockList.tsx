@@ -155,15 +155,14 @@ export function StockList({
             contentInsetAdjustmentBehavior="automatic"
             onLayout={onLayout}
             onContentSizeChange={collapse.onContentSizeChange}
-            style={[styles.list, largeTitleScroll.scroll]}
-            contentContainerStyle={[
+            style={styles.list}
+            contentContainerStyle={
               count > 0
                 ? styles.content(top, capsule + collapse.room)
                 : empty.height
                   ? styles.empty(top, empty.height)
-                  : styles.fill,
-              largeTitleScroll.content,
-            ]}
+                  : styles.fill
+            }
             scrollIndicatorInsets={{ bottom: capsule }}
             refreshControl={
               <RefreshControl
@@ -182,14 +181,20 @@ export function StockList({
   );
 }
 
+// Under the iOS large title, the list keeps its title upright in right-to-left layouts.
 const styles = StyleSheet.create((theme) => ({
-  list: { flex: 1, backgroundColor: theme.colors.bg },
+  list: { flex: 1, backgroundColor: theme.colors.bg, ...largeTitleScroll.scroll },
   // Below Android's app bar; 16 points under the card, plus the capsule while it shows.
   content: (top: number, bottom: number) => ({
     paddingTop: top,
     paddingBottom: theme.space[4] + bottom,
+    ...largeTitleScroll.content,
   }),
   // The empty or error view, centered between the app bar or the large title and the tab bar.
-  empty: (top: number, height: number) => ({ paddingTop: top, height: top + height }),
-  fill: { flexGrow: 1 },
+  empty: (top: number, height: number) => ({
+    paddingTop: top,
+    height: top + height,
+    ...largeTitleScroll.content,
+  }),
+  fill: { flexGrow: 1, ...largeTitleScroll.content },
 }));
