@@ -40,7 +40,11 @@ const PENNY: UniverseAsset = {
   volatility: 0.4,
   trend: 0,
   averageDailyVolume: 10_000_000,
-  description: 'A fixture asset with four decimals.',
+  description: {
+    en: 'A fixture asset with four decimals.',
+    es: 'Un activo de prueba con cuatro decimales.',
+    ar: 'أصل اختباري بأربع خانات عشرية.',
+  },
 };
 
 const precisionOf = new Map([...UNIVERSE, PENNY].map((asset) => [asset.id, asset.precision]));

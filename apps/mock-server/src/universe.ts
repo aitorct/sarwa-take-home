@@ -10,6 +10,10 @@ export const ANCHOR = Date.UTC(2026, 10, 1);
  */
 export const DEFAULT_SEED = 105;
 
+/** The languages every description comes in. The first is the fallback. */
+export const DESCRIPTION_LANGUAGES = ['en', 'es', 'ar'] as const;
+export type DescriptionLanguage = (typeof DESCRIPTION_LANGUAGES)[number];
+
 export type UniverseAsset = {
   readonly id: string;
   readonly symbol: string;
@@ -31,8 +35,15 @@ export type UniverseAsset = {
   readonly trend: number;
   /** Shares traded on a typical day. */
   readonly averageDailyVolume: number;
-  /** One or two factual sentences, with no rankings or figures, so they don't go out of date. */
-  readonly description: string;
+  /**
+   * One or two factual sentences in each language, with no rankings or figures, so they don't go
+   * out of date (record 0015). Spanish is neutral, for every region. Arabic is Modern Standard
+   * Arabic, keeps brand names in Latin script, as the app writes company names, joins them with
+   * "و" rather than commas, so each stays its own run, and starts with an Arabic word, so both
+   * platforms lay the paragraph out right to left. A Latin name that ends in a neutral character,
+   * such as "Disney+", is followed by a left-to-right mark, so the character stays at its end.
+   */
+  readonly description: Readonly<Record<DescriptionLanguage, string>>;
   /**
    * The company's icon in logos/, named with the first 8 hex digits of its SHA-256, as record 0013
    * describes; logos/SOURCES.md records where it came from.
@@ -75,8 +86,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.45,
     trend: 0.3,
     averageDailyVolume: 180_000_000,
-    description:
-      'Designs graphics processors and the systems built on them, used for gaming, data centers and training AI models.',
+    description: {
+      en: 'Designs graphics processors and the systems built on them, used for gaming, data centers and training AI models.',
+      es: 'Diseña procesadores gráficos y los sistemas basados en ellos, que se usan en videojuegos, centros de datos y el entrenamiento de modelos de IA.',
+      ar: 'تصمم معالجات رسومية والأنظمة المبنية عليها، وتُستخدم في الألعاب ومراكز البيانات وتدريب نماذج الذكاء الاصطناعي.',
+    },
   }),
   stock({
     id: 'AAPL',
@@ -88,8 +102,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.25,
     trend: 0.12,
     averageDailyVolume: 50_000_000,
-    description:
-      'Designs the iPhone, Mac, iPad and Apple Watch, and runs services such as the App Store, iCloud and Apple Music.',
+    description: {
+      en: 'Designs the iPhone, Mac, iPad and Apple Watch, and runs services such as the App Store, iCloud and Apple Music.',
+      es: 'Diseña el iPhone, el Mac, el iPad y el Apple Watch, y ofrece servicios como App Store, iCloud y Apple Music.',
+      ar: 'تصمم أجهزة iPhone وMac وiPad وApple Watch، وتدير خدمات مثل App Store وiCloud وApple Music.',
+    },
   }),
   stock({
     id: 'MSFT',
@@ -101,8 +118,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.22,
     trend: 0.14,
     averageDailyVolume: 20_000_000,
-    description:
-      'Makes Windows and Office, runs the Azure cloud, and owns LinkedIn, GitHub and Xbox.',
+    description: {
+      en: 'Makes Windows and Office, runs the Azure cloud, and owns LinkedIn, GitHub and Xbox.',
+      es: 'Desarrolla Windows y Office, gestiona la nube Azure y es propietaria de LinkedIn, GitHub y Xbox.',
+      ar: 'تطور Windows وOffice، وتدير سحابة Azure، وتملك LinkedIn وGitHub وXbox.',
+    },
   }),
   stock({
     id: 'GOOGL',
@@ -114,8 +134,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.28,
     trend: 0.15,
     averageDailyVolume: 30_000_000,
-    description:
-      'The parent of Google, whose businesses include Search, YouTube, Android, Google Cloud and the self-driving company Waymo.',
+    description: {
+      en: 'The parent of Google, whose businesses include Search, YouTube, Android, Google Cloud and the self-driving company Waymo.',
+      es: 'La matriz de Google, cuyos negocios incluyen el buscador, YouTube, Android, Google Cloud y Waymo, la empresa de conducción autónoma.',
+      ar: 'الشركة الأم لـGoogle، وتشمل أعمالها محرك البحث وYouTube وAndroid وGoogle Cloud وشركة القيادة الذاتية Waymo.',
+    },
   }),
   stock({
     id: 'AMZN',
@@ -127,8 +150,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.3,
     trend: 0.1,
     averageDailyVolume: 40_000_000,
-    description:
-      'Runs an online store and marketplace, the Amazon Web Services cloud, Prime Video and the Alexa assistant.',
+    description: {
+      en: 'Runs an online store and marketplace, the Amazon Web Services cloud, Prime Video and the Alexa assistant.',
+      es: 'Gestiona una tienda y un mercado en línea, la nube Amazon Web Services, Prime Video y el asistente Alexa.',
+      ar: 'تدير متجرًا إلكترونيًا وسوقًا للبائعين، وسحابة Amazon Web Services، وخدمة Prime Video، والمساعد الصوتي Alexa.',
+    },
   }),
   stock({
     id: 'AVGO',
@@ -140,8 +166,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.42,
     trend: 0.25,
     averageDailyVolume: 20_000_000,
-    description:
-      'Designs chips for networking, wireless and data centers, and sells infrastructure software such as VMware.',
+    description: {
+      en: 'Designs chips for networking, wireless and data centers, and sells infrastructure software such as VMware.',
+      es: 'Diseña chips para redes, comunicaciones inalámbricas y centros de datos, y vende software de infraestructura como VMware.',
+      ar: 'تصمم رقائق للشبكات والاتصالات اللاسلكية ومراكز البيانات، وتبيع برمجيات البنية التحتية مثل VMware.',
+    },
   }),
   stock({
     id: 'META',
@@ -153,8 +182,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.35,
     trend: 0.15,
     averageDailyVolume: 12_000_000,
-    description:
-      'Owns Facebook, Instagram, WhatsApp and Messenger, and builds mixed reality headsets and smart glasses.',
+    description: {
+      en: 'Owns Facebook, Instagram, WhatsApp and Messenger, and builds mixed reality headsets and smart glasses.',
+      es: 'Es propietaria de Facebook, Instagram, WhatsApp y Messenger, y fabrica visores de realidad mixta y gafas inteligentes.',
+      ar: 'تملك Facebook وInstagram وWhatsApp وMessenger، وتصنع نظارات الواقع المختلط والنظارات الذكية.',
+    },
   }),
   stock({
     id: 'TSLA',
@@ -166,7 +198,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.55,
     trend: 0.2,
     averageDailyVolume: 90_000_000,
-    description: 'Makes electric cars, batteries for homes and power grids, and solar products.',
+    description: {
+      en: 'Makes electric cars, batteries for homes and power grids, and solar products.',
+      es: 'Fabrica vehículos eléctricos, baterías para hogares y redes eléctricas, y productos de energía solar.',
+      ar: 'تصنع السيارات الكهربائية وبطاريات للمنازل ولشبكات الكهرباء، ومنتجات الطاقة الشمسية.',
+    },
   }),
   stock({
     id: 'BRK-B',
@@ -179,8 +215,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.16,
     trend: 0.09,
     averageDailyVolume: 4_000_000,
-    description:
-      'A holding company that owns businesses such as GEICO, BNSF Railway and Dairy Queen, and invests in public companies.',
+    description: {
+      en: 'A holding company that owns businesses such as GEICO, BNSF Railway and Dairy Queen, and invests in public companies.',
+      es: 'Un holding propietario de empresas como GEICO, BNSF Railway y Dairy Queen, que además invierte en empresas cotizadas.',
+      ar: 'شركة قابضة تملك أعمالًا مثل GEICO وBNSF Railway وDairy Queen، وتستثمر في الشركات المدرجة.',
+    },
   }),
   stock({
     id: 'LLY',
@@ -192,8 +231,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.32,
     trend: 0.2,
     averageDailyVolume: 3_500_000,
-    description:
-      'Develops medicines for diabetes, obesity, cancer and immunology, including Mounjaro and Zepbound.',
+    description: {
+      en: 'Develops medicines for diabetes, obesity, cancer and immunology, including Mounjaro and Zepbound.',
+      es: 'Desarrolla medicamentos para la diabetes, la obesidad, el cáncer y la inmunología, entre ellos Mounjaro y Zepbound.',
+      ar: 'تطور أدوية للسكري والسمنة والسرطان وأمراض المناعة، منها Mounjaro وZepbound.',
+    },
   }),
   stock({
     id: 'JPM',
@@ -205,8 +247,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.22,
     trend: 0.12,
     averageDailyVolume: 9_000_000,
-    description:
-      'A bank serving consumers, businesses and governments through Chase, its investment bank and its asset management arm.',
+    description: {
+      en: 'A bank serving consumers, businesses and governments through Chase, its investment bank and its asset management arm.',
+      es: 'Un banco que atiende a consumidores, empresas y gobiernos a través de Chase, su banca de inversión y su división de gestión de activos.',
+      ar: 'بنك يخدم الأفراد والشركات والحكومات من خلال Chase وبنكه الاستثماري وذراعه لإدارة الأصول.',
+    },
   }),
   stock({
     id: 'WMT',
@@ -218,8 +263,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.18,
     trend: 0.12,
     averageDailyVolume: 18_000_000,
-    description:
-      'Runs supermarkets and discount stores, Sam’s Club warehouses and an online marketplace.',
+    description: {
+      en: 'Runs supermarkets and discount stores, Sam’s Club warehouses and an online marketplace.',
+      es: 'Opera supermercados y tiendas de descuento, los almacenes Sam’s Club y un mercado en línea.',
+      ar: 'تدير متاجر سوبرماركت ومتاجر للخصومات، ومستودعات Sam’s Club، وسوقًا إلكترونية.',
+    },
   }),
   stock({
     id: 'ORCL',
@@ -231,7 +279,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.4,
     trend: 0.18,
     averageDailyVolume: 15_000_000,
-    description: 'Sells database software, business applications and Oracle Cloud Infrastructure.',
+    description: {
+      en: 'Sells database software, business applications and Oracle Cloud Infrastructure.',
+      es: 'Vende software de bases de datos, aplicaciones empresariales y Oracle Cloud Infrastructure.',
+      ar: 'تبيع برمجيات قواعد البيانات وتطبيقات الأعمال وخدمة Oracle Cloud Infrastructure.',
+    },
   }),
   stock({
     id: 'V',
@@ -243,8 +295,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.18,
     trend: 0.1,
     averageDailyVolume: 6_500_000,
-    description:
-      'Runs a payments network that connects card holders, merchants and banks, and processes their card transactions.',
+    description: {
+      en: 'Runs a payments network that connects card holders, merchants and banks, and processes their card transactions.',
+      es: 'Opera una red de pagos que conecta a titulares de tarjetas, comercios y bancos, y procesa sus transacciones con tarjeta.',
+      ar: 'تدير شبكة مدفوعات تربط حاملي البطاقات والتجار والبنوك، وتعالج معاملاتهم بالبطاقات.',
+    },
   }),
   stock({
     id: 'MA',
@@ -256,8 +311,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.19,
     trend: 0.1,
     averageDailyVolume: 3_000_000,
-    description:
-      'Runs a payments network for credit, debit and prepaid cards, and offers services built on it.',
+    description: {
+      en: 'Runs a payments network for credit, debit and prepaid cards, and offers services built on it.',
+      es: 'Opera una red de pagos para tarjetas de crédito, débito y prepago, y ofrece servicios basados en ella.',
+      ar: 'تدير شبكة مدفوعات لبطاقات الائتمان والخصم والبطاقات المدفوعة مسبقًا، وتقدم خدمات مبنية عليها.',
+    },
   }),
   stock({
     id: 'XOM',
@@ -269,8 +327,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.22,
     trend: 0.06,
     averageDailyVolume: 15_000_000,
-    description:
-      'Explores for and produces oil and natural gas, and refines them into fuels and chemicals.',
+    description: {
+      en: 'Explores for and produces oil and natural gas, and refines them into fuels and chemicals.',
+      es: 'Explora y produce petróleo y gas natural, y los refina para obtener combustibles y productos químicos.',
+      ar: 'تستكشف النفط والغاز الطبيعي وتنتجهما، وتكررهما لإنتاج الوقود والمواد الكيميائية.',
+    },
   }),
   stock({
     id: 'NFLX',
@@ -282,8 +343,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.36,
     trend: 0.18,
     averageDailyVolume: 35_000_000,
-    description:
-      'Streams series, films, games and live events to subscribers, and produces much of what it shows.',
+    description: {
+      en: 'Streams series, films, games and live events to subscribers, and produces much of what it shows.',
+      es: 'Transmite series, películas, juegos y eventos en vivo a sus suscriptores, y produce gran parte de lo que ofrece.',
+      ar: 'تبث المسلسلات والأفلام والألعاب والفعاليات المباشرة لمشتركيها، وتنتج كثيرًا مما تعرضه.',
+    },
   }),
   stock({
     id: 'JNJ',
@@ -295,8 +359,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.16,
     trend: 0.05,
     averageDailyVolume: 7_000_000,
-    description:
-      'Develops prescription medicines and medical devices for surgery, orthopedics and vision care.',
+    description: {
+      en: 'Develops prescription medicines and medical devices for surgery, orthopedics and vision care.',
+      es: 'Desarrolla medicamentos con receta y dispositivos médicos para cirugía, ortopedia y cuidado de la vista.',
+      ar: 'تطور أدوية تصرف بوصفة طبية وأجهزة طبية للجراحة وتقويم العظام والعناية بالبصر.',
+    },
   }),
   stock({
     id: 'COST',
@@ -308,8 +375,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.2,
     trend: 0.14,
     averageDailyVolume: 2_000_000,
-    description:
-      'Runs membership warehouse clubs that sell groceries, household goods and electronics in bulk, including its Kirkland Signature brand.',
+    description: {
+      en: 'Runs membership warehouse clubs that sell groceries, household goods and electronics in bulk, including its Kirkland Signature brand.',
+      es: 'Opera clubes mayoristas con membresía que venden comestibles, artículos para el hogar y electrónica en grandes cantidades, incluida su marca Kirkland Signature.',
+      ar: 'تدير متاجر مستودعات بالعضوية تبيع البقالة والسلع المنزلية والإلكترونيات بكميات كبيرة، بما فيها منتجات علامتها Kirkland Signature.',
+    },
   }),
   stock({
     id: 'AMD',
@@ -321,7 +391,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.5,
     trend: 0.12,
     averageDailyVolume: 45_000_000,
-    description: 'Designs processors and graphics chips for PCs, game consoles and data centers.',
+    description: {
+      en: 'Designs processors and graphics chips for PCs, game consoles and data centers.',
+      es: 'Diseña procesadores y chips gráficos para PC, consolas de videojuegos y centros de datos.',
+      ar: 'تصمم معالجات ورقائق رسومية للحواسيب الشخصية وأجهزة الألعاب ومراكز البيانات.',
+    },
   }),
   stock({
     id: 'BAC',
@@ -333,8 +407,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.26,
     trend: 0.08,
     averageDailyVolume: 38_000_000,
-    description:
-      'A bank serving consumers and businesses, with wealth management through Merrill and an investment bank.',
+    description: {
+      en: 'A bank serving consumers and businesses, with wealth management through Merrill and an investment bank.',
+      es: 'Un banco que atiende a consumidores y empresas, con gestión patrimonial a través de Merrill y banca de inversión.',
+      ar: 'بنك يخدم الأفراد والشركات، ويقدم إدارة الثروات من خلال Merrill، ولديه بنك استثماري.',
+    },
   }),
   stock({
     id: 'HD',
@@ -346,8 +423,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.22,
     trend: 0.08,
     averageDailyVolume: 3_500_000,
-    description:
-      'Sells tools, building materials and home improvement products to homeowners and contractors.',
+    description: {
+      en: 'Sells tools, building materials and home improvement products to homeowners and contractors.',
+      es: 'Vende herramientas, materiales de construcción y productos para mejorar el hogar a propietarios y contratistas.',
+      ar: 'تبيع الأدوات ومواد البناء ومنتجات تحسين المنازل لأصحاب المنازل والمقاولين.',
+    },
   }),
   stock({
     id: 'PG',
@@ -359,8 +439,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.15,
     trend: 0.05,
     averageDailyVolume: 7_000_000,
-    description:
-      'Makes household and personal care brands such as Tide, Pampers, Gillette and Oral-B.',
+    description: {
+      en: 'Makes household and personal care brands such as Tide, Pampers, Gillette and Oral-B.',
+      es: 'Fabrica marcas de productos para el hogar y el cuidado personal como Tide, Pampers, Gillette y Oral-B.',
+      ar: 'تصنع علامات تجارية للمنتجات المنزلية والعناية الشخصية مثل Tide وPampers وGillette وOral-B.',
+    },
   }),
   stock({
     id: 'CVX',
@@ -372,8 +455,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.24,
     trend: 0.05,
     averageDailyVolume: 8_000_000,
-    description:
-      'Produces oil and natural gas, and refines and sells fuels under the Chevron and Texaco brands.',
+    description: {
+      en: 'Produces oil and natural gas, and refines and sells fuels under the Chevron and Texaco brands.',
+      es: 'Produce petróleo y gas natural, y refina y vende combustibles con las marcas Chevron y Texaco.',
+      ar: 'تنتج النفط والغاز الطبيعي، وتكرر الوقود وتبيعه تحت علامتي Chevron وTexaco.',
+    },
   }),
   stock({
     id: 'UNH',
@@ -385,8 +471,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.38,
     trend: 0.02,
     averageDailyVolume: 9_000_000,
-    description:
-      'Provides health insurance through UnitedHealthcare and health services through Optum.',
+    description: {
+      en: 'Provides health insurance through UnitedHealthcare and health services through Optum.',
+      es: 'Ofrece seguros médicos a través de UnitedHealthcare y servicios de salud a través de Optum.',
+      ar: 'تقدم التأمين الصحي من خلال UnitedHealthcare والخدمات الصحية من خلال Optum.',
+    },
   }),
   stock({
     id: 'KO',
@@ -398,7 +487,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.15,
     trend: 0.05,
     averageDailyVolume: 14_000_000,
-    description: 'Makes and licenses drinks such as Coca-Cola, Sprite, Fanta and Minute Maid.',
+    description: {
+      en: 'Makes and licenses drinks such as Coca-Cola, Sprite, Fanta and Minute Maid.',
+      es: 'Elabora bebidas y otorga licencias de marcas como Coca-Cola, Sprite, Fanta y Minute Maid.',
+      ar: 'تصنع المشروبات وتمنح تراخيص علاماتها، ومنها Coca-Cola وSprite وFanta وMinute Maid.',
+    },
   }),
   stock({
     id: 'CAT',
@@ -410,7 +503,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.3,
     trend: 0.15,
     averageDailyVolume: 2_800_000,
-    description: 'Makes construction and mining machinery, engines and turbines.',
+    description: {
+      en: 'Makes construction and mining machinery, engines and turbines.',
+      es: 'Fabrica maquinaria para la construcción y la minería, motores y turbinas.',
+      ar: 'تصنع معدات البناء والتعدين والمحركات والتوربينات.',
+    },
   }),
   stock({
     id: 'CRM',
@@ -422,8 +519,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.33,
     trend: 0.06,
     averageDailyVolume: 7_000_000,
-    description:
-      'Makes cloud software for sales, customer service and marketing, along with Slack and Tableau.',
+    description: {
+      en: 'Makes cloud software for sales, customer service and marketing, along with Slack and Tableau.',
+      es: 'Desarrolla software en la nube para ventas, atención al cliente y marketing, además de Slack y Tableau.',
+      ar: 'تطور برمجيات سحابية للمبيعات وخدمة العملاء والتسويق، إلى جانب Slack وTableau.',
+    },
   }),
   stock({
     id: 'MCD',
@@ -435,7 +535,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.17,
     trend: 0.07,
     averageDailyVolume: 3_500_000,
-    description: 'Runs and franchises McDonald’s restaurants.',
+    description: {
+      en: 'Runs and franchises McDonald’s restaurants.',
+      es: 'Opera restaurantes McDonald’s y concede franquicias de la marca.',
+      ar: 'تدير مطاعم McDonald’s وتمنح امتيازاتها.',
+    },
   }),
   stock({
     id: 'MRK',
@@ -447,8 +551,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.24,
     trend: -0.02,
     averageDailyVolume: 12_000_000,
-    description:
-      'Develops prescription medicines and vaccines, including the cancer immunotherapy Keytruda.',
+    description: {
+      en: 'Develops prescription medicines and vaccines, including the cancer immunotherapy Keytruda.',
+      es: 'Desarrolla medicamentos con receta y vacunas, entre ellos la inmunoterapia contra el cáncer Keytruda.',
+      ar: 'تطور أدوية تصرف بوصفة طبية ولقاحات، منها العلاج المناعي للسرطان Keytruda.',
+    },
   }),
   stock({
     id: 'DIS',
@@ -460,8 +567,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.28,
     trend: 0.01,
     averageDailyVolume: 9_000_000,
-    description:
-      'Runs Disney’s film studios, theme parks and cruises, the Disney+ streaming service and ESPN.',
+    description: {
+      en: 'Runs Disney’s film studios, theme parks and cruises, the Disney+ streaming service and ESPN.',
+      es: 'Gestiona los estudios de cine, los parques temáticos y los cruceros de Disney, el servicio de streaming Disney+ y ESPN.',
+      ar: 'تدير استوديوهات أفلام Disney ومتنزهاتها الترفيهية ورحلاتها البحرية، وخدمة البث Disney+\u200e وشبكة ESPN.',
+    },
   }),
   stock({
     id: 'PEP',
@@ -473,7 +583,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.17,
     trend: 0.02,
     averageDailyVolume: 7_000_000,
-    description: 'Makes snacks and drinks such as Pepsi, Lay’s, Doritos, Gatorade and Quaker.',
+    description: {
+      en: 'Makes snacks and drinks such as Pepsi, Lay’s, Doritos, Gatorade and Quaker.',
+      es: 'Elabora snacks y bebidas como Pepsi, Lay’s, Doritos, Gatorade y Quaker.',
+      ar: 'تصنع الوجبات الخفيفة والمشروبات مثل Pepsi وLay’s وDoritos وGatorade وQuaker.',
+    },
   }),
   stock({
     id: 'LIN',
@@ -485,8 +599,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.2,
     trend: 0.1,
     averageDailyVolume: 2_000_000,
-    description:
-      'Supplies industrial gases such as oxygen, nitrogen and hydrogen to factories, hospitals and labs.',
+    description: {
+      en: 'Supplies industrial gases such as oxygen, nitrogen and hydrogen to factories, hospitals and labs.',
+      es: 'Suministra gases industriales como oxígeno, nitrógeno e hidrógeno a fábricas, hospitales y laboratorios.',
+      ar: 'تورد الغازات الصناعية مثل الأكسجين والنيتروجين والهيدروجين إلى المصانع والمستشفيات والمختبرات.',
+    },
   }),
   stock({
     id: 'NEE',
@@ -498,8 +615,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.24,
     trend: 0.04,
     averageDailyVolume: 10_000_000,
-    description:
-      'Generates and sells electricity, much of it from wind and solar, and owns Florida Power & Light.',
+    description: {
+      en: 'Generates and sells electricity, much of it from wind and solar, and owns Florida Power & Light.',
+      es: 'Genera y vende electricidad, en gran parte eólica y solar, y es propietaria de Florida Power & Light.',
+      ar: 'تولد الكهرباء وتبيعها، ويأتي جزء كبير منها من طاقة الرياح والطاقة الشمسية، وتملك Florida Power & Light.',
+    },
   }),
   stock({
     id: 'INTC',
@@ -511,8 +631,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.48,
     trend: -0.08,
     averageDailyVolume: 90_000_000,
-    description:
-      'Designs and manufactures processors for PCs and servers, and makes chips for other companies in its foundries.',
+    description: {
+      en: 'Designs and manufactures processors for PCs and servers, and makes chips for other companies in its foundries.',
+      es: 'Diseña y fabrica procesadores para PC y servidores, y produce chips para otras empresas en sus fundiciones.',
+      ar: 'تصمم معالجات الحواسيب الشخصية والخوادم وتصنعها، وتصنع رقائق لشركات أخرى في مصانعها.',
+    },
   }),
   stock({
     id: 'BA',
@@ -524,7 +647,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.36,
     trend: -0.03,
     averageDailyVolume: 8_000_000,
-    description: 'Builds commercial airplanes and defense and space systems, and services them.',
+    description: {
+      en: 'Builds commercial airplanes and defense and space systems, and services them.',
+      es: 'Fabrica aviones comerciales y sistemas de defensa y espaciales, y ofrece su mantenimiento.',
+      ar: 'تصنع الطائرات التجارية وأنظمة الدفاع والفضاء، وتقدم خدمات صيانتها.',
+    },
   }),
   stock({
     id: 'PFE',
@@ -536,8 +663,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.24,
     trend: -0.05,
     averageDailyVolume: 40_000_000,
-    description:
-      'Develops prescription medicines and vaccines for cancer, immunology and infectious diseases.',
+    description: {
+      en: 'Develops prescription medicines and vaccines for cancer, immunology and infectious diseases.',
+      es: 'Desarrolla medicamentos con receta y vacunas para el cáncer, la inmunología y las enfermedades infecciosas.',
+      ar: 'تطور أدوية تصرف بوصفة طبية ولقاحات للسرطان وأمراض المناعة والأمراض المعدية.',
+    },
   }),
   stock({
     id: 'ADBE',
@@ -549,8 +679,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.32,
     trend: 0.04,
     averageDailyVolume: 3_500_000,
-    description:
-      'Makes software for creative work and documents, including Photoshop, Illustrator, Acrobat and Firefly.',
+    description: {
+      en: 'Makes software for creative work and documents, including Photoshop, Illustrator, Acrobat and Firefly.',
+      es: 'Desarrolla software para el trabajo creativo y los documentos, como Photoshop, Illustrator, Acrobat y Firefly.',
+      ar: 'تطور برمجيات للأعمال الإبداعية والمستندات، منها Photoshop وIllustrator وAcrobat وFirefly.',
+    },
   }),
   stock({
     id: 'PLD',
@@ -562,7 +695,11 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.27,
     trend: 0.06,
     averageDailyVolume: 4_000_000,
-    description: 'Owns and leases logistics warehouses and distribution centers near major cities.',
+    description: {
+      en: 'Owns and leases logistics warehouses and distribution centers near major cities.',
+      es: 'Posee y alquila almacenes logísticos y centros de distribución cerca de grandes ciudades.',
+      ar: 'تملك مستودعات لوجستية ومراكز توزيع قرب المدن الكبرى وتؤجرها.',
+    },
   }),
   stock({
     id: 'NKE',
@@ -574,7 +711,10 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     volatility: 0.33,
     trend: -0.06,
     averageDailyVolume: 12_000_000,
-    description:
-      'Designs and sells athletic footwear, apparel and equipment under the Nike, Jordan and Converse brands.',
+    description: {
+      en: 'Designs and sells athletic footwear, apparel and equipment under the Nike, Jordan and Converse brands.',
+      es: 'Diseña y vende calzado, ropa y equipamiento deportivo con las marcas Nike, Jordan y Converse.',
+      ar: 'تصمم الأحذية والملابس والمعدات الرياضية وتبيعها تحت علامات Nike وJordan وConverse.',
+    },
   }),
 ];

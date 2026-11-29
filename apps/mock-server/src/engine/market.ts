@@ -523,7 +523,7 @@ export class Market {
     const ticker = market.ticker(at);
     return {
       ...this.#marketAsset(market, ticker),
-      description: market.asset.description,
+      description: market.asset.description.en,
       descriptionLanguage: 'en',
       quote: ticker.quote,
     };
