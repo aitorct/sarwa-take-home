@@ -77,6 +77,8 @@ describe('the universe', () => {
       expect(description.ar).not.toMatch(/[A-Za-z][^\p{Script=Arabic}]*[،,]\s*[A-Za-z]/u);
       // A "+" ending a Latin name would move to its other side without a left-to-right mark.
       expect(description.ar).not.toMatch(/\+(?!\u200E)/);
+      // A Latin name broken at its hyphen would show the hyphen at the line's other end.
+      expect(description.ar).not.toMatch(/[A-Za-z]-(?!\u2060)/);
     }
   });
 

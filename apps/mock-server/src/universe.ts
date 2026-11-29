@@ -41,7 +41,9 @@ export type UniverseAsset = {
    * Arabic, keeps brand names in Latin script, as the app writes company names, joins them with
    * "و" rather than commas, so each stays its own run, and starts with an Arabic word, so both
    * platforms lay the paragraph out right to left. A Latin name that ends in a neutral character,
-   * such as "Disney+", is followed by a left-to-right mark, so the character stays at its end.
+   * such as "Disney+", is followed by a left-to-right mark, so the character stays at its end, and
+   * a hyphen inside one, such as "Coca-Cola", by a word joiner, so the name never breaks across
+   * lines, where the hyphen would take the paragraph's direction.
    */
   readonly description: Readonly<Record<DescriptionLanguage, string>>;
   /**
@@ -442,7 +444,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     description: {
       en: 'Makes household and personal care brands such as Tide, Pampers, Gillette and Oral-B.',
       es: 'Fabrica marcas de productos para el hogar y el cuidado personal como Tide, Pampers, Gillette y Oral-B.',
-      ar: 'تصنع علامات تجارية للمنتجات المنزلية والعناية الشخصية مثل Tide وPampers وGillette وOral-B.',
+      ar: 'تصنع علامات تجارية للمنتجات المنزلية والعناية الشخصية مثل Tide وPampers وGillette وOral-\u2060B.',
     },
   }),
   stock({
@@ -490,7 +492,7 @@ export const UNIVERSE: readonly UniverseAsset[] = [
     description: {
       en: 'Makes and licenses drinks such as Coca-Cola, Sprite, Fanta and Minute Maid.',
       es: 'Elabora bebidas y otorga licencias de marcas como Coca-Cola, Sprite, Fanta y Minute Maid.',
-      ar: 'تصنع المشروبات وتمنح تراخيص علاماتها، ومنها Coca-Cola وSprite وFanta وMinute Maid.',
+      ar: 'تصنع المشروبات وتمنح تراخيص علاماتها، ومنها Coca-\u2060Cola وSprite وFanta وMinute Maid.',
     },
   }),
   stock({
