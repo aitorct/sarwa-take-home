@@ -1,0 +1,71 @@
+version: 2
+steps:
+  - echo: Turn every mock server switch off, so every range loads and prices tick
+  - script:
+      path: scripts/market-reset.mjs
+  - echo: Launch Markets; expect Stocks
+  - launch: com.aitorct.markets
+  - await:
+      visible: { text: "Biggest moves, past 24 hours" }
+      timeout: 20000
+  - echo: Stocks never holds still while prices tick, so the idle wait gives the
+      launch 6 seconds and warns; every later step waits on a label instead
+  - await: { idle: true, timeout: 6000 }
+  - echo: On Stocks; open Apple's row; expect its detail screen on 1D
+  - tap: { text: { matches: '^Apple Inc\., AAPL' } }
+  - await:
+      visible: { text: "Price chart, past 24 hours" }
+      timeout: 10000
+  - echo: The detail screen's header ticks with the live price, so its idle wait
+      has a 6-second budget; the range taps wait on labels
+  - await: { idle: true, timeout: 6000 }
+  - assert: { hidden: { text: "Biggest moves, past 24 hours" } }
+  - echo: On Apple's detail at 1D; switch to 1W, 1M, 3M, 1Y, 5Y, then back to 1D;
+      expect the chart's label to name each range. Each range button reads "1W"
+      on iOS and "1 week" on Android, so one pattern matches both
+  - tap: { text: { matches: '^(1W|1 week)$' } }
+  - await: { visible: { text: "Price chart, past week" } }
+  - await: { hidden: { text: "Price chart, past 24 hours" } }
+  - tap: { text: { matches: '^(1M|1 month)$' } }
+  - await: { visible: { text: "Price chart, past month" } }
+  - await: { hidden: { text: "Price chart, past week" } }
+  - tap: { text: { matches: '^(3M|3 months)$' } }
+  - await: { visible: { text: "Price chart, past 3 months" } }
+  - await: { hidden: { text: "Price chart, past month" } }
+  - tap: { text: { matches: '^(1Y|1 year)$' } }
+  - await: { visible: { text: "Price chart, past year" } }
+  - await: { hidden: { text: "Price chart, past 3 months" } }
+  - tap: { text: { matches: '^(5Y|5 years)$' } }
+  - await: { visible: { text: "Price chart, past 5 years" } }
+  - await: { hidden: { text: "Price chart, past year" } }
+  - tap: { text: { matches: '^(1D|1 day)$' } }
+  - await: { visible: { text: "Price chart, past 24 hours" } }
+  - await: { hidden: { text: "Price chart, past 5 years" } }
+  - echo: "Scrub the 1D chart: press at 30% of its width, hold 400 ms and drag to
+      70%, keeping the finger down; expect the header to read the matched
+      point's time before the name, as \"21:35: Apple Inc., Technology, ...\".
+      A raw gesture, since no directive holds a press and then drags"
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.3
+          y: 0.44
+        - type: Move
+          x: 0.3
+          y: 0.44
+          delayMs: 400
+        - type: Move
+          x: 0.7
+          y: 0.44
+          delayMs: 600
+      interpolate: 8
+  - await: { visible: { text: ": Apple Inc., Technology" } }
+  - echo: Lift the finger; expect the header to drop the scrubbed time
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Up
+          x: 0.7
+          y: 0.44
+  - await: { hidden: { text: ": Apple Inc., Technology" } }
