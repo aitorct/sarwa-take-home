@@ -7,7 +7,11 @@ import {
   formatPriceParts,
   MINUS,
 } from '../numbers';
+import { inReadingOrder, isolated } from '../bidi';
+import { isRightToLeft } from '../locales';
 import { FORMAT_CASES, normalizeSpaces } from '../__fixtures__/cases';
+
+const AR = 'ar-AE-u-nu-latn';
 
 describe('the Intl polyfill', () => {
   it('replaces NumberFormat, as on the devices', () => {
@@ -94,5 +98,47 @@ describe('price parts', () => {
     const parts = formatPriceParts('10000.01', { locale: 'es-ES', precision: 2 });
     expect(parts.at(-1)?.type).toBe('currency');
     expect(parts.filter((part) => part.type === 'group')).toHaveLength(1);
+  });
+
+  it('gives the rolling digits Arabic parts with Western digits and no marks or empty parts', () => {
+    const parts = formatPriceParts('-1234.5', { locale: AR, precision: 2 });
+    expect(parts.map((part) => [part.type, normalizeSpaces(part.value)])).toEqual([
+      ['minusSign', MINUS],
+      ['integer', '1'],
+      ['group', ','],
+      ['integer', '234'],
+      ['decimal', '.'],
+      ['fraction', '50'],
+      ['literal', ' '],
+      ['currency', 'US$'],
+    ]);
+  });
+});
+
+describe('right-to-left text', () => {
+  it('keeps the tone of an isolated Arabic value from its parts', () => {
+    const fall = formatChange('-2.31', { locale: AR, precision: 2 });
+    expect(fall.tone).toBe('down');
+    expect(fall.parts.map((part) => part.value).join('')).not.toMatch(/[‎‏⁦⁩]/);
+  });
+
+  it('drops the sign of an unsigned Arabic percentage, keeping it a block', () => {
+    expect(normalizeSpaces(formatPercent('-0.0125', { locale: AR, signed: false }).text)).toBe(
+      '⁦1.25%⁩',
+    );
+  });
+
+  it('reads composed Arabic lines from the right, and isolates names from another script', () => {
+    expect(inReadingOrder('▲ +1.25%', AR)).toBe('‏▲ +1.25%');
+    expect(isolated('Apple Inc.', AR)).toBe('⁨Apple Inc.⁩');
+  });
+
+  it('leaves English and Spanish text as it is', () => {
+    for (const locale of ['en-US', 'es-ES'] as const) {
+      expect(isRightToLeft(locale)).toBe(false);
+      expect(inReadingOrder('▲ +1.25%', locale)).toBe('▲ +1.25%');
+      expect(isolated('Apple Inc.', locale)).toBe('Apple Inc.');
+    }
+    expect(isRightToLeft(AR)).toBe(true);
   });
 });

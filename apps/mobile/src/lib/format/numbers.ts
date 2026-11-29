@@ -1,4 +1,5 @@
-import type { FormattingLocale } from './locales';
+import { leftToRight, withoutMarks } from './bidi';
+import { isRightToLeft, type FormattingLocale } from './locales';
 
 /**
  * A price or amount as a machine decimal string, such as "189.23": an optional minus, digits and
@@ -59,9 +60,18 @@ function currencyOptions({
  */
 export const MINUS = '\u2212';
 
-/** Parts with each minus sign written as the true minus. */
+/**
+ * Parts with each minus sign written as the true minus, without Intl's bidirectional marks, and
+ * without the parts that held only a mark. English and Spanish have no marks, so only right-to-left
+ * locales change; their direction comes from ./bidi.ts instead.
+ */
 function withTrueMinus(parts: NumberPart[]): NumberPart[] {
-  return parts.map((part) => (part.type === 'minusSign' ? { ...part, value: MINUS } : part));
+  const result: NumberPart[] = [];
+  for (const part of parts) {
+    const value = part.type === 'minusSign' ? MINUS : withoutMarks(part.value);
+    if (value !== '') result.push(value === part.value ? part : { ...part, value });
+  }
+  return result;
 }
 
 /** Formatted text with its minus sign, if any, written as the true minus. */
@@ -79,17 +89,33 @@ export function toneOf(parts: NumberPart[]): Tone {
   return 'neutral';
 }
 
-function signed(formatter: Intl.NumberFormat, value: DecimalString): SignedText {
+/**
+ * A signed value's text, parts and tone. In a right-to-left locale its text is a left-to-right
+ * block, so its sign stays left of its digits; its parts carry no marks and no isolate.
+ */
+function signed(
+  formatter: Intl.NumberFormat,
+  value: DecimalString,
+  locale: FormattingLocale,
+): SignedText {
   const parts = withTrueMinus(formatter.formatToParts(asDecimal(value)));
-  return { text: parts.map((part) => part.value).join(''), parts, tone: toneOf(parts) };
+  const text = leftToRight(parts.map((part) => part.value).join(''), locale);
+  return { text, parts, tone: toneOf(parts) };
 }
 
-/** A price at the asset's precision, such as "$189.23" or "189,23 US$". */
+/**
+ * A price at the asset's precision, such as "$189.23" or "189,23 US$". In a right-to-left locale
+ * it's a left-to-right block: "1,234.50 US$" in ar-AE.
+ */
 export function formatPrice(value: DecimalString, options: CurrencyOptions): string {
-  return format(numberFormat(options.locale, currencyOptions(options)), asDecimal(value));
+  const text = format(numberFormat(options.locale, currencyOptions(options)), asDecimal(value));
+  return leftToRight(text, options.locale);
 }
 
-/** A price in parts, for the rolling digits. */
+/**
+ * A price in parts, for the rolling digits, which lay them out in a left-to-right row of their
+ * own, so the parts carry no marks and no isolate.
+ */
 export function formatPriceParts(value: DecimalString, options: CurrencyOptions): NumberPart[] {
   return withTrueMinus(
     numberFormat(options.locale, currencyOptions(options)).formatToParts(asDecimal(value)),
@@ -102,7 +128,7 @@ export function formatChange(value: DecimalString, options: CurrencyOptions): Si
     ...currencyOptions(options),
     signDisplay: 'exceptZero',
   });
-  return signed(formatter, value);
+  return signed(formatter, value, options.locale);
 }
 
 /**
@@ -125,7 +151,7 @@ export function formatPercent(
       minimumFractionDigits: fractionDigits,
       maximumFractionDigits: fractionDigits,
     });
-    return { ...signed(formatter, ratio), tone };
+    return { ...signed(formatter, ratio, locale), tone };
   }
   const formatter = numberFormat(locale, {
     style: 'percent',
@@ -133,10 +159,14 @@ export function formatPercent(
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   });
-  return signed(formatter, ratio);
+  return signed(formatter, ratio, locale);
 }
 
-/** A large amount of money in compact form, such as a market cap: "$2.95T" or "2,95 B US$". */
+/**
+ * A large amount of money in compact form, such as a market cap: "$2.95T" or "2,95 B US$". In
+ * ar-AE its unit is an Arabic word, "2.95 ترليون US$", so it keeps the locale's right-to-left
+ * order, and only its currency becomes a left-to-right block, which would otherwise show as "$US".
+ */
 export function formatCompactCurrency(
   value: DecimalString,
   { locale, currency = 'USD' }: { locale: FormattingLocale; currency?: string },
@@ -147,7 +177,14 @@ export function formatCompactCurrency(
     notation: 'compact',
     maximumSignificantDigits: 3,
   });
-  return format(formatter, asDecimal(value));
+  if (!isRightToLeft(locale)) return format(formatter, asDecimal(value));
+  return formatter
+    .formatToParts(asDecimal(value))
+    .map((part) => {
+      if (part.type === 'minusSign') return MINUS;
+      return part.type === 'currency' ? leftToRight(part.value, locale) : part.value;
+    })
+    .join('');
 }
 
 /** A large count in compact form, such as a volume: "48.2M". */
