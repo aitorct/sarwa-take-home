@@ -392,6 +392,8 @@ Smooth means a target of 60 fps on both the UI and JavaScript threads during scr
 
 Plan template: Context · Goal · Non-goals · Decisions (with alternatives) · Design · Tasks · Acceptance criteria · Verification · Risks · Outcome, with AI notes.
 
+**Small changes:** a change that fits one small pull request and adds no feature, such as translating the stock descriptions, may go straight to a pull request without a plan. It still follows steps 4 to 6, adds a decision record when it changes a decision, and writes its AI notes in the pull request, which links the record in place of a plan.
+
 **AI notes:** each plan's Outcome records the agents and skills used, which suggestions were accepted, changed or declined and why, and any AI mistakes caught and how. They are noted as the work happens and finalized from the session transcripts, not from a summary of them. They name Aitor and the agent in the third person and say who raised each change: what the agent proposed, what Aitor challenged and what Aitor decided. `docs/ai-workflow.md` summarizes them in the same voice.
 
 **Pull requests** follow `.github/pull_request_template.md`: the plan, the changes, verification with screenshots on both platforms, review findings and fixes, and AI notes summarized from the plan's Outcome. They are squash-merged with the PR title as a conventional commit message, so `main` gets one commit per plan, and the pull request keeps every original commit.
@@ -467,7 +469,7 @@ In the order they would be picked up. Once the core app was built, Aitor moved t
 | Authentication | Not in the brief; the watchlist is stored per device. |
 | Order placement and portfolio | Not in the brief. Focus stays on depth and polish in the requested features. |
 | Push notifications | They depend on a hosted backend and store builds, both outside this scope. |
-| Translating stock data | Names and descriptions come from the server in English; translating them is server content. |
+| Translating company names | Names come from the server as the companies write them. Descriptions come in the app's language since [record 0015](../docs/decisions/0015-localized-descriptions.md). |
 | Product analytics | Most valuable once real users and product questions exist. A typed event layer, with screen views taken from navigation, would be the plug-in point. |
 | Crash reporting and monitoring | Quality is verified with tests, Argent profiling and QA flows. The app's logger, its route error boundaries and the realtime layer's connection events are where a tool such as Sentry would plug in. |
 

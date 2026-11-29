@@ -3,6 +3,8 @@
 
 ## Plan
 
+<!-- A small change without a plan, as plan 000, section 10, allows, says so here and links its decision record, if it adds one. Its AI notes below are then the full notes. -->
+
 [NNN: Title](https://github.com/aitorct/sarwa-take-home/blob/<commit>/plans/NNN-slug.md): one sentence on what the plan delivers.
 
 ## Changes

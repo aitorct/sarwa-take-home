@@ -50,7 +50,7 @@ Each area's record:
 | Numbers | [0007](docs/decisions/0007-numbers.md) |
 | Testing | [0008](docs/decisions/0008-testing.md) |
 | Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
-| Market API | [0010](docs/decisions/0010-market-api.md) |
+| Market API | [0010](docs/decisions/0010-market-api.md), and [0015](docs/decisions/0015-localized-descriptions.md) for the descriptions' language |
 | Market reachability | [0011](docs/decisions/0011-market-reachability.md) |
 | Company logos | [0013](docs/decisions/0013-company-logos.md) |
 
@@ -119,6 +119,8 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 ## Workflow
 
 One plan, one pull request, as described in [plan 000, section 10](plans/000-approach.md#10-workflow-one-plan-one-pr). The `write-plan` skill holds the templates, numbering and lifecycle.
+
+A small change that adds no feature may skip the plan, as that section allows: it still adds a decision record when it changes a decision, and its pull request carries the AI notes and links the record.
 
 1. Draft the plan in plan mode, which writes into `plans/`, then refine and approve it. Plans that shape the architecture or the product are also reviewed by the `staff-engineer` and `product-manager` subagents.
 2. Create the branch `plan/NNN-slug` and commit the plan first, with any decision records it adds.

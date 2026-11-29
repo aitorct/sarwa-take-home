@@ -5,7 +5,7 @@
 | Status | Accepted |
 | Date | 2026-11-26 |
 | Decided in | [000 Approach](../../plans/000-approach.md) |
-| Partly replaced by | [0009](0009-number-formatting.md), for number and date formatting; [0014](0014-arabic-rtl.md), for the languages and the right-to-left decisions under Revisit when |
+| Partly replaced by | [0009](0009-number-formatting.md), for number and date formatting; [0014](0014-arabic-rtl.md), for the languages and the right-to-left decisions under Revisit when; [0015](0015-localized-descriptions.md), for descriptions, which now come in the app's language |
 
 ## Context
 
