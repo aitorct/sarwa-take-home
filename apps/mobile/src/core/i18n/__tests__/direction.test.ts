@@ -163,6 +163,16 @@ describe('watchLanguage', () => {
     expect(forceRTL).toHaveBeenCalledWith(true);
     expect(storage.getString(WANTED_KEY)).toBe('rtl');
     expect(reload).toHaveBeenCalledTimes(1);
+    expect(forceRTL.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0]!);
+  });
+
+  it('reloads once, even when the app returns again while the reload is on its way', () => {
+    onPlatform('android', false);
+    phoneIn('ar-AE');
+    watchLanguage('en');
+    listener('active');
+    listener('active');
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('reloads between two left-to-right languages without asking for a direction', () => {

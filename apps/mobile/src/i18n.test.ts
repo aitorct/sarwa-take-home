@@ -57,8 +57,10 @@ describe('catalogs', () => {
   it('gives every Arabic plural all six forms', () => {
     for (const catalogs of Object.values(namespaces)) {
       const arabic = keysOf(catalogs.ar as Catalog);
+      // English's plurals decide which keys are plurals, so one written in Arabic as a single key
+      // still fails here.
       const plurals = new Set(
-        arabic
+        keysOf(catalogs.en as Catalog)
           .filter((key) => PLURAL_SUFFIX.test(key))
           .map((key) => key.replace(PLURAL_SUFFIX, '')),
       );

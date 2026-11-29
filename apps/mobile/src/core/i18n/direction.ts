@@ -14,6 +14,7 @@ import { AppState, I18nManager, Platform, type NativeEventSubscription } from 'r
 
 import { createLogger } from '@/core/logging';
 import { storage } from '@/core/storage';
+import { DEFAULT_FORMATTING_LOCALES, isRightToLeft } from '@/lib/format';
 
 import { resolveLocaleSettings, type Language } from './resolve';
 
@@ -24,11 +25,9 @@ const log = createLogger('direction');
 /** The direction the app asked for before its last reload, so a reload that didn't apply it ends. */
 const WANTED_KEY = 'layout-direction.wanted';
 
-const RIGHT_TO_LEFT_LANGUAGES: readonly Language[] = ['ar'];
-
-/** The direction a catalog language reads in. */
+/** The direction a catalog language reads in: its formatting locale's, so one list decides both. */
 export function directionOf(language: Language): LayoutDirection {
-  return RIGHT_TO_LEFT_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+  return isRightToLeft(DEFAULT_FORMATTING_LOCALES[language]) ? 'rtl' : 'ltr';
 }
 
 /** The direction this run of the app started with. */
@@ -95,6 +94,8 @@ let appState: NativeEventSubscription | undefined;
 /**
  * Reloads the app when it returns to the foreground in another language, which on Android arrives
  * while the app keeps running. The new direction is pinned first, so the next run starts in it.
+ * The root layout renders nothing until the reload lands: Fabric reads the pinned direction on
+ * its next layout, so the old screen could otherwise half-flip.
  */
 export function watchLanguage(current: Language): void {
   appState?.remove();
@@ -136,6 +137,7 @@ export function useDirectionReloadPending(): boolean {
       return;
     }
     log.warn('The reload for the layout direction was refused twice');
+    retried = false;
     storage.remove(WANTED_KEY);
     SplashScreen.hideAsync().catch(() => undefined);
     setReloadState('none');
