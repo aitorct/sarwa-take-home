@@ -94,7 +94,9 @@ For the native check, add a development-level mock-server trace of each connecti
 
 ## Outcome
 
-The following measurements document the initial visible-only implementation. The later buffer and tab-retention measurements appear under [Subscription window update](#subscription-window-update).
+With 40 stocks saved, opening Stocks went from 40 quote subscriptions on `main` to 13 on both platforms. Eight rows were visible, four more were already receiving quotes below them, and one mover added a distinct stock. Opening Watchlist kept those 13 live and brought the total to 22. Opening Apple detail held AAPL alone. The [subscription window checks](#subscription-window-update) cover scrolling, tab changes and reconnects.
+
+### Initial visible-only implementation
 
 The mock server now publishes market-wide leader IDs on the existing socket. The focused viewport owns live quotes. Multiple visible surfaces showing the same stock share one subscription. Quotes are confirmed by the matching subscription snapshot after reconnect or a genuine unsubscribe and resubscribe.
 
@@ -114,13 +116,7 @@ One matched release replay per platform covered a Watchlist removal followed by 
 
 The suite covers promotion of an off-screen stock, row and tile overlap on the same socket, independent tile visibility, an unchanged-price acknowledgement, late replies, short stalls, and reference rollover. Typecheck and lint passed. All 1,119 tests passed across contracts (77), server (165) and mobile (877).
 
-### AI notes
-
-Aitor identified the full-market subscription, proposed using the existing socket for Biggest moves and asked for work in a separate worktree from main. The agent initially tried REST polling, then reverted that work. The agent used the repository’s write-plan skill. The staff-engineer review identified native viewport boundaries, protocol compatibility and reconnect readiness. The product-manager review identified pinned and partially visible tiles, ranking placeholders and cached quote freshness. The written-plan review ran in Codex using the project staff-engineer role. Its findings added same-socket stall recovery, reference-only quote updates, freshness tied to wire subscriptions, a native geometry check and release-build removal checks.
-
-Codex implemented the feature and used Argent for both native runs. The implementation review led to fixes for a cancelled ranking request, a pressed tile awaiting new asset metadata, tile relayout, and a refused quote request during a stall.
-
-## Subscription window update
+### Subscription window update
 
 Aitor requested that a slow scroll reveal live prices and that visiting Watchlist keep the Stocks screen warm. The revised window includes half the visible row count above and half below, rounding each side up and stopping at the ends of the list. Watchlist combines its own window with the last measured Stocks window. The previously visible mover slots keep following their server-reported leaders. [Decision 0017](../docs/decisions/0017-buffered-quote-windows.md)
 
@@ -137,9 +133,7 @@ Argent drove release bundles on iOS and Android with 40 saved stocks. The mock s
 
 The regression tests exercise exact row IDs in the middle and at both boundaries, unmounted neighbors, an odd visible count, overlapping tab subscriptions, a retained mover changing, and direct entry into Watchlist before Stocks has a window. All 1,122 tests passed across contracts, server and mobile. Typecheck and lint passed.
 
-### Pre-PR review and AI notes
-
-Aitor asked for the project's review roles to run in Codex and for the staff engineer's findings to be presented before a PR opened. The agent had reported the amended feature as finished before running the required reviews on that change. The original plan was reviewed before implementation. The amendment was reviewed retrospectively.
+### Pre-PR review
 
 | Codex review | Finding and disposition |
 |---|---|
@@ -151,3 +145,10 @@ Aitor asked for the project's review roles to run in Codex and for the staff eng
 For the native regression, TSLA was hidden at launch on an isolated mock server. While both devices displayed Watchlist, the server restored TSLA and promoted it. Each client fetched the updated catalog once and added TSLA to its existing connection before returning to Stocks. Both Stocks screens then showed Tesla as the biggest rise with a live percentage. [iOS Stocks](../docs/screenshots/012-visible-stock-subscriptions/stocks-ios-light.png) · [Android Stocks](../docs/screenshots/012-visible-stock-subscriptions/stocks-android-light.png) · [iOS Watchlist](../docs/screenshots/012-visible-stock-subscriptions/watchlist-ios-light.png) · [Android Watchlist](../docs/screenshots/012-visible-stock-subscriptions/watchlist-android-light.png)
 
 Both devices also showed live mover values in Spanish and Arabic in dark mode, with the rise and fall slots mirrored in Arabic. After the fixes, `pnpm typecheck` and `pnpm lint` passed, and `pnpm test` passed all 1,126 tests (77 contracts, 167 server and 882 mobile).
+
+### AI notes
+
+- Aitor traced the full-market subscription to Biggest moves and asked whether the server could send the biggest rise and fall on the existing socket. The agent had started a REST polling implementation before comparing the alternatives. After Aitor challenged the choice, the agent reverted it and used the project’s `write-plan` skill to document the options. A single opt-in socket topic lets the server send a new pair when the leaders change and lets the phone share a quote when a row and a tile show the same stock.
+- Aitor changed the original visible-only rule after considering a slow scroll and a return from Watchlist. He specified half the visible row count above and half below and asked to keep the last Stocks window live on Watchlist. The agent used Argent on both platforms and checked the mock server’s subscriptions. BRK-B and JPM were receiving prices before either row entered view, and switching tabs preserved the Stocks subscriptions.
+- Aitor requested Codex for all project reviews after the agent tried invoking Claude for the written-plan review. The Codex staff engineer and product manager identified native viewport boundaries, partially visible and pressed tiles, and the difference between a pending and an empty ranking. Implementation review also caught a ranking update discarded during a quick scroll away and back, tile relayout, and a deferred subscription refusal during a stall.
+- The agent reported the buffer amendment as finished before running its required reviews. Aitor caught the omission and asked for the staff engineer’s verdict before opening the PR. The staff engineer found a promoted stock could stay stale on Watchlist, the correctness reviewer caught a five-minute rollover ordering bug, and the standards reviewer found deferred unknown IDs needed a bound. The product manager clarified direct entry to an empty Watchlist. The agent fixed the findings, added regression tests and repeated the promoted-stock scenario with Argent. The staff engineer cleared the revised implementation for a PR. [Review findings and fixes](#pre-pr-review)
