@@ -10,9 +10,12 @@ export const ANCHOR = Date.UTC(2026, 10, 1);
  */
 export const DEFAULT_SEED = 105;
 
-/** The languages every description comes in. The first is the fallback. */
+/** The languages every description comes in. */
 export const DESCRIPTION_LANGUAGES = ['en', 'es', 'ar'] as const;
 export type DescriptionLanguage = (typeof DESCRIPTION_LANGUAGES)[number];
+
+/** The language a request gets when it accepts none of the others. */
+export const FALLBACK_LANGUAGE: DescriptionLanguage = 'en';
 
 export type UniverseAsset = {
   readonly id: string;

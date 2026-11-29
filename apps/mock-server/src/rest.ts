@@ -12,7 +12,7 @@ import { targetsFor, type Switches } from './dev/switches.ts';
 import type { Market } from './engine/market.ts';
 import { apiError } from './errors.ts';
 import { logoUrl } from './logos.ts';
-import { DESCRIPTION_LANGUAGES, type DescriptionLanguage } from './universe.ts';
+import { DESCRIPTION_LANGUAGES, FALLBACK_LANGUAGE, type DescriptionLanguage } from './universe.ts';
 
 export type RestOptions = {
   readonly market: Market;
@@ -46,7 +46,7 @@ function requestTargets(request: FastifyRequest): readonly string[] {
  */
 function descriptionLanguage(request: FastifyRequest): DescriptionLanguage {
   const match = request.language([...DESCRIPTION_LANGUAGES]);
-  return DESCRIPTION_LANGUAGES.find((language) => language === match) ?? 'en';
+  return DESCRIPTION_LANGUAGES.find((language) => language === match) ?? FALLBACK_LANGUAGE;
 }
 
 /**
@@ -102,10 +102,10 @@ export function assetRoutes(
       if (!knownId(id)) {
         return reply.code(404).send(apiError('not_found', `No asset with the id ${id}`));
       }
-      const detail: AssetDetail = withLogo(
-        request,
-        market.detail(id, clock(), descriptionLanguage(request)),
-      );
+      const language = descriptionLanguage(request);
+      const detail: AssetDetail = withLogo(request, market.detail(id, clock(), language));
+      // The body changes with Accept-Language, which a cache keys on, and says its language.
+      void reply.header('content-language', language).header('vary', 'Accept-Language');
       return detail;
     });
 

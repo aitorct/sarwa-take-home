@@ -32,8 +32,10 @@ async function mountAbout(description: string | undefined, language: string | un
 }
 
 describe('About', () => {
+  beforeEach(() => jest.useFakeTimers());
   afterEach(async () => {
     await cleanup();
+    jest.useRealTimers();
   });
 
   it('lays an Arabic description out right to left, for VoiceOver in Arabic', async () => {

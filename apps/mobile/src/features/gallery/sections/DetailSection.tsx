@@ -48,8 +48,8 @@ function wave(from: number, to: number, seed: number): ChartPoint[] {
 
 const RANGES = [wave(187.5, 189.23, 1), wave(195, 189.23, 3)] as const;
 
-type AboutState = 'translated' | 'fallback' | 'loading' | 'failed';
 const ABOUT_STATES = ['translated', 'fallback', 'loading', 'failed'] as const;
+type AboutState = (typeof ABOUT_STATES)[number];
 const ABOUT_LABELS = {
   translated: 'detail.aboutTranslated',
   fallback: 'detail.aboutFallback',

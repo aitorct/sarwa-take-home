@@ -57,10 +57,16 @@ describe('GET /assets/:id', () => {
 
   describe('the description’s language', () => {
     const apple = UNIVERSE.find((asset) => asset.id === 'AAPL')!.description;
+    // The raw body and headers, since the contract reads a missing language as English too.
     const detailIn = async (headers: Record<string, string>) => {
       const response = await get('/assets/AAPL', headers);
       expect(response.statusCode).toBe(200);
-      return AssetDetail.parse(response.json());
+      const raw = response.json<{ descriptionLanguage: unknown }>();
+      const detail = AssetDetail.parse(raw);
+      expect(raw.descriptionLanguage).toBe(detail.descriptionLanguage);
+      expect(response.headers['content-language']).toBe(detail.descriptionLanguage);
+      expect(response.headers.vary).toBe('Accept-Language');
+      return detail;
     };
 
     it.each([
@@ -92,7 +98,10 @@ describe('GET /assets/:id', () => {
       for (const language of ['en', 'es', 'ar'] as const) {
         for (const id of testMarket().ids) {
           const response = await get(`/assets/${id}`, { 'accept-language': language });
-          expect(AssetDetail.parse(response.json()).descriptionLanguage).toBe(language);
+          AssetDetail.parse(response.json());
+          expect(response.json<{ descriptionLanguage: unknown }>().descriptionLanguage).toBe(
+            language,
+          );
         }
       }
     });

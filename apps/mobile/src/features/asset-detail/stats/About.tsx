@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { textDirectionOf } from '@/core/i18n';
+import { textDirectionOf, type LayoutDirection } from '@/core/i18n';
 import { useStale } from '@/core/status';
 import { Button } from '@/ui/native';
 import { SkeletonBlock, SkeletonProvider } from '@/ui/skeleton';
@@ -73,7 +73,7 @@ const styles = StyleSheet.create((theme) => ({
   // fallback inside the Arabic app at the left. iOS aligns a paragraph that sets no alignment by
   // the app's language, whatever its layout direction, so it takes the writing direction too.
   // The skeleton follows the layout, since the description is expected in the app's language.
-  body: (direction: 'ltr' | 'rtl') => ({
+  body: (direction: LayoutDirection) => ({
     ...theme.typography.body,
     color: theme.colors.textPrimary,
     direction,

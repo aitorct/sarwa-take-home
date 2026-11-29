@@ -114,8 +114,18 @@ describe('descriptionLanguage', () => {
   const withLanguage = (descriptionLanguage: unknown) =>
     AssetDetail.safeParse({ ...assetDetail, descriptionLanguage });
 
-  it('keeps a language tag, with or without a region', () => {
-    for (const tag of ['en', 'es', 'ar', 'es-MX', 'ar-AE', 'zh-Hant-TW', 'fil']) {
+  it('keeps a language tag in any case, with or without a region or an extension', () => {
+    for (const tag of [
+      'en',
+      'es',
+      'ar',
+      'AR',
+      'es-MX',
+      'ar-AE',
+      'ar-u-nu-latn',
+      'zh-Hant-TW',
+      'fil',
+    ]) {
       const parsed = withLanguage(tag);
       expect(parsed.success).toBe(true);
       expect(parsed.data?.descriptionLanguage).toBe(tag);
@@ -128,7 +138,7 @@ describe('descriptionLanguage', () => {
   });
 
   it('reads a malformed language as English, and keeps the detail', () => {
-    for (const tag of ['', 'EN', 'Arabic', 'e', 'en_US', 'en-', 42, null]) {
+    for (const tag of ['', 'Arabic', 'e', 'en_US', 'en-', 'en--US', 42, null]) {
       const parsed = withLanguage(tag);
       expect(parsed.success).toBe(true);
       expect(parsed.data?.descriptionLanguage).toBe('en');

@@ -59,12 +59,13 @@ export const AssetListResponse = z.object({ assets: z.array(AssetListItem) });
 export type AssetListResponse = z.infer<typeof AssetListResponse>;
 
 /**
- * A language tag, such as `en`, `ar` or `es-MX`: a lowercase language subtag, then optional
- * subtags such as a region. An open string, so a server that adds a language never fails a payload.
+ * A language tag, such as `en`, `ar`, `es-MX` or `ar-u-nu-latn`: a two- or three-letter language
+ * subtag, then optional subtags such as a region or an extension, in any case, as BCP 47 allows. An
+ * open string, so a server that adds a language never fails a payload.
  */
 export const LanguageTag = z
   .string()
-  .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, 'A language tag starts with a lowercase language');
+  .regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/, 'A language tag starts with a language subtag');
 export type LanguageTag = z.infer<typeof LanguageTag>;
 
 /**

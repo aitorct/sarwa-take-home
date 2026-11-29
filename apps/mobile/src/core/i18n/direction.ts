@@ -32,14 +32,33 @@ export function directionOf(language: Language): LayoutDirection {
 
 /**
  * The direction text in a language reads in, from its tag's language subtag: an app language's
- * direction, and left to right for any other. The app asks the server only for its own language,
- * and the server falls back to English, so no other language reaches it (record 0015).
+ * direction, right to left for the other right-to-left languages, and left to right otherwise
+ * (record 0015).
  */
 export function textDirectionOf(tag: string): LayoutDirection {
-  const subtag = tag.split('-')[0]?.toLowerCase();
+  const subtag = tag.split('-')[0]?.toLowerCase() ?? '';
   const language = LANGUAGES.find((candidate) => candidate === subtag);
-  return language === undefined ? 'ltr' : directionOf(language);
+  if (language !== undefined) return directionOf(language);
+  return RIGHT_TO_LEFT_LANGUAGES.has(subtag) ? 'rtl' : 'ltr';
 }
+
+/**
+ * Languages without a catalog that read right to left, so text a server sends in one of them, which
+ * the app never asks for, still reads in its own direction: Hebrew (with its old code), Persian,
+ * Urdu, Pashto, Sindhi, Uyghur, Yiddish, Dhivehi and Central Kurdish.
+ */
+const RIGHT_TO_LEFT_LANGUAGES = new Set([
+  'he',
+  'iw',
+  'fa',
+  'ur',
+  'ps',
+  'sd',
+  'ug',
+  'yi',
+  'dv',
+  'ckb',
+]);
 
 /** The direction this run of the app started with. */
 export function runningDirection(): LayoutDirection {

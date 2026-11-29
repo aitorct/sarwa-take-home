@@ -75,8 +75,9 @@ describe('the universe', () => {
       // A comma between two Latin names would join them into one left-to-right run, read in the
       // wrong order; "و" keeps each name its own run.
       expect(description.ar).not.toMatch(/[A-Za-z][^\p{Script=Arabic}]*[،,]\s*[A-Za-z]/u);
-      // A "+" ending a Latin name would move to its other side without a left-to-right mark.
-      expect(description.ar).not.toMatch(/\+(?!\u200E)/);
+      // Punctuation or a symbol ending a Latin name before a space or Arabic text, such as the
+      // "+" of "Disney+", would move to its other side without a left-to-right mark.
+      expect(description.ar).not.toMatch(/[A-Za-z][!-,./:-@[-`{-~]+(?=[\s\p{Script=Arabic}])/u);
       // A Latin name broken at its hyphen would show the hyphen at the line's other end.
       expect(description.ar).not.toMatch(/[A-Za-z]-(?!\u2060)/);
     }

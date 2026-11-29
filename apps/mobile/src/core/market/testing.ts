@@ -43,12 +43,17 @@ export class FakeNetwork implements NetworkSource {
 /** A response for a path: a JSON body with status 200, an explicit status and body, or a failure. */
 export type FakeResponse = unknown | { status: number; body: unknown } | Error;
 
-/** A fetch that answers from `responses`, keyed by path and query, such as `/assets`. */
+/**
+ * A fetch that answers from `responses`, keyed by path and query, such as `/assets`. It records
+ * each request's path, and its headers in `requestHeaders`.
+ */
 export function createFakeFetch(responses: Map<string, FakeResponse>) {
   const requests: string[] = [];
-  const fetch = (async (input: string) => {
+  const requestHeaders: Record<string, string>[] = [];
+  const fetch = (async (input: string, init?: { headers?: Record<string, string> }) => {
     const path = input.replace(/^https?:\/\/[^/]+/, '');
     requests.push(path);
+    requestHeaders.push({ ...init?.headers });
     const answer = responses.get(path);
     if (answer instanceof Error) throw answer;
     if (answer === undefined) throw new TypeError('Network request failed');
@@ -62,7 +67,7 @@ export function createFakeFetch(responses: Map<string, FakeResponse>) {
       json: () => Promise.resolve(body),
     };
   }) as unknown as typeof globalThis.fetch;
-  return { fetch, requests };
+  return { fetch, requests, requestHeaders };
 }
 
 /**
@@ -86,7 +91,7 @@ export function createTestMarket({
   const sockets = createFakeSockets(socket);
   const appState = new FakeAppState();
   const network = new FakeNetwork();
-  const { fetch, requests } = createFakeFetch(responses);
+  const { fetch, requests, requestHeaders } = createFakeFetch(responses);
   const market = createMarket({
     config: resolveApiConfig({ platform: 'ios', hostUri: 'localhost:8081' }),
     language: 'en',
@@ -99,5 +104,5 @@ export function createTestMarket({
     network,
     fetch,
   });
-  return { market, sockets, appState, network, responses, requests };
+  return { market, sockets, appState, network, responses, requests, requestHeaders };
 }

@@ -4,6 +4,14 @@ import { GRACE_MS } from '@/core/status/health';
 
 import { createTestMarket } from '../testing';
 
+describe('a market’s requests', () => {
+  it('ask for the app’s language, so the server translates what it can', async () => {
+    const { market, requestHeaders } = createTestMarket({ language: 'ar' });
+    await market.api.client.getJson('/assets').catch(() => undefined);
+    expect(requestHeaders[0]).toMatchObject({ 'accept-language': 'ar' });
+  });
+});
+
 describe('a market and the query managers', () => {
   beforeEach(() => {
     jest.useFakeTimers();

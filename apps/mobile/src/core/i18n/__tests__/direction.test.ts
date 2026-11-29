@@ -204,7 +204,10 @@ describe('textDirectionOf', () => {
     expect(textDirectionOf('es-MX')).toBe('ltr');
   });
 
-  it('reads any other language left to right, since the server falls back to English', () => {
+  it('reads other right-to-left languages right to left, and any other language left to right', () => {
+    expect(textDirectionOf('he')).toBe('rtl');
+    expect(textDirectionOf('fa-IR')).toBe('rtl');
+    expect(textDirectionOf('ar-u-nu-latn')).toBe('rtl');
     expect(textDirectionOf('fr')).toBe('ltr');
     expect(textDirectionOf('')).toBe('ltr');
   });
