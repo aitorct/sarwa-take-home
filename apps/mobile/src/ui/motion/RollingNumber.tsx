@@ -269,6 +269,9 @@ const styles = StyleSheet.create({
   container: {
     // Numbers stay left to right, even in right-to-left layouts.
     direction: 'ltr',
+    // The number hugs its digits at the start of the line its parent lays out, so in a
+    // right-to-left layout it sits at the right, with the lines above and below it (record 0014).
+    alignSelf: 'flex-start',
   },
   measure: {
     position: 'absolute',

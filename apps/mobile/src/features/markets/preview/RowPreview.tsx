@@ -43,7 +43,7 @@ import {
   type ShimmerState,
 } from '@/ui/skeleton';
 
-import { ARROWS } from '../row/ChangeLabel';
+import { arrowed } from '../row/ChangeLabel';
 import { ROW_TEXT_SCALE_CAP, rowTextScale } from '../row/layout';
 import { Identity } from '../row/Identity';
 import { drawSparkline } from '../sparkline/path';
@@ -182,7 +182,7 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
       ? 'stopped'
       : 'running';
   // Formatted in the user's locale, so "Past week" sits where the real change will leave it.
-  const placeholder = `${ARROWS.up}${formatPercent(PLACEHOLDER_RATIO, { locale }).text}`;
+  const placeholder = arrowed(formatPercent(PLACEHOLDER_RATIO, { locale }).text, 'up', locale);
 
   // What the preview shows: the header alone speaks only its price, even once the week arrives.
   const value =
@@ -239,7 +239,11 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
               {/* The slot is the change's own width, so its block stops 8 points short of "Past week". */}
               <View style={styles.changeSlot}>
                 <Text style={styles.change(tone)} maxFontSizeMultiplier={ROW_TEXT_SCALE_CAP}>
-                  {percent ? `${ARROWS[percent.tone]}${percent.text}` : failed ? '—' : placeholder}
+                  {percent
+                    ? arrowed(percent.text, percent.tone, locale)
+                    : failed
+                      ? '—'
+                      : placeholder}
                 </Text>
                 {skeleton && !failed ? (
                   // The change's block over its slot, fading with the line's.
