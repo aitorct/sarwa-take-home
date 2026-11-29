@@ -18,6 +18,11 @@
     "title": "البيانات المباشرة",
     "http": "HTTP: {{url}}",
     "socket": "المقبس: {{url}}",
+    "language": "اللغة: {{language}}، الأرقام {{locale}}، {{direction}}",
+    "directions": {
+      "ltr": "من اليسار إلى اليمين",
+      "rtl": "من اليمين إلى اليسار"
+    },
     "stream": "البث: {{state}}، المحاولة {{attempt}}، آخر إطار قبل {{seconds}} ث",
     "streamNoFrame": "البث: {{state}}، المحاولة {{attempt}}، لا إطار بعد",
     "health": "الحالة: {{problem}}",

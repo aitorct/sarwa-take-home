@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAssetHistory, useAssetList, useQueriesOnline, type ListedAsset } from '@/core/api';
-import { getDeviceSettings } from '@/core/i18n';
+import { getDeviceSettings, runningDirection } from '@/core/i18n';
 import { useMarket } from '@/core/market';
 import {
   useDayChange,
@@ -193,6 +193,13 @@ export function LiveDataSection() {
     <Section title={t('liveData.title')}>
       <Readout>{t('liveData.http', { url: market.config.httpUrl })}</Readout>
       <Readout>{t('liveData.socket', { url: market.config.streamUrl })}</Readout>
+      <Readout>
+        {t('liveData.language', {
+          language: getDeviceSettings().language,
+          locale: getDeviceSettings().formattingLocale,
+          direction: t(`liveData.directions.${runningDirection()}`),
+        })}
+      </Readout>
       <Readout>
         {clock?.lastFrameAt === undefined
           ? t('liveData.streamNoFrame', {
