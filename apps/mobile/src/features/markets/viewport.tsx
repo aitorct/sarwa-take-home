@@ -13,9 +13,10 @@ import {
 import { Platform } from 'react-native';
 
 import type { ListedAsset } from '@/core/api';
-import { useBiggestMoves, useQuoteSubscription } from '@/core/realtime';
+import { useQuoteSubscription } from '@/core/realtime';
 import type { AppBarHeights } from '@/ui/native';
 import { useScreenBottomInset } from '@/ui/overlay';
+import { useListedMoves } from './moves/useListedMoves';
 
 type Bounds = { top: number; bottom: number };
 type Measurable = { getBoundingClientRect(): Bounds };
@@ -184,7 +185,7 @@ export function RetainedStocksQuotes({ market }: { market: readonly ListedAsset[
   );
   const rise = window.includes(TILE + 'rise');
   const fall = window.includes(TILE + 'fall');
-  const ranking = useBiggestMoves(rise || fall);
+  const ranking = useListedMoves(market, rise, fall);
   const ids = new Set(window);
   if (ranking && rise && ranking.rise) ids.add(ranking.rise.id);
   if (ranking && fall && ranking.fall) ids.add(ranking.fall.id);

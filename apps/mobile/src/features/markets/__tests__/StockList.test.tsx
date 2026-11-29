@@ -5,7 +5,7 @@ import { use, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import type { ListedAsset } from '@/core/api';
+import { assetKeys, useAssetList, type ListedAsset } from '@/core/api';
 import { initI18n } from '@/core/i18n';
 import { MarketProvider } from '@/core/market';
 import { createTestMarket } from '@/core/market/testing';
@@ -91,12 +91,14 @@ function List({ withMovers = false }: { withMovers?: boolean }) {
 
 function Watchlist() {
   const focused = useIsFocused();
+  const list = useAssetList();
   useQuoteSubscription(['MSFT', 'KO'], focused);
-  return focused ? <RetainedStocksQuotes market={assets} /> : null;
+  return focused ? <RetainedStocksQuotes market={list.data} /> : null;
 }
 
 async function mount(withMovers = false, initialUrl = '/') {
   const setup = createTestMarket();
+  setup.market.queryClient.setQueryData(assetKeys.list(), assets);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <GestureHandlerRootView>
       <MarketProvider market={setup.market}>
@@ -151,6 +153,44 @@ describe('StockList', () => {
     expect(market.store.heldIds().sort()).toEqual(['KO', 'MSFT', 'NVDA']);
   });
 
+  it('has an acknowledged live price before a buffered stock scrolls into view', async () => {
+    const { market, sockets } = await mount();
+    const socket = sockets.latest();
+    const settle = () => act(async () => jest.advanceTimersByTime(250));
+    await act(async () => {
+      socket.open();
+      socket.receive({ ...fixtures.heartbeatMessage, topics: ['biggest_moves'] });
+    });
+    await show(AAPL);
+    await settle();
+    await settle();
+    const message = socket.sent.find((m) => m.type === 'subscribe' && m.ids.includes('MSFT'));
+    if (message?.type !== 'subscribe') throw new Error('Missing buffered MSFT subscription');
+    expect(market.stream.isQuotePending('MSFT')).toBe(true);
+    await act(async () =>
+      socket.receive({
+        v: 1,
+        type: 'snapshot',
+        requestId: message.requestId,
+        quotes: [{ ...fixtures.quote, id: 'MSFT' }],
+      }),
+    );
+    expect(market.stream.isQuotePending('MSFT')).toBe(false);
+    expect(market.store.getHeadline('MSFT')?.price).toBe(fixtures.quote.price);
+    const sent = socket.sent.length;
+    await show(MSFT);
+    await settle();
+    await settle();
+    expect(
+      socket.sent
+        .slice(sent)
+        .filter(
+          (m) => (m.type === 'subscribe' || m.type === 'unsubscribe') && m.ids.includes('MSFT'),
+        ),
+    ).toEqual([]);
+    expect(market.stream.isQuotePending('MSFT')).toBe(false);
+  });
+
   it('shares a wire subscription between a row and a tile and releases the last visible owner', async () => {
     const rise = { top: 130, bottom: 200 };
     const tiles = new Map([
@@ -166,7 +206,7 @@ describe('StockList', () => {
       const tile = tiles.get(key);
       return observe.call(this, key, tile ? { getBoundingClientRect: () => tile } : node);
     });
-    const { sockets } = await mount(true);
+    const { sockets, market, responses, requests } = await mount(true);
     const socket = sockets.latest();
     const settle = () => act(async () => jest.advanceTimersByTime(250));
     await act(async () => {
@@ -224,6 +264,38 @@ describe('StockList', () => {
     await settle();
     expect(unsubscribed()).toEqual(['AAPL', 'DIS']);
     expect(subscribed().filter((id) => id === 'AAPL')).toHaveLength(1);
+
+    const beforeRefresh = requests.filter((path) => path === '/assets').length;
+    const catalog = [...assets, { ...AAPL, id: 'TSLA', symbol: 'TSLA' }];
+    responses.set('/assets', {
+      assets: catalog.map((asset) => ({ ...asset, quote: { ...fixtures.quote, id: asset.id } })),
+    });
+    await act(async () =>
+      socket.receive({
+        v: 1,
+        type: 'biggest_moves',
+        requestId: topic.requestId,
+        kind: 'update',
+        rise: 'UNSEEN',
+        fall: 'TSLA',
+      }),
+    );
+    await settle();
+    await settle();
+    expect(requests.filter((path) => path === '/assets')).toHaveLength(beforeRefresh + 1);
+    expect(market.store.heldIds()).toContain('TSLA');
+    expect(subscribed()).not.toContain('UNSEEN');
+    await act(async () => {
+      market.queryClient.setQueryData(assetKeys.list(), [MSFT]);
+    });
+    await settle();
+    await settle();
+    expect(socket.sent).toContainEqual({
+      v: 1,
+      type: 'unsubscribe_biggest_moves',
+      requestId: topic.requestId,
+    });
+    expect(market.store.heldIds()).not.toContain('TSLA');
   });
 
   it('releases the visible rows when its screen loses focus', async () => {

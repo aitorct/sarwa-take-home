@@ -9,17 +9,17 @@
 // has at least two stocks. The server ranks the whole market while a tile is visible. The tiles sit side by side, or stack at the
 // largest text sizes, as the shared row layout decides.
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { useRefreshAssetList, type ListedAsset } from '@/core/api';
-import { useBiggestMoves } from '@/core/realtime';
+import type { ListedAsset } from '@/core/api';
 import { useTileVisibility } from '../viewport';
 
 import { ROW_TEXT_SCALE_CAP, type RowLayout } from '../row/layout';
 import { MoveTile, TilePlaceholder } from './MoveTile';
+import { useListedMoves } from './useListedMoves';
 import { FRAME_PADDING, TILE_GAP, type TileLayout, TILE_PADDING } from './tileLayout';
 
 /** The frame, its header and its tiles. While loading, it's hidden from screen readers. */
@@ -67,22 +67,11 @@ function Card({
   const isFocused = useIsFocused();
   const riseTile = useTileVisibility('rise');
   const fallTile = useTileVisibility('fall');
-  const active = isFocused && (riseTile.visible || fallTile.visible);
-  const ranking = useBiggestMoves(active);
-  const refresh = useRefreshAssetList();
-  const requested = useRef(new Set<string>());
-  useEffect(() => {
-    if (!active || !ranking) return;
-    const missing = [ranking.rise, ranking.fall].flatMap((leader) =>
-      leader && !assets.some((asset) => asset.id === leader.id) && !requested.current.has(leader.id)
-        ? [leader.id]
-        : [],
-    );
-    if (missing.length) {
-      missing.forEach((id) => requested.current.add(id));
-      void refresh().catch(() => {});
-    }
-  }, [ranking, assets, active, refresh]);
+  const ranking = useListedMoves(
+    assets,
+    isFocused && riseTile.visible,
+    isFocused && fallTile.visible,
+  );
   if (ranking === null) return null;
   const byId = new Map(assets.map((asset) => [asset.id, asset]));
   return (
