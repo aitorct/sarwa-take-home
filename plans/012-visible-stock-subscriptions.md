@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-30 |
 | Scope | Make quote subscriptions follow the visible stocks and deliver the market-wide Biggest moves ranking over the same WebSocket. |
 | Depends on | [005 Realtime client](005-realtime-client.md), [006 Markets list](006-markets-list.md), [008 Watchlist](008-watchlist.md), [009 Brand and platform polish](009-brand-platform-polish.md) |
