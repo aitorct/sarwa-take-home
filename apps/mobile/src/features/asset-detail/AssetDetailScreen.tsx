@@ -36,8 +36,18 @@ import { StatTiles } from './stats/StatTiles';
 
 type Params = { id: string; fail?: string };
 
+/**
+ * The route's screen. A screen loaded for one stock can be shown for another: iOS's long-press
+ * preview loads the row's detail screen in advance, and opening a different row then reuses it with
+ * the new id. Keying the content by the id starts its state afresh, so one stock's chart, range and
+ * scrub never carry over to the next.
+ */
 export function AssetDetailScreen() {
   const { id, fail } = useLocalSearchParams<Params>();
+  return <AssetDetail key={id} id={id} fail={fail} />;
+}
+
+function AssetDetail({ id, fail }: Params) {
   const { t } = useTranslation(['asset-detail', 'common']);
   const { theme } = useUnistyles();
   const navigation = useNavigation();

@@ -1,6 +1,6 @@
 import type { AssetListItem } from '@markets/contracts';
 import * as fixtures from '@markets/contracts/fixtures';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
@@ -188,6 +188,43 @@ describe('the detail screen', () => {
     expect(screen.getByRole('adjustable')).toHaveAccessibilityValue({
       text: 'Started at $187.50, now $188.00, up 0.27%. Low $186.95, high $190.10.',
     });
+  });
+
+  it('starts afresh when the screen is reused for another stock, as a preloaded preview is', async () => {
+    const MSFT: AssetListItem = {
+      ...fixtures.assetListItem,
+      id: 'MSFT',
+      symbol: 'MSFT',
+      name: 'Microsoft Corp.',
+      quote: { ...fixtures.quote, id: 'MSFT' },
+    };
+    // Microsoft's history isn't answered, so its chart can only be loading.
+    const setup = createTestMarket({
+      responses: responses({
+        '/assets': { assets: [AAPL, MSFT] },
+        '/assets/MSFT': {
+          ...fixtures.assetDetail,
+          id: 'MSFT',
+          symbol: 'MSFT',
+          name: 'Microsoft Corp.',
+          quote: MSFT.quote,
+        },
+      }) as Map<string, never>,
+    });
+    await mount(setup);
+    await wait(1000);
+    expect(screen.getByRole('adjustable')).toHaveAccessibilityValue({
+      text: 'Started at $187.50, now $189.23, up 0.92%. Low $186.95, high $190.10.',
+    });
+    expect(screen.getByText(/^H \$/, { includeHiddenElements: true })).toBeOnTheScreen();
+
+    await act(async () => router.setParams({ id: 'MSFT' }));
+    await wait(100);
+    // Apple's line never draws on Microsoft's screen, not even dimmed: the chart waits for
+    // Microsoft's history, so neither a line nor its high and low labels show.
+    expect(screen.queryByText(/^H \$/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByRole('adjustable')).toBeNull();
+    expect(screen.getByLabelText(/^Microsoft Corp\., Technology/)).toBeOnTheScreen();
   });
 
   it('opens Stocks for an id the cached list lacks', async () => {
