@@ -1,4 +1,4 @@
-// The height a list's empty or error view gets, so it centers between the title and the tab bar.
+// The height the Stocks list's empty or error view gets, so it centers between the title and the tab bar.
 // On iOS the list runs under the large title and the tab bar, so it's the list's height less both.
 // On Android the list runs under the app bar and ends at the tab bar, so it's the list's height
 // less the bar's expanded height; with no app bar, the view fills the list.
@@ -9,12 +9,8 @@ import { Platform, useWindowDimensions, type LayoutChangeEvent } from 'react-nat
 import type { AppBarHeights } from '@/ui/native';
 import { useScreenBottomInset } from '@/ui/overlay';
 
-// On a screen's first render the native stack reports a default header height, for a bar without
-// a large title, and the real one arrives from the native side a few frames later. Both tabs show
-// the same large title, so the height another screen measured stands in until the new screen's own
-// arrives; otherwise the view centered lower for those frames, then moved up. The default is the
-// shorter bar, so a larger height is the large title's: a list that mounted after its header
-// settled never sees its height change, and is remembered for being larger.
+// The native stack can report a compact header before its large title arrives. A remounted
+// Stocks list reuses the previously measured height until its own header reports a change.
 let measuredHeader: number | undefined;
 
 export function useEmptyHeight(appBar?: AppBarHeights) {

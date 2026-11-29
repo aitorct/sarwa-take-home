@@ -102,7 +102,8 @@ export function StateView({
 
 const styles = StyleSheet.create((theme) => ({
   container: {
-    flex: 1,
+    // A scrollable state can grow past its viewport at accessibility text sizes.
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: theme.space[8],

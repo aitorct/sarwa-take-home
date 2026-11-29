@@ -14,7 +14,7 @@ function layout(height: number) {
   return { nativeEvent: { layout: { x: 0, y: 0, width: 402, height } } } as LayoutChangeEvent;
 }
 
-// The hook remembers the large title's height across screens, so these run in order, each with a
+// The hook remembers the large title's height across mounts, so these run in order, each with a
 // larger title than the last.
 describe('useEmptyHeight on iOS', () => {
   it('centers the view between the title and the tab bar from the first frame', async () => {
@@ -31,7 +31,7 @@ describe('useEmptyHeight on iOS', () => {
     expect(result.current.height).toBe(800 - 116 - 83);
   });
 
-  it('uses the large title’s height on a new screen’s first frame, from a header that arrived', async () => {
+  it('uses the large title’s height on a remounted list’s first frame, from a header that arrived', async () => {
     // Stocks: the stack's default first, then the large title's real height from the native side.
     mockHeader = 106;
     const stocks = await renderHook(() => useEmptyHeight());
@@ -39,14 +39,14 @@ describe('useEmptyHeight on iOS', () => {
     await stocks.rerender({});
     expect(stocks.result.current.height).toBe(WINDOW - 162 - 83);
 
-    // The Watchlist opens later: the stack reports its default again on the first frame, and the
+    // Stocks remounts: the stack reports its default again on the first frame, and the
     // view still centers under the large title, so it doesn't move when the real height arrives.
     mockHeader = 106;
-    const watchlist = await renderHook(() => useEmptyHeight());
-    expect(watchlist.result.current.height).toBe(WINDOW - 162 - 83);
+    const remounted = await renderHook(() => useEmptyHeight());
+    expect(remounted.result.current.height).toBe(WINDOW - 162 - 83);
     mockHeader = 162;
-    await watchlist.rerender({});
-    expect(watchlist.result.current.height).toBe(WINDOW - 162 - 83);
+    await remounted.rerender({});
+    expect(remounted.result.current.height).toBe(WINDOW - 162 - 83);
   });
 
   it('uses it too from a list that mounted after its header settled', async () => {
@@ -55,7 +55,7 @@ describe('useEmptyHeight on iOS', () => {
     await renderHook(() => useEmptyHeight());
 
     mockHeader = 106;
-    const watchlist = await renderHook(() => useEmptyHeight());
-    expect(watchlist.result.current.height).toBe(WINDOW - 170 - 83);
+    const remounted = await renderHook(() => useEmptyHeight());
+    expect(remounted.result.current.height).toBe(WINDOW - 170 - 83);
   });
 });
