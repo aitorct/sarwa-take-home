@@ -43,13 +43,17 @@ Arabic is the app's third language, formatted as ar-AE with Western digits, and 
 
 ## Validation
 
-To be added from plan 011's first task:
+**Checks in plan 011's first task, passed on 2026-11-29,** on the iOS 27.2 simulator "iPhone 18 Pro (A)" and the Pixel_10_Pro_A emulator on API 37, in a development build with `supportsRTL` on and Arabic in `supportedLocales`, read through Argent's `debugger-evaluate`:
 
-- **Dates:** Hermes's `DateTimeFormat` with `ar-AE-u-nu-latn` writes Western digits on iOS and Android.
-- **Direction on iOS:** `I18nManager.isRTL` is false on a Hebrew simulator and true on an Arabic one, with no pin.
-- **Language change on Android:** `getLocales()[0]` reports the new language after `cmd locale set-app-locales`, with the app still running.
+- **Dates:** Hermes's `DateTimeFormat` writes Western digits for ar-AE on both platforms: "26 نوفمبر، 2:31 م", "نوفمبر 2026" and "2:31 م".
+  - On Android, `ar-AE-u-nu-latn` resolves with its `nu` key kept.
+  - On iOS, it resolves to plain `ar-AE`, as the source review found, so iOS's digits come from ar-AE's own data. iOS's short weekday is "خميس" where Android and Node write "الخميس".
+- **Plural rules:** FormatJS's `PluralRules` for `ar` gives zero, one, two, few, many and other for 0, 1, 2, 3, 11 and 100 on Hermes.
+- **Direction on iOS:** with no pin, `I18nManager.isRTL` is true when the app runs in Arabic and false in Hebrew, where it shows English left to right. iOS follows the app's localization, so it needs no pin.
+- **Direction on Android:** with the app's language set to Hebrew, which has no catalog, React Native reports a right-to-left layout and mirrors the English screens. The pin is needed.
+- **Language change on Android:** after `cmd locale set-app-locales … ar-AE` while the app runs, the process keeps running and `getLocales()[0]` reports `ar-AE`. The screen half-flips: React Native's rows and tabs mirror, while the large app bar's title stays at the left, the text stays English, and each change shows its sign after its digits, as "5.81%+".
 
-If dates show Arabic-Indic digits on a platform, the app adds `@formatjs/intl-datetimeformat`, as record 0009 provides for. If iOS reports a direction that doesn't match the app's language, iOS is pinned as Android is.
+If dates had shown Arabic-Indic digits on a platform, the app would add `@formatjs/intl-datetimeformat`, as record 0009 provides for.
 
 ## Alternatives considered
 
