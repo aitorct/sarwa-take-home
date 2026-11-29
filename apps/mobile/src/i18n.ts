@@ -1,6 +1,7 @@
-// Starts translation with every feature's catalogs. The entry file imports it before Expo Router,
+// Starts translation with every feature's catalogs, then matches the layout direction to the
+// language and watches for a change of language. The entry file imports it before Expo Router,
 // and core never imports a feature, so the features' catalogs are wired here.
-import { initI18n } from '@/core/i18n';
+import { initI18n, syncLayoutDirection, watchLanguage } from '@/core/i18n';
 import { assetDetailCatalogs } from '@/features/asset-detail';
 import { galleryCatalogs } from '@/features/gallery';
 import { marketsCatalogs } from '@/features/markets';
@@ -13,4 +14,6 @@ export const featureCatalogs = {
   gallery: galleryCatalogs,
 };
 
-initI18n(featureCatalogs);
+const { language } = initI18n(featureCatalogs);
+syncLayoutDirection(language);
+watchLanguage(language);
