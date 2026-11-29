@@ -30,7 +30,7 @@ The visual sources are two Claude artifacts. The Markdown specs and the PNG expo
 
 The four mockups show the screens' structure on each platform. The states, the long-press menus, the status capsule and the empty Watchlist are shown on the design system's component cards. On Android, the range selector is Material 3's connected button group, which plan 003 settled, and the mockup shows it.
 
-[Plan 009](../../plans/009-brand-platform-polish.md) updated both artifacts and the exports in place, as [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code) allows until the design is delivered: cobalt day and night, company logos, the Biggest moves card, the iOS headers with their 54-point bar row, Android's large flexible app bar, the logo in the detail bar, the still chart, and no list caption or detail footnote.
+[Plan 009](../../plans/009-brand-platform-polish.md) updated both artifacts and the exports in place, as [plan 000, section 4.2](../../plans/000-approach.md#42-from-spec-to-code) allows until the design is delivered: cobalt day and night, company logos, the Biggest moves card, the iOS headers with their 54-point bar row, Android's large flexible app bar, the logo in the detail bar, the still chart, and no list caption or detail footnote. [Plan 011](../../plans/011-arabic-rtl.md) added Arabic (ar-AE) the same way: a right-to-left example on every design system card that shows text or numbers, Arabic in the brand book's voice, and the exports of those cards.
 
 ## Brand
 
