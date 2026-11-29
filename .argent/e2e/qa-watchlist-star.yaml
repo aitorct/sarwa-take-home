@@ -1,0 +1,92 @@
+version: 2
+steps:
+  - echo: Turn every mock server switch off, so the list loads and prices tick
+  - script:
+      path: scripts/market-reset.mjs
+  - echo: Launch Markets; expect Stocks
+  - launch: com.aitorct.markets
+  - await:
+      visible: { text: "Biggest moves, past 24 hours" }
+      timeout: 30000
+  - echo: Stocks never holds still while prices tick, so the idle wait gives the
+      launch 6 seconds and warns; every later step waits on a label instead
+  - await: { idle: true, timeout: 6000 }
+  - echo: "Setup: open Microsoft's detail screen and, if an earlier run left it
+      starred, tap the star to clear it, so the journey starts from \"Add
+      Microsoft Corp. to Watchlist\". Other watched stocks stay as they are"
+  - tap: { text: { matches: '^Microsoft Corp\., MSFT' } }
+  - await:
+      visible: { text: "Price chart, past 24 hours" }
+      timeout: 10000
+  - echo: The detail screen's header ticks with the live price, so its idle wait
+      has a 6-second budget
+  - await: { idle: true, timeout: 6000 }
+  - when:
+      visible: { text: "Remove Microsoft Corp. from Watchlist" }
+    steps:
+      - tap: { text: "Remove Microsoft Corp. from Watchlist" }
+  - await: { visible: { text: "Add Microsoft Corp. to Watchlist" } }
+  - echo: Tap the selected Stocks tab, which pops its stack back to the list;
+      expect Stocks
+  - tap: { text: { matches: '^Stocks$' } }
+  - await:
+      visible: { text: "Biggest moves, past 24 hours" }
+      timeout: 10000
+  - await: { idle: true, timeout: 6000 }
+  - assert: { hidden: { text: "Price chart, past 24 hours" } }
+  - echo: On Stocks with Microsoft not watched; swipe its row toward the trailing
+      edge past the 88-point threshold, starting on the row's logo; expect the
+      row's watched star
+  - swipe:
+      from:
+        id: logo-MSFT-image
+        within: { text: { matches: '^Microsoft Corp\., MSFT' } }
+      by: { x: 0.45 }
+      duration: 400
+      momentum: false
+  - await:
+      visible:
+        id: watched-star
+        within: { text: { matches: '^Microsoft Corp\., MSFT' } }
+  - echo: "Open Microsoft's row; expect its detail screen with the star set:
+      \"Remove Microsoft Corp. from Watchlist\""
+  - tap: { text: { matches: '^Microsoft Corp\., MSFT' } }
+  - await:
+      visible: { text: "Price chart, past 24 hours" }
+      timeout: 10000
+  - echo: The detail screen's header ticks with the live price, so its idle wait
+      has a 6-second budget
+  - await: { idle: true, timeout: 6000 }
+  - assert: { visible: { text: "Remove Microsoft Corp. from Watchlist" } }
+  - echo: Open the Watchlist tab; expect Microsoft's row there
+  - tap: { text: { matches: '^Watchlist$' } }
+  - echo: "The Watchlist is the list that shows Microsoft's row with its star and
+      no Biggest moves card: the detail screen has no row stars and Stocks has
+      the card. Android leaves the Watchlist's empty test views out of its
+      tree, so the screen is known by its content"
+  - await:
+      visible:
+        id: watched-star
+        within: { text: { matches: '^Microsoft Corp\., MSFT' } }
+  - assert: { hidden: { text: "Biggest moves, past 24 hours" } }
+  - echo: The Watchlist's rows tick too, so its idle wait has a 6-second budget
+  - await: { idle: true, timeout: 6000 }
+  - echo: On the Watchlist; swipe Microsoft's row toward the trailing edge to remove
+      it, starting on the row's logo; expect the row to slide out and leave the
+      list
+  - swipe:
+      from:
+        id: logo-MSFT-image
+        within: { text: { matches: '^Microsoft Corp\., MSFT' } }
+      by: { x: 0.45 }
+      duration: 400
+      momentum: false
+  - await: { hidden: { text: { matches: '^Microsoft Corp\., MSFT' } } }
+  - echo: "Back to the Stocks tab, where Microsoft's detail screen is still open;
+      expect its star cleared: \"Add Microsoft Corp. to Watchlist\""
+  - tap: { text: { matches: '^Stocks$' } }
+  - await: { visible: { text: "Add Microsoft Corp. to Watchlist" } }
+  - echo: The detail screen's header ticks, so this idle wait has a 6-second
+      budget too
+  - await: { idle: true, timeout: 6000 }
+  - assert: { hidden: { text: "Remove Microsoft Corp. from Watchlist" } }
