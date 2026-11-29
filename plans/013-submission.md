@@ -1,4 +1,4 @@
-# 012: Submission
+# 013: Submission
 
 | | |
 |---|---|
@@ -6,7 +6,7 @@
 | Date | 2026-11-29 |
 | Scope | The project's front page and delivery: a short README with an animated brand banner, three composed demo videos (iOS in English, iOS in Arabic, Android), the spec next to the app, how to run it and what to try, the decisions, the AI workflow and the quality evidence; `docs/ai-workflow.md`; the recording flows; prebuilt binaries on a `v1.0.0` release; and a final review from a fresh clone |
 | Depends on | [000 Approach](000-approach.md) to [011 Arabic and right-to-left](011-arabic-rtl.md), and [pull request #13](https://github.com/aitorct/sarwa-take-home/pull/13) |
-| Branch | `plan/012-submission` |
+| Branch | `plan/012-submission` (original branch for [PR #14](https://github.com/aitorct/sarwa-take-home/pull/14)) |
 
 ## Context
 
@@ -390,7 +390,7 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 
 ## Tasks
 
-0. Save this plan as `plans/012-submission.md` with status Accepted, update its row in `plans/README.md`, and change plan 000's size for 012 to M: `docs(plans): add 012-submission`.
+0. The plan was first committed as `docs(plans): add 012-submission`. Its current file is `plans/013-submission.md`, with status Accepted in `plans/README.md` and size M in plan 000.
 1. Open a draft pull request. Upload a 5-second composed test clip and the banner's draft to it, then check on github.com, on desktop and phone widths and in both themes:
    - the bare attachment URL against a `<video>` tag;
    - whether two players can sit side by side;
@@ -409,7 +409,7 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 4. The banner card, its exports and the design README: `docs(design): add the banner`.
 5. The demo devices, release builds and flows in `.argent/demo/`, with their scripts and README: `chore(demo): add the flows that record the demo videos`.
 6. Record and compose the three videos. Aitor reviews each cut, then they're uploaded to the pull request.
-7. The README's screenshots from the release builds, in `docs/screenshots/012-submission/`: `docs(screenshots): add the README's screens`.
+7. The README's screenshots from the release builds, in `docs/screenshots/013-submission/`: `docs(screenshots): add the README's screens`.
 8. Re-run plan 010's iOS detail trace, and add the result to the README's performance table.
 9. Finish the README with the banner, the videos, the screenshots and the numbers: `docs: add the media to the README`.
 10. The final review:
