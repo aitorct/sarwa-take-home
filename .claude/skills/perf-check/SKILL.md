@@ -76,4 +76,4 @@ Record each result in the running plan's Outcome, with:
 - the device and its OS version;
 - the check, the numbers, and whether the goal was met.
 
-A goal that isn't met gets a fix in its own commit and a second run of the same check, compared with the first. Plan 012's README summarizes the results across plans.
+A goal that isn't met gets a fix in its own commit and a second run of the same check, compared with the first. Plan 013's README summarizes the results across plans.

@@ -16,7 +16,7 @@
 
 <p align="center"><a href="#-run-it">Run it</a> · <a href="#-decisions">Decisions</a> · <a href="#-working-with-ai">Working with AI</a></p>
 
-<!-- VIDEOS: iOS in English and iOS in Arabic, side by side in a two-cell table (plan 012, task 6) -->
+<!-- VIDEOS: iOS in English and iOS in Arabic, side by side in a two-cell table (plan 013, task 6) -->
 
 **Reviewing?** 2 minutes: the videos and the highlights · 10 minutes: [`docs/ai-workflow.md`](docs/ai-workflow.md), then [plan 007's Outcome](plans/007-stock-detail.md#outcome) with [pull request #8](https://github.com/aitorct/sarwa-take-home/pull/8) · Deep dive: [plan 000](plans/000-approach.md), the [decision records](docs/decisions/README.md), the [design spec](docs/design/README.md) and [`CLAUDE.md`](CLAUDE.md)
 
@@ -63,12 +63,12 @@ The design spec came first, and the app was built to it; both ship as v1. The sp
     <td><img src="docs/design/exports/mockups/stock-detail-android-dark.png" alt="Stock detail on Android in dark, from the design spec" width="180"></td>
   </tr>
   <tr><td colspan="4" align="center"><b>The app, as it ships</b></td></tr>
-  <!-- SCREENS: the same four screens from the release builds (plan 012, task 7) -->
+  <!-- SCREENS: the same four screens from the release builds (plan 013, task 7) -->
 </table>
 
-<!-- VIDEO: Android beside the Watchlist on iOS in light and Android in dark (plan 012, tasks 6 and 7) -->
+<!-- VIDEO: Android beside the Watchlist on iOS in light and Android in dark (plan 013, tasks 6 and 7) -->
 
-<!-- DETAILS: Spanish, Arabic and the largest text size (plan 012, task 7) -->
+<!-- DETAILS: Spanish, Arabic and the largest text size (plan 013, task 7) -->
 
 <sub>Prices are simulated. The logos identify the companies and belong to their owners, as [their sources](apps/mock-server/logos/SOURCES.md) record.</sub>
 
@@ -216,7 +216,7 @@ Check the README's highlights against the code, the records and the measured num
 <details>
 <summary>Performance on release builds</summary>
 
-<!-- PERFORMANCE: plan 010's measured goals, with the iOS detail trace re-run (plan 012, task 8) -->
+<!-- PERFORMANCE: plan 010's measured goals, with the iOS detail trace re-run (plan 013, task 8) -->
 
 </details>
 
