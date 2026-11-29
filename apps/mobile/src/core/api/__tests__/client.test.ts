@@ -18,6 +18,7 @@ function respond(status: number, body: unknown): FakeResponse {
 function client(fetch: jest.Mock) {
   return createApiClient({
     baseUrl: 'http://localhost:4000',
+    language: 'ar',
     fetch: fetch as unknown as typeof globalThis.fetch,
   });
 }
@@ -35,12 +36,14 @@ describe('createApiClient', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('GETs JSON from the base URL', async () => {
+  it('GETs JSON from the base URL, asking for the app’s language', async () => {
     const fetch = jest.fn(async () => respond(200, fixtures.assetListResponse));
     await expect(client(fetch).getJson('/assets')).resolves.toEqual(fixtures.assetListResponse);
     expect(fetch).toHaveBeenCalledWith(
       'http://localhost:4000/assets',
-      expect.objectContaining({ headers: { accept: 'application/json' } }),
+      expect.objectContaining({
+        headers: { accept: 'application/json', 'accept-language': 'ar' },
+      }),
     );
   });
 

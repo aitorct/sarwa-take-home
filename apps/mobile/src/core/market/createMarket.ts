@@ -9,6 +9,7 @@ import { assetKeys } from '@/core/api/keys';
 import type { ListedAsset, MarketApi } from '@/core/api/queries';
 import { createQueryClient, followMarket } from '@/core/api/queryClient';
 import type { ApiConfig } from '@/core/config/resolve';
+import type { Language } from '@/core/i18n/resolve';
 import { createLogger } from '@/core/logging/logger';
 import { MarketStream, type AppStateLike, type SocketFactory } from '@/core/realtime/MarketStream';
 import { QuoteStore } from '@/core/realtime/QuoteStore';
@@ -19,6 +20,8 @@ import { NetworkStatus, type NetworkSource } from '@/core/status/network';
 
 export type MarketOptions = {
   config: ApiConfig;
+  /** The app's language, which every REST request asks for (record 0015). */
+  language: Language;
   /** The capsule's motion tokens, from ui/motion. */
   timings: CapsuleTimings;
   createSocket?: SocketFactory;
@@ -73,7 +76,11 @@ export function createMarket(options: MarketOptions): Market {
   const capsule = new Capsule(health, timings, now);
   const inset = new CapsuleInset();
   const api: MarketApi = {
-    client: createApiClient({ baseUrl: config.httpUrl, fetch: options.fetch }),
+    client: createApiClient({
+      baseUrl: config.httpUrl,
+      language: options.language,
+      fetch: options.fetch,
+    }),
     store,
     isLive: () => stream.getStatus().state === 'live',
     log: createLogger('api'),

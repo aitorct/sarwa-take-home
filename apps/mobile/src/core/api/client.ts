@@ -51,11 +51,22 @@ export type ApiClient = {
 
 export type ApiClientOptions = {
   baseUrl: string;
+  /**
+   * The app's language, sent as `Accept-Language` with every request, so text the server
+   * translates, such as a stock's description, comes in it (record 0015).
+   */
+  language: string;
   /** Tests pass a fake. */
   fetch?: typeof fetch;
 };
 
-export function createApiClient({ baseUrl, fetch: fetchFn = fetch }: ApiClientOptions): ApiClient {
+export function createApiClient({
+  baseUrl,
+  language,
+  fetch: fetchFn = fetch,
+}: ApiClientOptions): ApiClient {
+  const headers = { accept: 'application/json', 'accept-language': language };
+
   async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
     const controller = new AbortController();
     let timedOut = false;
@@ -79,7 +90,7 @@ export function createApiClient({ baseUrl, fetch: fetchFn = fetch }: ApiClientOp
       try {
         response = await fetchFn(`${baseUrl}${path}`, {
           signal: controller.signal,
-          headers: { accept: 'application/json' },
+          headers,
         });
       } catch (error) {
         return failed(error);

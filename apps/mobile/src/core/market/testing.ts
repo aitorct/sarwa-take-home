@@ -89,6 +89,7 @@ export function createTestMarket({
   const { fetch, requests } = createFakeFetch(responses);
   const market = createMarket({
     config: resolveApiConfig({ platform: 'ios', hostUri: 'localhost:8081' }),
+    language: 'en',
     timings: TEST_TIMINGS,
     random: seededRandom(1),
     now: () => Date.now(),
