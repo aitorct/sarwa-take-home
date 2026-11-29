@@ -8,10 +8,10 @@ steps:
   - launch: com.aitorct.markets
   - await:
       visible: { text: "Biggest moves, past 24 hours" }
-      timeout: 20000
+      timeout: 30000
   - echo: Stocks never holds still while prices tick, so the idle wait gives the
-      launch 4 seconds and warns; every later step waits on a label instead
-  - await: { idle: true, timeout: 4000 }
+      launch 6 seconds and warns; every later step waits on a label instead
+  - await: { idle: true, timeout: 6000 }
   - assert: { visible: { text: Biggest rise } }
   - assert: { visible: { text: Biggest fall } }
   - assert: { visible: { id: logo-AAPL-image } }

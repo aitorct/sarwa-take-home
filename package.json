@@ -10,6 +10,7 @@
     "android": "pnpm --filter @markets/mobile android",
     "server": "pnpm --filter @markets/mock-server dev",
     "market": "pnpm --silent --filter @markets/mock-server cli",
+    "e2e": "argent e2e run .argent/e2e",
     "dev": "pnpm --parallel --filter @markets/mock-server --filter @markets/mobile dev",
     "typecheck": "pnpm --recursive --if-present typecheck",
     "lint": "eslint .",
