@@ -2,9 +2,10 @@ import { getCalendars, getLocales } from 'expo-localization';
 import i18next, { type Resource, type ResourceLanguage } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import commonAr from './locales/ar.json';
 import commonEn from './locales/en.json';
 import commonEs from './locales/es.json';
-import { resolveLocaleSettings, type Language, type LocaleSettings } from './resolve';
+import { LANGUAGES, resolveLocaleSettings, type Language, type LocaleSettings } from './resolve';
 
 /** A namespace's catalogs, one per language. Each feature exports its own. */
 export type Catalogs = Record<Language, ResourceLanguage>;
@@ -29,13 +30,16 @@ export function initI18n(featureCatalogs: Record<string, Catalogs>): DeviceSetti
   };
 
   const namespaces: Record<string, Catalogs> = {
-    common: { en: commonEn, es: commonEs },
+    common: { en: commonEn, es: commonEs, ar: commonAr },
     ...featureCatalogs,
   };
-  const resources: Resource = { en: {}, es: {} };
-  for (const [namespace, catalogs] of Object.entries(namespaces)) {
-    resources.en![namespace] = catalogs.en;
-    resources.es![namespace] = catalogs.es;
+  const resources: Resource = {};
+  for (const language of LANGUAGES) {
+    const languageResources: Record<string, ResourceLanguage> = {};
+    for (const [namespace, catalogs] of Object.entries(namespaces)) {
+      languageResources[namespace] = catalogs[language];
+    }
+    resources[language] = languageResources;
   }
 
   // i18next's documented setup. Its named `use` export would read as a React hook to lint.

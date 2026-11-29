@@ -5,7 +5,7 @@ import {
 } from '@/lib/format';
 
 /** The languages the app has catalogs for. English is the fallback. */
-export const LANGUAGES = ['en', 'es'] as const;
+export const LANGUAGES = ['en', 'es', 'ar'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 export type DeviceLocale = { languageTag: string; languageCode: string | null };

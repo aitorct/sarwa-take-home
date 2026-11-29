@@ -1,8 +1,9 @@
 import en from './locales/en.json';
+import ar from './locales/ar.json';
 import es from './locales/es.json';
 
-/** The feature's English and Spanish catalogs, registered as its i18next namespace. */
-export const assetDetailCatalogs = { en, es };
+/** The feature's English, Spanish and Arabic catalogs, registered as its i18next namespace. */
+export const assetDetailCatalogs = { en, es, ar };
 
 export { AssetDetailScreen } from './AssetDetailScreen';
 export { RANGES, useRangeOptions, type RangeKey } from './rangeOptions';
