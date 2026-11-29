@@ -188,6 +188,7 @@ export function LiveDataSection() {
   useFullScreenState(fullScreen);
 
   const fetchedAt = (at: number) => (at > 0 ? clockTime(at) : t('liveData.never'));
+  const settings = getDeviceSettings();
 
   return (
     <Section title={t('liveData.title')}>
@@ -195,8 +196,8 @@ export function LiveDataSection() {
       <Readout>{t('liveData.socket', { url: market.config.streamUrl })}</Readout>
       <Readout>
         {t('liveData.language', {
-          language: getDeviceSettings().language,
-          locale: getDeviceSettings().formattingLocale,
+          language: settings.language,
+          locale: settings.formattingLocale,
           direction: t(`liveData.directions.${runningDirection()}`),
         })}
       </Readout>
