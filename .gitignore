@@ -11,3 +11,6 @@ node_modules/
 
 # Local mock server flags
 apps/mock-server/.env
+
+# Host-side mock market address for local Argent replays
+.argent/.env.local

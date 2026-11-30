@@ -33,6 +33,8 @@ A run prints each failing step with a screenshot of the screen, and exits with a
 
 ## How they find things
 
+For a separate local market, put `MARKET_URL=http://localhost:<port>` in the ignored `.argent/.env.local` and build the app for that server. On Android the app reaches the host through `10.0.2.2`. The QA scripts run on the host.
+
 - **By label, in English:** a row by its spoken name, such as `^Apple Inc\., AAPL`, anchored so a Biggest moves tile for the same stock never matches; each range by its button, `1W` on iOS and `1 week` on Android; the detail screen by its chart's label, `Price chart, past week`.
 - **By the app's test IDs** where a label can't say it: a row's `logo-<id>-image`, `watched-star` and `stale-mark`, scoped to the row with `within`.
 - **A price change** is proven by the last digit's parity: the price is seen ending in an even digit, then in an odd one, which a price that never changed can't do.

@@ -3,6 +3,11 @@
 // answer only requests from the machine the server runs on, as the flows' scripts do.
 // MARKET_URL points the scripts at a server on another port, such as http://localhost:4001.
 
+import { existsSync } from 'node:fs';
+
+const localEnv = new URL('../../.env.local', import.meta.url);
+if (existsSync(localEnv)) process.loadEnvFile(localEnv);
+
 const base = process.env.MARKET_URL ?? 'http://localhost:4000';
 
 /**
