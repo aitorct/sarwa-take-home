@@ -42,7 +42,7 @@ Each area's record:
 | Area | Record |
 |---|---|
 | Lists | [0001](docs/decisions/0001-lists.md), and [0012](docs/decisions/0012-watchlist-list.md) for the Watchlist |
-| Live data | [0002](docs/decisions/0002-live-data.md) |
+| Live data | [0002](docs/decisions/0002-live-data.md), [0016](docs/decisions/0016-visible-quote-subscriptions.md) for movers and quote freshness, and [0017](docs/decisions/0017-buffered-quote-windows.md) for row buffers and tab ownership |
 | Client state and storage | [0003](docs/decisions/0003-client-state.md) |
 | Charts | [0004](docs/decisions/0004-charts.md) |
 | Styling | [0005](docs/decisions/0005-styling.md) |
@@ -50,7 +50,7 @@ Each area's record:
 | Numbers | [0007](docs/decisions/0007-numbers.md) |
 | Testing | [0008](docs/decisions/0008-testing.md) |
 | Number formatting | [0009](docs/decisions/0009-number-formatting.md) |
-| Market API | [0010](docs/decisions/0010-market-api.md), and [0015](docs/decisions/0015-localized-descriptions.md) for the descriptions' language |
+| Market API | [0010](docs/decisions/0010-market-api.md), [0015](docs/decisions/0015-localized-descriptions.md) for the descriptions' language, and [0016](docs/decisions/0016-visible-quote-subscriptions.md) for the optional movers topic |
 | Market reachability | [0011](docs/decisions/0011-market-reachability.md) |
 | Company logos | [0013](docs/decisions/0013-company-logos.md) |
 

@@ -1,5 +1,5 @@
-import { HEARTBEAT_INTERVAL_MS, ServerMessage } from '@markets/contracts';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { HEARTBEAT_INTERVAL_MS, MAX_IDS_PER_MESSAGE, ServerMessage } from '@markets/contracts';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 
 import { createLogger } from './log.ts';
@@ -87,7 +87,12 @@ describe('connecting', () => {
   it('sends a heartbeat at once, then one at each beat with no subscriptions', async () => {
     const client = await connect();
     await client.received(1);
-    expect(client.messages[0]).toEqual({ v: 1, type: 'heartbeat', ts: now });
+    expect(client.messages[0]).toEqual({
+      v: 1,
+      type: 'heartbeat',
+      ts: now,
+      topics: ['biggest_moves'],
+    });
     hub.heartbeat();
     hub.heartbeat();
     const messages = await client.received(3);
@@ -233,7 +238,10 @@ function fakeSocket(bufferedAmount = 0) {
     send(data: string) {
       socket.sent.push(data);
     },
-    close() {},
+    close(code?: number) {
+      socket.readyState = 3;
+      listeners.get('close')?.(code);
+    },
     terminate() {
       socket.terminated = true;
       listeners.get('close')?.(1006);
@@ -294,5 +302,165 @@ describe('connections that stop answering', () => {
     expect(answering.terminated).toBe(false);
     expect(silent.terminated).toBe(true);
     expect(answering.pings).toBe(2);
+  });
+});
+
+describe('market-wide ranking', () => {
+  function setupRanking() {
+    const switches = new Switches();
+    let time = TEST_NOW;
+    const local = new StreamHub({
+      market: testMarket(),
+      clock: () => time,
+      log: createLogger('silent'),
+      switches,
+      chaos: testChaos(),
+    });
+    const connect = () => {
+      const socket = fakeSocket();
+      local.attach(socket as unknown as StreamSocket);
+      return {
+        socket,
+        send: (message: object) =>
+          socket.emit('message', JSON.stringify({ v: 1, ...message }), false),
+        read: () => socket.sent.splice(0).map((data) => ServerMessage.parse(JSON.parse(data))),
+      };
+    };
+    return {
+      connect,
+      switches,
+      advanceClock: (ms: number) => {
+        time += ms;
+      },
+      frame: (ms = 100) => {
+        time += ms;
+        local.frame();
+      },
+    };
+  }
+  it('shares leaders independently of quote demand and recovers a stalled replacement', () => {
+    const { connect, switches, frame } = setupRanking();
+    const one = connect(),
+      two = connect();
+    one.send({ type: 'subscribe_biggest_moves', requestId: 1 });
+    const first = one.read().find((m) => m.type === 'biggest_moves')!;
+    expect(first.kind).toBe('snapshot');
+    two.send({ type: 'subscribe_biggest_moves', requestId: 2 });
+    expect(two.read().at(-1)).toMatchObject({ requestId: 2, rise: first.rise, fall: first.fall });
+    switches.replace({ ...switches.values, stall: true, hide: ['*'] });
+    frame();
+    expect(one.read()).toEqual([]);
+    two.send({ type: 'unsubscribe_biggest_moves', requestId: 2 });
+    switches.replace({ ...switches.values, stall: false });
+    frame();
+    expect(one.read()).toEqual([
+      { v: 1, type: 'biggest_moves', kind: 'snapshot', requestId: 1, rise: null, fall: null },
+    ]);
+    expect(two.read()).toEqual([]);
+    frame();
+    expect(one.read()).toEqual([]);
+  });
+  it('promotes an unsubscribed stock and sends its quote only when the tile requests it', () => {
+    const { connect, switches, frame } = setupRanking();
+    const viewer = connect();
+    viewer.read();
+    viewer.send({ type: 'subscribe_biggest_moves', requestId: 1 });
+    const first = viewer.read().find((message) => message.type === 'biggest_moves')!;
+    expect(first.rise).toEqual(expect.any(String));
+    switches.replace({ ...switches.values, hide: [first.rise!] });
+    frame();
+    const messages = viewer.read();
+    expect(messages).toEqual([
+      expect.objectContaining({ type: 'biggest_moves', kind: 'update', rise: expect.any(String) }),
+    ]);
+    const next = messages.find((message) => message.type === 'biggest_moves')!;
+    expect(next.rise).not.toBe(first.rise);
+    viewer.send({ type: 'subscribe', ids: [next.rise], requestId: 2 });
+    expect(viewer.read()).toEqual([
+      expect.objectContaining({
+        type: 'snapshot',
+        requestId: 2,
+        quotes: [expect.objectContaining({ id: next.rise })],
+      }),
+    ]);
+  });
+  it('coalesces a suppressed first pair and acknowledges only the latest still-held quote request', () => {
+    const { connect, switches, frame } = setupRanking();
+    const viewer = connect();
+    viewer.read();
+    switches.replace({ ...switches.values, stall: true });
+    viewer.send({ type: 'subscribe_biggest_moves', requestId: 1 });
+    viewer.send({ type: 'subscribe', ids: ['AAPL', 'MSFT'], requestId: 2 });
+    viewer.send({ type: 'unsubscribe', ids: ['MSFT'] });
+    viewer.send({ type: 'subscribe', ids: ['AAPL'], requestId: 3 });
+    viewer.send({ type: 'subscribe_biggest_moves', requestId: 4 });
+    viewer.send({ type: 'unsubscribe_biggest_moves', requestId: 1 });
+    expect(viewer.read()).toEqual([]);
+    switches.replace({ ...switches.values, stall: false });
+    frame(1);
+    const [quotes, ranking] = viewer.read();
+    expect(quotes).toMatchObject({ type: 'snapshot', requestId: 3, quotes: [{ id: 'AAPL' }] });
+    expect(ranking).toMatchObject({ type: 'biggest_moves', kind: 'snapshot', requestId: 4 });
+  });
+  it('reports a stock hidden while a quote acknowledgement was stalled', () => {
+    const { connect, frame, switches } = setupRanking();
+    const viewer = connect();
+    viewer.read();
+    switches.replace({ ...switches.values, stall: true });
+    viewer.send({ type: 'subscribe', ids: ['AAPL'], requestId: 9 });
+    switches.replace({ ...switches.values, stall: false, hide: ['AAPL'] });
+    frame();
+    expect(viewer.read()).toEqual([
+      { v: 1, type: 'snapshot', quotes: [], requestId: 9 },
+      expect.objectContaining({ type: 'error', code: 'unknown_asset', ids: ['AAPL'] }),
+    ]);
+    frame();
+    expect(viewer.read()).toEqual([]);
+  });
+  it('delivers the new reference even when the last trade is the same', () => {
+    const { connect, frame } = setupRanking();
+    const viewer = connect();
+    const nextBar = 300_000 - (TEST_NOW % 300_000);
+    frame(nextBar - 1);
+    viewer.send({ type: 'subscribe', ids: ['AAPL'], requestId: 1 });
+    const before = viewer.read().find((m) => m.type === 'snapshot')!.quotes[0]!;
+    frame(1);
+    const update = viewer.read().find((m) => m.type === 'snapshot')!;
+    expect(update.requestId).toBeUndefined();
+    expect(update.quotes[0]).toMatchObject({
+      id: 'AAPL',
+      ts: before.ts,
+      reference24hTs: before.reference24hTs + 300_000,
+    });
+  });
+
+  it('sends the new quote reference before a topic opened between the boundary and next frame', () => {
+    const { connect, frame, advanceClock } = setupRanking();
+    const viewer = connect();
+    frame(300_000 - (TEST_NOW % 300_000) - 1);
+    viewer.send({ type: 'subscribe', ids: ['TSLA'], requestId: 7 });
+    const before = viewer.read().find((m) => m.type === 'snapshot')!.quotes[0]!;
+    advanceClock(1);
+    viewer.send({ type: 'subscribe_biggest_moves', requestId: 8 });
+    expect(viewer.read()).toMatchObject([
+      {
+        type: 'snapshot',
+        quotes: [{ id: 'TSLA', ts: before.ts, reference24hTs: before.reference24hTs + 300_000 }],
+      },
+      { type: 'biggest_moves', kind: 'snapshot', requestId: 8 },
+    ]);
+  });
+
+  it('limits deferred unknown IDs to one protocol batch during a stall', () => {
+    const { connect, switches } = setupRanking();
+    const viewer = connect();
+    switches.replace({ ...switches.values, stall: true });
+    const close = vi.spyOn(viewer.socket, 'close');
+    const ids = Array.from({ length: MAX_IDS_PER_MESSAGE }, (_, i) => 'MISSING-' + i);
+    viewer.send({ type: 'subscribe', ids });
+    viewer.send({ type: 'subscribe', ids: ['AAPL'] });
+    expect(close).not.toHaveBeenCalled();
+    viewer.send({ type: 'subscribe', ids: ['UNKNOWN'] });
+    expect(close).toHaveBeenCalledWith(1008, expect.any(String));
   });
 });

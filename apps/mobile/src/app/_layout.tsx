@@ -21,11 +21,11 @@ import {
   type CapsuleMessage,
 } from '@/core/status';
 import { createLogger } from '@/core/logging';
+import { StocksViewportProvider } from '@/features/markets';
 import { useLayoutDirection } from '@/ui/direction';
 import { onLogoFailed, retryFailedLogos } from '@/ui/logo';
 import { delay, onFeedbackPlayed } from '@/ui/motion';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
-import { HoldWatched } from '@/features/watchlist';
 import { CapsuleSlot } from '@/ui/overlay';
 import { StatusCapsule, type CapsuleContent } from '@/ui/status';
 
@@ -161,31 +161,34 @@ function App() {
 
   return (
     <MarketProvider market={market}>
-      {/* Watched stocks stay live for the whole session. */}
-      <HoldWatched />
       <LogoRetry />
       <ThemeProvider value={navigationTheme}>
         {/* Gesture Handler 3 needs one root above every gesture: the rows' swipes. */}
         <GestureHandlerRootView style={styles.root}>
           {/* Android back from the Watchlist root returns to Stocks, the start destination. */}
-          <NativeTabs minimizeBehavior="never" backBehavior="initialRoute" {...tabBarColors}>
-            <NativeTabs.Trigger name="(stocks)">
-              {/* UIKit mirrors the system symbol in Arabic. The price chart always runs left to right. */}
-              {Platform.OS === 'ios' && direction === 'rtl' ? (
+          <StocksViewportProvider>
+            <NativeTabs minimizeBehavior="never" backBehavior="initialRoute" {...tabBarColors}>
+              <NativeTabs.Trigger name="(stocks)">
+                {/* UIKit mirrors the system symbol in Arabic. The price chart always runs left to right. */}
+                {Platform.OS === 'ios' && direction === 'rtl' ? (
+                  <NativeTabs.Trigger.Icon
+                    src={require('@/ui/icons/assets/stocks-chart.png')}
+                    renderingMode="template"
+                  />
+                ) : (
+                  <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
+                )}
+                <NativeTabs.Trigger.Label>{t('markets:title')}</NativeTabs.Trigger.Label>
+              </NativeTabs.Trigger>
+              <NativeTabs.Trigger name="(watchlist)">
                 <NativeTabs.Trigger.Icon
-                  src={require('@/ui/icons/assets/stocks-chart.png')}
-                  renderingMode="template"
+                  sf={{ default: 'star', selected: 'star.fill' }}
+                  md="star"
                 />
-              ) : (
-                <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
-              )}
-              <NativeTabs.Trigger.Label>{t('markets:title')}</NativeTabs.Trigger.Label>
-            </NativeTabs.Trigger>
-            <NativeTabs.Trigger name="(watchlist)">
-              <NativeTabs.Trigger.Icon sf={{ default: 'star', selected: 'star.fill' }} md="star" />
-              <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
-            </NativeTabs.Trigger>
-          </NativeTabs>
+                <NativeTabs.Trigger.Label>{t('watchlist:title')}</NativeTabs.Trigger.Label>
+              </NativeTabs.Trigger>
+            </NativeTabs>
+          </StocksViewportProvider>
           {/* Rendered once over every screen, after the tabs, so screen readers reach it last. */}
           <CapsuleSlot>
             <ConnectedCapsule />

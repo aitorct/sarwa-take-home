@@ -10,12 +10,18 @@ import {
   type ServerMessage as ServerMessageType,
 } from '@markets/contracts';
 
-const KNOWN_TYPES = new Set<string>(['snapshot', 'quotes', 'heartbeat', 'error']);
+const KNOWN_TYPES = new Set<string>(['snapshot', 'quotes', 'heartbeat', 'error', 'biggest_moves']);
 
 export type ParsedMessage =
   | { kind: 'message'; message: ServerMessageType }
   /** A snapshot or quotes frame that failed as a whole, with the quotes that passed. */
-  | { kind: 'salvaged'; type: 'snapshot' | 'quotes'; quotes: Quote[]; dropped: number }
+  | {
+      kind: 'salvaged';
+      type: 'snapshot' | 'quotes';
+      quotes: Quote[];
+      requestId?: number;
+      dropped: number;
+    }
   | { kind: 'other-version'; version: number }
   | { kind: 'unknown-type'; type: string }
   | { kind: 'invalid'; reason: string };
@@ -45,7 +51,15 @@ export function parseServerMessage(data: unknown): ParsedMessage {
       const parsed = Quote.safeParse(candidate);
       if (parsed.success) valid.push(parsed.data);
     }
-    return { kind: 'salvaged', type, quotes: valid, dropped: quotes.length - valid.length };
+    const { requestId } = json as { requestId?: number };
+    const tagged = type === 'snapshot' && Number.isSafeInteger(requestId) && requestId! > 0;
+    return {
+      kind: 'salvaged',
+      type,
+      quotes: valid,
+      ...(tagged ? { requestId } : {}),
+      dropped: quotes.length - valid.length,
+    };
   }
   return { kind: 'invalid', reason: `an invalid ${type} message` };
 }

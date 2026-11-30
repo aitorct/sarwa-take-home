@@ -91,7 +91,7 @@ export function ChartSection({
   const { options, label } = useRangeOptions();
   const headline = useLiveQuote(id);
   const tail = useQuoteTail(id);
-  const stale = useStale();
+  const stale = useStale(id);
   const dayRange = useDayRange(id);
   const { formattingLocale: locale, hour12 } = getDeviceSettings();
   const timeZone = useDeviceTimeZone();

@@ -139,7 +139,7 @@ export function Sparkline({
   const headline = useLiveQuote(id);
   const tail = useQuoteTail(id);
   const percent = useDayPercent(id);
-  const stale = useStale();
+  const stale = useStale(id);
   const { theme } = useUnistyles();
   const { lines, progress } = useLines(id, series);
   const firstOpacity = useDerivedValue(() => 1 - progress.get());

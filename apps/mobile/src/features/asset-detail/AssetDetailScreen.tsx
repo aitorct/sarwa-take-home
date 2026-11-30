@@ -53,7 +53,6 @@ function AssetDetail({ id, fail }: Params) {
   const navigation = useNavigation();
   const router = useRouter();
   const isFocused = useIsFocused();
-  useQuoteSubscription([id], isFocused);
 
   const list = useAssetList();
   const detail = useAssetDetail(id);
@@ -72,6 +71,7 @@ function AssetDetail({ id, fail }: Params) {
   // Everything failed while connected: the detail answered with an error and no cached list names
   // the stock.
   const failed = !asset && detail.isError && !notFound;
+  useQuoteSubscription([id], isFocused && !!asset && !notFound && !failed);
   // The error view centers between the header and the tab bar. On iOS the scroll view runs under
   // both, so it takes the scroll view's height less theirs, as the lists' empty views do; on Android
   // the scroll view sits between them, and the view fills it.

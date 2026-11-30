@@ -42,8 +42,6 @@ export const delay = {
   refreshNotice: 3000,
   /** The shortest time a connection state stays in the capsule. */
   capsuleMinDwell: 1000,
-  /** How long a stock keeps a Biggest moves tile before another can take it. */
-  leaderHold: 5000,
 } as const;
 
 export const interval = {

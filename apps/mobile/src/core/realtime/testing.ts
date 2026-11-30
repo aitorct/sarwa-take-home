@@ -11,6 +11,7 @@ const CLOSED = 3;
 export type FakeSocketOptions = {
   /** Ignore `close()` while connecting, then open anyway, as Android's WebSocket does. */
   ignoreCloseWhileConnecting?: boolean;
+  onSend?: (message: ClientMessage, socket: FakeSocket) => void;
 };
 
 export class FakeSocket implements SocketLike {
@@ -39,7 +40,9 @@ export class FakeSocket implements SocketLike {
 
   send(data: string): void {
     if (this.readyState !== OPEN) throw new Error('INVALID_STATE_ERR');
-    this.sent.push(JSON.parse(data) as ClientMessage);
+    const message = JSON.parse(data) as ClientMessage;
+    this.sent.push(message);
+    this.options.onSend?.(message, this);
   }
 
   close(code = 1000): void {

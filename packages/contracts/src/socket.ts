@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AssetId } from './asset.ts';
 import { Quote, Timestamp } from './quote.ts';
 
 /** The protocol version every socket message carries. A breaking change bumps it. */
@@ -34,7 +35,15 @@ export type Envelope = z.infer<typeof Envelope>;
 // The server checks ids one by one, so a malformed id costs only itself, never the whole message.
 const Ids = z.array(z.string()).min(1).max(MAX_IDS_PER_MESSAGE);
 
-export const SubscribeMessage = z.object({ v: Version, type: z.literal('subscribe'), ids: Ids });
+const RequestId = z.int().positive();
+export const BIGGEST_MOVES = 'biggest_moves';
+
+export const SubscribeMessage = z.object({
+  v: Version,
+  type: z.literal('subscribe'),
+  ids: Ids,
+  requestId: RequestId.optional(),
+});
 export type SubscribeMessage = z.infer<typeof SubscribeMessage>;
 
 export const UnsubscribeMessage = z.object({
@@ -45,13 +54,19 @@ export const UnsubscribeMessage = z.object({
 export type UnsubscribeMessage = z.infer<typeof UnsubscribeMessage>;
 
 /** What the client sends. */
-export const ClientMessage = z.discriminatedUnion('type', [SubscribeMessage, UnsubscribeMessage]);
+export const ClientMessage = z.discriminatedUnion('type', [
+  SubscribeMessage,
+  UnsubscribeMessage,
+  z.object({ v: Version, type: z.literal('subscribe_biggest_moves'), requestId: RequestId }),
+  z.object({ v: Version, type: z.literal('unsubscribe_biggest_moves'), requestId: RequestId }),
+]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
 /** The current quote of each known id in a `subscribe`, possibly none, sent for every `subscribe`. */
 export const SnapshotMessage = z.object({
   v: Version,
   type: z.literal('snapshot'),
+  requestId: RequestId.optional(),
   quotes: z.array(Quote),
 });
 export type SnapshotMessage = z.infer<typeof SnapshotMessage>;
@@ -69,6 +84,7 @@ export const HeartbeatMessage = z.object({
   v: Version,
   type: z.literal('heartbeat'),
   ts: Timestamp,
+  topics: z.array(z.string()).optional(),
 });
 export type HeartbeatMessage = z.infer<typeof HeartbeatMessage>;
 
@@ -82,11 +98,22 @@ export const ErrorMessage = z.object({
 });
 export type ErrorMessage = z.infer<typeof ErrorMessage>;
 
+export const BiggestMovesMessage = z.object({
+  v: Version,
+  type: z.literal(BIGGEST_MOVES),
+  requestId: RequestId,
+  kind: z.enum(['snapshot', 'update']),
+  rise: AssetId.nullable(),
+  fall: AssetId.nullable(),
+});
+export type BiggestMovesMessage = z.infer<typeof BiggestMovesMessage>;
+
 /** What the server sends. */
 export const ServerMessage = z.discriminatedUnion('type', [
   SnapshotMessage,
   QuotesMessage,
   HeartbeatMessage,
   ErrorMessage,
+  BiggestMovesMessage,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;

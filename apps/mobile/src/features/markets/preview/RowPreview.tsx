@@ -148,7 +148,7 @@ export function RowPreview({ asset, layout }: { asset: PreviewStock; layout: Pre
   const textScale = rowTextScale(useWindowDimensions().fontScale);
   const { theme } = useUnistyles();
   const headline = useLiveQuote(asset.id);
-  const stale = useStale();
+  const stale = useStale(asset.id);
   const history = useAssetHistory(asset.id, '1W');
   const locale = getDeviceSettings().formattingLocale;
   const [size, setSize] = useState<{ w: number; h: number }>();

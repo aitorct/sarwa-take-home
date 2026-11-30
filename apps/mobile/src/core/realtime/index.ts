@@ -20,15 +20,7 @@ export {
   type StreamState,
   type StreamStatus,
 } from './MarketStream';
-export {
-  MOVE_MARGIN,
-  MovesTracker,
-  NO_LEADERS,
-  pickMoves,
-  type Leader,
-  type Leaders,
-  type Mover,
-} from './moves';
+export type { Leader, Leaders, Ranking } from './moves';
 export {
   QuoteStore,
   TAIL_MAX_POINTS,

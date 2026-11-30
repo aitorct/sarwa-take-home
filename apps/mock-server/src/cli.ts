@@ -66,6 +66,8 @@ const prices = (quotes: readonly Quote[]) =>
 
 function describe(message: ServerMessage): string {
   switch (message.type) {
+    case 'biggest_moves':
+      return `Biggest moves: ${message.rise ?? '—'} / ${message.fall ?? '—'}`;
     case 'heartbeat':
       return `${time(message.ts)} heartbeat`;
     case 'snapshot':

@@ -79,7 +79,9 @@ describe('MarketStream', () => {
       stream.start();
       const socket = sockets.latest();
       socket.open();
-      expect(socket.sent).toEqual([{ v: 1, type: 'subscribe', ids: ['AAPL'] }]);
+      expect(socket.sent).toEqual([
+        { v: 1, type: 'subscribe', requestId: expect.any(Number), ids: ['AAPL'] },
+      ]);
       socket.receive(heartbeat());
       expect(stream.getStatus().state).toBe('connecting');
       socket.receive(snapshot([quote()]));
@@ -142,8 +144,12 @@ describe('MarketStream', () => {
       jest.advanceTimersByTime(250);
       const socket = sockets.latest();
       socket.open();
-      expect(socket.sent.map((message) => message.ids.length)).toEqual([100, 50]);
-      expect(socket.sent.flatMap((message) => message.ids).sort()).toEqual([...ids].sort());
+      expect(
+        socket.sent.flatMap((message) => ('ids' in message ? [message.ids.length] : [])),
+      ).toEqual([100, 50]);
+      expect(
+        socket.sent.flatMap((message) => ('ids' in message ? message.ids : [])).sort(),
+      ).toEqual([...ids].sort());
     });
 
     it('sends changes at the end of a fixed window from the first change', () => {
@@ -159,7 +165,9 @@ describe('MarketStream', () => {
       jest.advanceTimersByTime(SUBSCRIPTION_WINDOW_MS - 101);
       expect(socket.sent).toEqual([]);
       jest.advanceTimersByTime(1);
-      expect(socket.sent).toEqual([{ v: 1, type: 'subscribe', ids: ['AAPL', 'MSFT'] }]);
+      expect(socket.sent).toEqual([
+        { v: 1, type: 'subscribe', requestId: expect.any(Number), ids: ['AAPL', 'MSFT'] },
+      ]);
 
       releaseAapl();
       jest.advanceTimersByTime(SUBSCRIPTION_WINDOW_MS);
@@ -224,9 +232,16 @@ describe('MarketStream', () => {
 
       store.hold(['MSFT']);
       jest.advanceTimersByTime(SUBSCRIPTION_WINDOW_MS);
-      expect(socket.sent.at(-1)).toEqual({ v: 1, type: 'subscribe', ids: ['MSFT'] });
+      expect(socket.sent.at(-1)).toEqual({
+        v: 1,
+        type: 'subscribe',
+        requestId: expect.any(Number),
+        ids: ['MSFT'],
+      });
       expect(
-        socket.sent.flatMap((message) => message.ids).filter((id) => id === 'ZZZZ'),
+        socket.sent
+          .flatMap((message) => ('ids' in message ? message.ids : []))
+          .filter((id) => id === 'ZZZZ'),
       ).toHaveLength(1);
     });
   });
@@ -535,5 +550,87 @@ describe('MarketStream', () => {
         key: 'error:invalid_message',
       });
     });
+  });
+});
+
+describe('correlated subscriptions', () => {
+  it('keeps a handoff fresh and waits for the new request after a real unsubscribe', () => {
+    const { store, stream, sockets, release } = setup({ held: ['AAPL'] });
+    stream.start();
+    const socket = sockets.latest();
+    socket.open();
+    const caps = { ...heartbeat(), topics: ['biggest_moves'] };
+    socket.receive(caps);
+    const ack = (requestId: number) => ({ ...snapshot([quote()]), requestId });
+    expect(stream.isQuotePending('AAPL')).toBe(true);
+    socket.receive(ack(1));
+    expect(stream.isQuotePending('AAPL')).toBe(false);
+    release!();
+    const tile = store.hold(['AAPL']);
+    jest.advanceTimersByTime(250);
+    expect(socket.sent).toHaveLength(1);
+    expect(stream.isQuotePending('AAPL')).toBe(false);
+    tile();
+    jest.advanceTimersByTime(250);
+    store.hold(['AAPL']);
+    jest.advanceTimersByTime(250);
+    socket.receive(frame([quote()]));
+    socket.receive(snapshot([quote()]));
+    socket.receive(ack(1));
+    store.apply([quote()], 'rest');
+    expect(stream.isQuotePending('AAPL')).toBe(true);
+    socket.receive(ack(2));
+    expect(stream.isQuotePending('AAPL')).toBe(false);
+    socket.drop();
+    stream.reconnectNow();
+    const next = sockets.latest();
+    next.open();
+    next.receive(caps);
+    socket.receive(ack(3));
+    expect(stream.isQuotePending('AAPL')).toBe(true);
+    next.receive(ack(3));
+    expect(stream.isQuotePending('AAPL')).toBe(false);
+    stream.stop();
+  });
+  it('ignores a replaced ranking and restores only current interest after reconnect', () => {
+    const { stream, sockets } = setup();
+    const leave = stream.holdRanking();
+    stream.start();
+    const socket = sockets.latest();
+    socket.open();
+    const caps = { ...heartbeat(), topics: ['biggest_moves'] };
+    socket.receive(caps);
+    const pair = (requestId: number, rise: string) => ({
+      v: 1,
+      type: 'biggest_moves',
+      kind: 'snapshot',
+      requestId,
+      rise,
+      fall: null,
+    });
+    leave();
+    socket.receive(pair(1, 'AAPL'));
+    const coalesced = stream.holdRanking();
+    jest.advanceTimersByTime(250);
+    expect(stream.getRanking()?.rise?.id).toBe('AAPL');
+    expect(socket.sent).toHaveLength(1);
+    coalesced();
+    jest.advanceTimersByTime(250);
+    const leaveAgain = stream.holdRanking();
+    jest.advanceTimersByTime(250);
+    socket.receive(pair(1, 'TSLA'));
+    expect(stream.getRanking()?.rise?.id).toBe('AAPL');
+    socket.receive(pair(2, 'MSFT'));
+    expect(stream.getRanking()?.rise?.id).toBe('MSFT');
+    leaveAgain();
+    socket.drop();
+    stream.reconnectNow();
+    const next = sockets.latest();
+    next.open();
+    next.receive(caps);
+    expect(next.sent).toEqual([]);
+    next.receive(heartbeat());
+    expect(stream.getRanking()).toBeNull();
+    stream.stop();
   });
 });

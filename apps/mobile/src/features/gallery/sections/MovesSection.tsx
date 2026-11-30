@@ -70,12 +70,12 @@ export function MovesSection() {
       </Controls>
       {/* The card brings its own margins, so it spans the gallery's padding. */}
       <View style={styles.bleed}>
-        <MovesPreview assets={ASSETS} loading={loading} windowWidth={width} holdMs={0} />
+        <MovesPreview assets={ASSETS} loading={loading} windowWidth={width} />
       </View>
       <Note>{t('moves.rtl')}</Note>
       <View style={[styles.bleed, styles.rtl]}>
         <LayoutDirectionProvider direction="rtl">
-          <MovesPreview assets={ASSETS} loading={loading} windowWidth={width} holdMs={0} />
+          <MovesPreview assets={ASSETS} loading={loading} windowWidth={width} />
         </LayoutDirectionProvider>
       </View>
     </Section>

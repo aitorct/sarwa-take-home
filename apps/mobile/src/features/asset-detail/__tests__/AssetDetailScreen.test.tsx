@@ -305,7 +305,9 @@ describe('the detail screen', () => {
   it('holds the stock on the stream while the screen shows', async () => {
     const setup = createTestMarket({ responses: responses() as Map<string, never> });
     await mount(setup);
-    expect(setup.market.store.heldIds()).toContain('AAPL');
+    expect(setup.market.store.heldIds()).toEqual([]);
+    await wait(1000);
+    expect(setup.market.store.heldIds()).toEqual(['AAPL']);
   });
 
   it('makes the chart one adjustable element that steps through 12 points and returns to live', async () => {

@@ -222,3 +222,24 @@ describe('QuoteStore', () => {
     });
   });
 });
+
+it('accepts a newer reference at the same trade timestamp without rolling the price', () => {
+  const store = new QuoteStore();
+  store.apply([quote({ ts: T0 })], 'rest');
+  const advanced = quote({
+    ts: T0,
+    reference24hTs: T0 - DAY + 300_000,
+    reference24h: '187.00',
+    volume24h: 1200,
+  });
+  store.apply([advanced], 'snapshot');
+  expect(store.getHeadline('AAPL')).toMatchObject({
+    changedAt: T0,
+    price: advanced.price,
+    reference24h: '187.00',
+    move: 'none',
+  });
+  expect(store.getStats('AAPL')?.volume24h).toBe(1200);
+  store.apply([quote({ ts: T0 + 1, price: '190.00' })], 'rest');
+  expect(store.getHeadline('AAPL')?.price).toBe(advanced.price);
+});

@@ -48,7 +48,11 @@ export function StockRow({
   const textScale = layout?.textScale ?? 1;
   const sparkline = layout?.sparkline ?? { visible: true, gapAfter: COLUMN_GAP };
   return (
-    <RowCell position={position} onLayout={fade?.active ? fade.onRowLayout : undefined}>
+    <RowCell
+      assetId={asset.id}
+      position={position}
+      onLayout={fade?.active ? fade.onRowLayout : undefined}
+    >
       <WatchSwipe
         id={asset.id}
         variant={variant}
