@@ -122,11 +122,11 @@ Each tour shows the recording inside its device frame with an even margin. The l
 - **Driving the takes with ad hoc Argent calls:** set aside because the pacing would change from take to take.
 - **Committing the compositing tool too:** set aside because it's one-off media tooling, outside what the team maintains.
 
-### 8. The videos are GitHub attachments
+### 8. The repository holds the exports and GitHub serves the inline players
 
 **Decision:** the finished videos are uploaded with `gh pr comment <n> --attach`, which gives `user-attachments` URLs. The README embeds those URLs, and GitHub renders each as an inline player. Each video is H.264, encoded in two passes to stay under GitHub's video limit: 10 MB on a free plan, 100 MB on a paid one ([GitHub Docs](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files)).
 
-- Only an attachment renders as a player in a README. An MP4 committed to the repository shows as a link.
+- A fresh clone includes all five approved MP4s in [the video exports directory](../docs/design/exports/videos/), alongside the other design exports.
 - In a private repository, attachments are visible to everyone with access, which includes the reviewers.
 
 **Considered:** GIFs. Set aside because a minute of GIF is too large and too low in quality.

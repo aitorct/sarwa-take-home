@@ -30,6 +30,8 @@ The runner targets the same device for gestures, appearance changes and app rese
 
 ## Export
 
+Commit the five approved MP4s to the [video exports directory](../../docs/design/exports/videos/) and attach them to the submission PR for the README players.
+
 The tours retain the platform gestures, starting with the home-screen launch and ending on Stocks after recovery. Keep the device centered with a 64 px outer margin on the 1080 px canvas. The final frame shows the app. Use the original chart direction when scrubbing in Arabic, where prices still run from oldest on the left to newest on the right.
 
 Measure the status transitions in the take before cutting. Leave 1.75 s for Reconnecting, 1.50 s for Can't reach the market and 0.90 s for Live. Cut inside each state so its arrival and dismissal remain visible. Confirm the durations in the finished MP4, including the Arabic equivalents.

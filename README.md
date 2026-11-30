@@ -84,7 +84,7 @@ The design spec came first, and the app was built to it; both ship as v1. The sp
 
 ## Tours
 
-Start with an empty Watchlist, add stocks three ways, scrub a price chart and switch to dark mode. Each tour ends on Stocks as live prices resume after an outage.
+Start with an empty Watchlist, add stocks three ways, scrub a price chart and switch to dark mode. Each tour ends on Stocks as live prices resume after an outage. [MP4 files for the demo and all four tours](docs/design/exports/videos/).
 
 | iOS | Android |
 |---|---|
