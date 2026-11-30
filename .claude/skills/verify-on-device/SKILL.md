@@ -28,7 +28,7 @@ The definition of done in [`CLAUDE.md`](../../../CLAUDE.md) checks every change 
 The app's data comes from the mock server in `apps/mock-server`. Its [README](../../../apps/mock-server/README.md) lists its flags and switches.
 
 - **Start it** if `curl -sf http://localhost:4000/health` fails: from the repository root, run `pnpm server` in the background, with its output in a new log file in the session's scratchpad for each start, so a restart doesn't overwrite the last one. Wait for it with `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health`, which retries until the server answers. Its banner names every switch that's on, flags from the shell or `apps/mock-server/.env` included.
-- **Stop it** with `pkill -INT -f "node --watch src/main.ts"`, or, while another worktree runs its own server, stop only this one's `node --watch` process, the parent of the one listening on its port: `kill -INT $(ps -o ppid= -p $(lsof -ti tcp:4000 -sTCP:LISTEN))`. Switches changed at runtime don't survive a stop or a reload after a file change: the server starts again from its flags.
+- **Stop it** by following the [mock server’s shutdown instructions](../../../apps/mock-server/README.md#running-it) for this worktree’s port. On the next start or reload the server reads its flags again, clearing any switches changed at runtime.
 - **Each device reaches it** without setup, as plan 004's probe found:
 
   | Device | Host | Note |

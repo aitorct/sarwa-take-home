@@ -9,7 +9,7 @@ paths:
 
 # Tests
 
-The [recording flows](../../.argent/demo/README.md) drive the demo and tours on a named release device. They reset its watchlist and change the mock server's switches. Give each concurrent recording its own market and device. Run the four regression flows separately with `pnpm e2e`.
+The [recording flows](../../.argent/demo/README.md) drive the captioned overview and platform demos on a named release device. They reset its watchlist and change the mock server's switches. Give each concurrent recording its own market and device. Run the four regression flows separately with `pnpm e2e`.
 
 Each layer uses the standard tool for its runtime, as described in the [testing record](../../docs/decisions/0008-testing.md).
 

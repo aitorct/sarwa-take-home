@@ -70,7 +70,7 @@ docs/design/          Design spec: UX foundations, motion, tokens, the mark and 
 .claude/              Settings, rules, skills and subagents
 .agents/skills/       Installed skills, linked into .claude/skills/ and pinned in skills-lock.json
 .argent/e2e/          Release QA flows and scripts for the mock market
-.argent/demo/         Recording flows for the main demo and four platform tours
+.argent/demo/         Recording flows for the captioned overview and four platform demos
 ```
 
 ## Architecture rules
@@ -196,7 +196,7 @@ Each plan adds the commands it introduces. Prerequisites:
 | `pnpm server` | Starts the mock server on port 4000, restarting it when a file changes; its [README](apps/mock-server/README.md) lists the flags |
 | `pnpm market <command>` | Changes the mock server's switches while it runs, drops its sockets, or prints a socket's frames |
 | `pnpm e2e --platform ios` | Runs the four QA flows in `.argent/e2e/` on the booted device, `android` for the emulator, with `--device <id>` when several are booted; on a release build, as the flows' [README](.argent/e2e/README.md) describes |
-| `pnpm exec node .argent/demo/run.mjs <flow> <device>` | Records the named demo or tour on one simulator or emulator. See the [recording guide](.argent/demo/README.md) for device setup and output. |
+| `pnpm exec node .argent/demo/run.mjs <flow> <device>` | Records the named demo on one simulator or emulator. See the [recording guide](.argent/demo/README.md) for device setup and output. |
 | `pnpm dev` | Starts the mock server and Metro together; Metro then has no key commands |
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm lint` | Runs ESLint, with the boundary, translation, right-to-left and import rules |

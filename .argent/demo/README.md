@@ -1,14 +1,14 @@
-# Recording the app tours
+# Recording the demos
 
-The English demo and four platform tours run against a release build and a local mock market. Run one flow at a time against each market. The tour intentionally disconnects its server near the end.
+The captioned showcase and four platform demos run against a release build and a local mock market. Run one flow at a time against each market. Each platform demo intentionally disconnects its server near the end.
 
 | Flow | Recording |
 | --- | --- |
-| `ios-english` | The captioned demo at the top of the project README |
-| `tour-ios-english` | English tour on iPhone |
-| `tour-android-english` | English tour on Pixel |
-| `tour-ios-arabic` | Arabic tour on iPhone |
-| `tour-android-arabic` | Arabic tour on Pixel |
+| `ios-english` | The captioned [Markets showcase](../../docs/design/exports/videos/markets-showcase.mp4) at the top of the project README |
+| `demo-ios-english` | English demo on iPhone |
+| `demo-android-english` | English demo on Pixel |
+| `demo-ios-arabic` | Arabic demo on iPhone |
+| `demo-android-arabic` | Arabic demo on Pixel |
 
 ## Prepare the device
 
@@ -22,8 +22,8 @@ Run from the project root. Use the UDID or emulator serial from `pnpm exec argen
 
 ```sh
 pnpm exec argent disable video-watermark
-pnpm exec node .argent/demo/run.mjs tour-ios-english <simulator-udid>
-pnpm exec node .argent/demo/run.mjs tour-android-arabic <emulator-serial>
+pnpm exec node .argent/demo/run.mjs demo-ios-english <simulator-udid>
+pnpm exec node .argent/demo/run.mjs demo-android-arabic <emulator-serial>
 ```
 
 The runner targets the same device for gestures, appearance changes and app resets. Each flow waits for host CPU use below 20%, records from the launcher at a fixed status-bar time, and restores light appearance and the mock market afterward. Each successful run prints the path to its raw MP4 under `.argent/recordings/`. If a replay fails during a recording, retrieve the partial take with `pnpm exec argent run screen-recording-stop --udid <device>`.
@@ -32,6 +32,6 @@ The runner targets the same device for gestures, appearance changes and app rese
 
 Commit the five approved MP4s to the [video exports directory](../../docs/design/exports/videos/) and attach them to the submission PR for the README players.
 
-The tours retain the platform gestures, starting with the home-screen launch and ending on Stocks after recovery. Keep the device centered with a 64 px outer margin on the 1080 px canvas. The final frame shows the app. Use the original chart direction when scrubbing in Arabic, where prices still run from oldest on the left to newest on the right.
+The platform demos retain the platform gestures, starting with the home-screen launch and ending on Stocks after recovery. Keep the device centered with a 64 px outer margin on the 1080 px canvas. The final frame shows the app. Use the original chart direction when scrubbing in Arabic, where prices still run from oldest on the left to newest on the right.
 
 Measure the status transitions in the take before cutting. Leave 1.75 s for Reconnecting, 1.50 s for Can't reach the market and 0.90 s for Live. Cut inside each state so its arrival and dismissal remain visible. Confirm the durations in the finished MP4, including the Arabic equivalents.

@@ -25,6 +25,12 @@ The way of working changed as trust grew:
 
 The review subagents first ran one at a time. From plan 006 on, they ran in parallel whenever their feedback didn't depend on each other, at Aitor's request.
 
+### Project skills
+
+Two skills shaped the regular development loop. [`write-plan`](../.claude/skills/write-plan/SKILL.md) guided each plan from its first draft through the Outcome and AI notes. [`verify-on-device`](../.claude/skills/verify-on-device/SKILL.md) gave the agents a repeatable way to check changes in the running app with Argent on iOS and Android.
+
+Three more covered specific work. [`new-feature`](../.claude/skills/new-feature/SKILL.md) scaffolds a feature using the project’s conventions. [`perf-check`](../.claude/skills/perf-check/SKILL.md) measures React renders and native performance. [`charts`](../.claude/skills/charts/SKILL.md) captures the Victory Native patterns and pitfalls found while building the stock chart.
+
 ## Who decided what
 
 The agent drafted, researched, built, measured and reported. It wrote the first version of every plan and record, the Spanish and Arabic copy, and every test. Aitor decided: each recommendation came with alternatives, and Aitor often asked how confident the agent was, pushed back to see whether a recommendation held, or asked for evidence on device. The turning points:
@@ -41,7 +47,7 @@ The agent drafted, researched, built, measured and reported. It wrote the first 
 - **Live subscriptions:** Aitor asked for rows to receive quotes before scrolling into view. Codex and the reviewers checked the buffered windows on both platforms and moved market-wide rankings to the server. [Plan 012 AI notes](../plans/012-visible-stock-subscriptions.md#ai-notes)
 - **Small changes:** Aitor questioned whether translated descriptions needed a full plan. That led to the lighter route of a decision record with a pull request ([#13](https://github.com/aitorct/sarwa-take-home/pull/13)).
 
-During submission, Claude prepared the demo and Codex finished the platform tours with Aitor. His review of the recordings restored the empty Watchlist scene, kept the approved star animation on entry and reversed it on removal, and caught an iOS chart icon that mirrored in Arabic. A targeted Instruments rerun provided the missing README measurement. [Submission AI notes](../plans/013-submission.md#ai-notes)
+During submission, Claude prepared the demo and Codex finished the platform tours with Aitor. His review of the recordings restored the empty Watchlist scene, kept the approved star animation on entry and reversed it on removal, and caught an iOS chart icon that mirrored in Arabic. A focused [Instruments trace](../plans/013-submission.md#ios-detail-trace) recorded zero potential hangs during range switching and scrubbing. [Submission AI notes](../plans/013-submission.md#ai-notes)
 
 ## Where the AI was wrong, and how it was caught
 
@@ -68,18 +74,18 @@ Most of the committed setup grew out of those moments:
 
 ## Prompts to try
 
-Run these in a clone with Claude Code, or another agent, to question the project or put its setup to work:
+### From a clone
 
-| Prompt | Needs |
-|---|---|
-| Read the AI notes in each plan's Outcome. Where was the AI wrong, and how was each mistake caught? | The clone |
-| Which decisions did Aitor challenge or overrule, and what changed as a result? Cite the plans. | The clone |
-| Trace one live price from `apps/mock-server` to a row on the Stocks screen. Which files does it pass through, and where is it validated? | The clone |
-| Check the README's highlights against the code, the records and the measured numbers. Is anything overstated? | The clone |
-| Which decision records were partly replaced or extended, by which records, and why weren't the old ones rewritten? | The clone |
-| Summarize how plan 007's Outcome differs from its plan, and the reason for each difference. | The clone |
-| Use the `staff-engineer` subagent to challenge record 0002 against current sources. | Claude Code, with web access |
-| Use the `standards-reviewer` subagent on the diff from `88dc8a3` to `0164f6b`. | Claude Code |
-| With the server and the app running, use the `verify-on-device` skill to check the detail screen in Arabic on the iOS simulator. | Claude Code, and a simulator running the development build from `pnpm ios` |
-| Use the `write-plan` skill to draft a plan for search on Stocks, then have the `product-manager` subagent review it. | Claude Code |
-| Use the `perf-check` skill to count the React commits per tick on Stocks. | Claude Code, Argent, a development build |
+Ask Claude Code or another agent to cite the code, decision or test behind its answer.
+
+1. Where did Aitor draw the line between using a chart library and building custom behavior? What did the prototype reveal that changed how the chart shipped?
+2. My phone still has Wi-Fi, but the market stops sending prices. What will I see, how does the app recover, and which test exercises that sequence?
+3. Find one case where a device check changed how the agents worked on later features. What did the running app reveal, and which rule or skill changed as a result?
+
+### Try the project’s agents and skills
+
+Run these with Claude Code. For the two device checks, start the mock server and open a development build on an iOS simulator or Android emulator with Argent connected.
+
+1. Ask the `product-manager` subagent to review Aitor’s decision to defer search. What did he prioritize in plan 000, and what would make search worth building next?
+2. Use `verify-on-device` to open a stock in Arabic. Which parts of the screen change direction? Which way does time run on the chart, and what language is the company description? Report what you observe.
+3. Use `perf-check` to profile ten seconds of live prices on Stocks without scrolling. Which components re-rendered? Did the list itself re-render? Include the device and observed render counts.

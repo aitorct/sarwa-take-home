@@ -55,7 +55,7 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 
 ### 2. A main demo and four platform tours
 
-The captioned iOS demo opens the README. Tours pairs the full English iOS and Android walkthroughs. Arabic pairs their right-to-left counterparts. The [recording review](#tour-edits-from-the-recording-review-2026-11-30) records the final cut.
+The captioned iOS showcase, `markets-showcase.mp4`, opens the README. The Demos section pairs iOS and Android for each language, English and Arabic. The [recording review](#tour-edits-from-the-recording-review-2026-11-30) records the final cut.
 
 ### 3. Each video starts on the home screen, and staged delays show the skeletons
 
@@ -429,7 +429,7 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 
 - **The banner:** GitHub shows it in its current theme, light or dark. Its rows tick, and it holds still where reduced motion is preferred, if GitHub supports that query.
 - **The videos:**
-  - The main demo plays at the top. The English and Arabic sections each pair the iOS and Android tours.
+  - The main demo plays at the top. The Demos section pairs iOS and Android for each language.
   - Each starts on the home screen, taps the icon, and shows the splash screen and the skeletons before the content.
   - The demo closes with an end card. Each tour ends on Stocks after live prices resume. The README credits the logos and identifies the prices as simulated.
   - Each fits GitHub's limit for videos.
@@ -480,11 +480,11 @@ The main iPhone’s development build, saved watchlist and SpringBoard layout we
 
 ### Final review
 
-- **GitHub rendering.** The draft was checked at desktop and phone widths. GitHub’s rendered HTML for the finished README contains five video players and preserves the banner’s dark-mode and reduced-motion sources. The README screenshots show release builds. Spanish reuses the plan 009 capture.
-- **Fresh clone.** Node 26.13.1 and pnpm 12.23.0 installed the lockfile. Its own mock served the asset list. Expo generated both native projects and exported a production Hermes bundle for each platform. Devices remained shut down for this clone check.
+- **GitHub rendering.** The draft was checked at desktop and phone widths. GitHub’s rendered HTML contains five video players, preserves the banner’s dark-mode and reduced-motion sources, and links to all six README sections from the index. The design comparison shows release builds. The [Spanish screenshot](../docs/screenshots/localized-descriptions/about-android-dark-es.png) comes from [the localized descriptions change](../docs/decisions/0015-localized-descriptions.md) and shows Apple’s About text in Spanish.
+- **Fresh clone.** With Node 26.13.1 and pnpm 12.23.0, dependencies installed from the lockfile, the mock served the asset list, and Expo generated both native projects and exported both production Hermes bundles. Launching the app from that clone on the iOS simulator and Android emulator remains unverified.
 - **Automated checks.** Typecheck and lint passed. The integrated suite passed 1,137 tests across the app (893), mock server (167) and contracts (77).
 - **Correctness and standards.** Claude was unavailable. A Codex correctness reviewer and the project’s standards reviewer checked the integrated diff. A failed recording now restores the targeted appearance and mock switches. A simulated failure confirmed both cleanup actions and the original exit status. Regression tests cover an iOS header returning to compact height and a pull on the visible Watchlist error. Re-review cleared the fixes.
-- **Reviewer prompts.** Fresh readers traced price validation and per-stock delivery, cited the decisions Aitor challenged, and checked measured claims against the code. The Highlights check found that adjacent extrema can compete for one sample slot. The README now describes the 240-point morph without promising both extrema survive every input. The data-flow diagram and decision counts now include plan 012.
+- **Reviewer prompts.** Fresh readers checked an earlier draft. The final prompts draw on [Aitor’s choice of a week for the iOS long-press preview](008-watchlist.md#ai-notes), [the subscriptions observed on both devices with 40 stocks saved](012-visible-stock-subscriptions.md#subscription-window-update), and [the Android profile showing 14 late frames across ten Watchlist removals, then zero after the sparkline fix](../docs/decisions/0012-watchlist-list.md).
 - **Links.** The Markdown audit found and corrected two obsolete motion-spec anchors. Project links resolve. Two template links are substituted during plan creation. A pinned third-party skill links to an optional React Native upgrade skill absent from this checkout.
 
 The release is a separate post-merge action. Aitor will give the go-ahead before binaries are built from main and published.
@@ -493,8 +493,8 @@ The release is a separate post-merge action. Aitor will give the go-ahead before
 
 On November 30, Argent recorded the Markets release process with Instruments’ Time Profiler on the iPhone 18 Pro simulator (iOS 27.2). The recording opened Apple, selected six warmed chart ranges from 1W through 5Y and back to 1D, then scrubbed back and forth for five seconds. The header exposed the matched time under the finger. After release the chart responded to a switch to 1W. The trace lasted 34.46 seconds. Its exported `potential-hangs` table contained zero events. Plan 010’s 20-second hang did not reproduce in this isolated interaction. CPU sampling attributed 21.79% of samples to a React JS-thread run-loop callback. This trace measured responsiveness and did not collect leak data.
 
-The earlier [two-pass release QA results](010-qa-performance.md#outcome) remain the reference for both platforms. The submission’s iOS QA attempt stopped at Argent’s native-devtools connection on launch. Aitor waived the full-suite reruns and retained the targeted detail trace for the README.
+The earlier [two-pass release QA results](010-qa-performance.md#outcome) remain the reference for both platforms. The submission’s iOS QA attempt stopped at Argent’s native-devtools connection on launch. Aitor waived the full-suite reruns and kept the focused Instruments check on range switching and scrubbing.
 
 ### AI notes
 
-Aitor caught the missing empty Watchlist scene, a removal animation that departed from the approved add motion, and a mirrored iOS chart glyph while reviewing actual takes. The fixes were checked on the same devices used for recording. Aitor set the final capsule durations against the exported video and kept the end card exclusive to the main demo. Reviewing the earlier and current Instruments results separately kept the README’s performance claim tied to a measured interaction.
+Aitor caught the missing empty Watchlist scene, a removal animation that departed from the approved add motion, and a mirrored iOS chart glyph while reviewing actual takes. The fixes were checked on the same devices used for recording. Aitor set the final capsule durations against the exported video and kept the end card exclusive to the main demo.

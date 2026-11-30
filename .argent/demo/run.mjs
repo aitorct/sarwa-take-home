@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const [name, device] = process.argv.slice(2);
-const match = /^(?:tour-(ios|android)-(english|arabic)|(ios)-english)$/.exec(name ?? '');
+const match = /^(?:demo-(ios|android)-(english|arabic)|(ios)-english)$/.exec(name ?? '');
 const platform = match?.[1] ?? match?.[3];
 const devicePattern = platform === 'ios' ? /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i : /^emulator-\d+$/;
 if (!platform || !devicePattern.test(device ?? '')) {
