@@ -56,6 +56,7 @@ export function WatchlistList({
   leaving,
   header,
   emptyView,
+  refreshableError = false,
   inTab = false,
   shimmer,
   refreshing,
@@ -74,6 +75,7 @@ export function WatchlistList({
   header?: ReactElement;
   /** The empty or error view, shown over the content. */
   emptyView?: ReactElement;
+  refreshableError?: boolean;
   /** The screen's native bars surround the list. The gallery supplies its own frame. */
   inTab?: boolean;
   shimmer: ShimmerState;
@@ -162,6 +164,17 @@ export function WatchlistList({
   const spacerStyle = useAnimatedStyle(() => ({ height: currentSpacer(closing) }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: closing.card.get() }));
 
+  const refreshControl = onRefresh ? (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      progressViewOffset={top}
+      tintColor={theme.colors.textSecondary}
+      colors={[theme.colors.accent]}
+      progressBackgroundColor={theme.colors.surfaceElevated}
+    />
+  ) : undefined;
+
   const showsCard = assets === undefined || rows.length > 0;
   return (
     <ViewportContext value={viewport}>
@@ -180,20 +193,7 @@ export function WatchlistList({
                 onContentSizeChange={onContentSizeChange}
                 scrollEventThrottle={16}
                 onLayout={onLayout}
-                refreshControl={
-                  onRefresh ? (
-                    <RefreshControl
-                      refreshing={refreshing}
-                      onRefresh={onRefresh}
-                      // Below Android's app bar.
-                      progressViewOffset={top}
-                      // Themed explicitly, as Stocks' is.
-                      tintColor={theme.colors.textSecondary}
-                      colors={[theme.colors.accent]}
-                      progressBackgroundColor={theme.colors.surfaceElevated}
-                    />
-                  ) : undefined
-                }
+                refreshControl={refreshableError ? undefined : refreshControl}
               >
                 {measure}
                 {showsCard ? (
@@ -249,7 +249,12 @@ export function WatchlistList({
                 <Animated.View style={spacerStyle} />
               </Animated.ScrollView>
               {emptyView ? (
-                <WatchlistState inTab={inTab} appBar={appBar} capsule={capsule}>
+                <WatchlistState
+                  inTab={inTab}
+                  appBar={appBar}
+                  capsule={capsule}
+                  refreshControl={refreshableError ? refreshControl : undefined}
+                >
                   {emptyView}
                 </WatchlistState>
               ) : null}
@@ -267,11 +272,13 @@ function WatchlistState({
   inTab,
   appBar,
   capsule,
+  refreshControl,
   children,
 }: {
   inTab: boolean;
   appBar: ListAppBar | undefined;
   capsule: number;
+  refreshControl?: ReactElement;
   children: ReactElement;
 }) {
   const { height } = useWindowDimensions();
@@ -285,7 +292,8 @@ function WatchlistState({
     >
       <ScrollView
         ref={appBar?.scrollRef}
-        alwaysBounceVertical={false}
+        alwaysBounceVertical={Boolean(refreshControl)}
+        refreshControl={refreshControl}
         contentInsetAdjustmentBehavior="never"
         style={styles.stateScroll}
         contentContainerStyle={styles.stateContent(appBar?.heights.expanded ?? 0, capsule)}

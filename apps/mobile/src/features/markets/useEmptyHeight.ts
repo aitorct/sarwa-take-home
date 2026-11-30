@@ -16,12 +16,13 @@ let measuredHeader: number | undefined;
 export function useEmptyHeight(appBar?: AppBarHeights) {
   const reported = useHeaderHeight();
   const [firstReported] = useState(reported);
-  const headerArrived = reported !== firstReported;
+  const [headerArrived, setHeaderArrived] = useState(false);
+  if (!headerArrived && reported !== firstReported) setHeaderArrived(true);
   useEffect(() => {
-    if (headerArrived || measuredHeader === undefined || reported > measuredHeader) {
+    if (reported !== firstReported || measuredHeader === undefined || reported > measuredHeader) {
       measuredHeader = reported;
     }
-  }, [headerArrived, reported]);
+  }, [firstReported, reported]);
   const headerHeight =
     !headerArrived && measuredHeader !== undefined && measuredHeader > reported
       ? measuredHeader

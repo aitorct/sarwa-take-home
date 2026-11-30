@@ -262,6 +262,7 @@ export function WatchlistScreen() {
               }
               inTab
               emptyView={emptyView}
+              refreshableError={failed && !empty}
               shimmer={shimmer}
               refreshing={pull.refreshing}
               focused={isFocused}

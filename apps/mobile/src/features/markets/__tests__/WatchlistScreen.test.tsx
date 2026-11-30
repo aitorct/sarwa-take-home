@@ -255,6 +255,22 @@ describe('WatchlistScreen', () => {
     expect(screen.queryByText('Couldn’t load the market')).toBeNull();
   });
 
+  it('refreshes the visible error screen when saved stocks could not be loaded', async () => {
+    setup.responses.set('/assets', { status: 400, body: fixtures.apiError });
+    await mountScreen(setup);
+    let scroll = screen.getByText("Couldn't load the market").parent;
+    while (scroll && !('refreshControl' in scroll.props)) scroll = scroll.parent;
+    const control = scroll?.props.refreshControl as
+      { props: { onRefresh: () => void } } | undefined;
+    expect(control).toBeDefined();
+    setup.responses.set('/assets', { assets: [AAPL, MSFT, NVDA] });
+    await act(async () => {
+      control!.props.onRefresh();
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(rows()).toContain('Apple Inc., AAPL');
+  });
+
   it('opens the Stocks list itself from the empty state, dismissing a detail left open there', async () => {
     watchlistStore.setState({ ids: [] });
     const wrapper = ({ children }: { children: ReactNode }) => (

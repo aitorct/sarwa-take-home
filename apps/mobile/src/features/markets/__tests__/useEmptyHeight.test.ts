@@ -49,6 +49,16 @@ describe('useEmptyHeight on iOS', () => {
     expect(remounted.result.current.height).toBe(WINDOW - 162 - 83);
   });
 
+  it('follows the compact header after the large title collapses', async () => {
+    mockHeader = 106;
+    const stocks = await renderHook(() => useEmptyHeight());
+    mockHeader = 162;
+    await stocks.rerender({});
+    mockHeader = 106;
+    await stocks.rerender({});
+    expect(stocks.result.current.height).toBe(WINDOW - 106 - 83);
+  });
+
   it('uses it too from a list that mounted after its header settled', async () => {
     // Stocks' list mounts with the large title already measured, so its height never changes.
     mockHeader = 170;
