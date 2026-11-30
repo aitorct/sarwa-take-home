@@ -20,24 +20,24 @@ https://github.com/user-attachments/assets/28f2d51e-7eb7-4be6-aa52-f9e9fd1cb7eb
 
 **Reviewing?** 2 minutes: the videos and the highlights · 10 minutes: [`docs/ai-workflow.md`](docs/ai-workflow.md), then [plan 007's Outcome](plans/007-stock-detail.md#outcome) with [pull request #8](https://github.com/aitorct/sarwa-take-home/pull/8) · Deep dive: [plan 000](plans/000-approach.md), the [decision records](docs/decisions/README.md), the [design spec](docs/design/README.md) and [`CLAUDE.md`](CLAUDE.md)
 
-**By the numbers:** 15 decision records · 1,115 tests · 4 end-to-end flows
+**By the numbers:** 17 decision records · 1,137 tests · 4 end-to-end flows
 
 ## ✨ Highlights
 
 **Product and design**
 
 - 📲 **Native on each platform:** Liquid Glass tabs and segmented control on iOS 26; on Android, Material 3's large flexible app bar and connected button group, through [two local Compose modules](apps/mobile/modules/).
-- 🌊 **A calm list and an expressive detail screen:** rows update in place without flashing, and the detail screen carries the motion: rolling digits, ranges that morph, and a scrub with haptics.
-- 🔗 **One stock, one truth:** a tick reaches the row, the Watchlist and the long-press preview in the same commit, and a star set anywhere shows everywhere at once.
+- 🌊 **A calm list and an expressive detail screen:** rows update in place without flashing, and the detail screen carries the motion: rolling digits, ranges that morph, and a scrub with haptics. [Motion spec](docs/design/motion.md)
+- 🔗 **One stock, one truth:** a tick reaches the row, the Watchlist and the long-press preview in the same commit, and a star set anywhere shows everywhere at once. [Starring behavior](docs/design/ux-foundations.md#51-starring)
 - 📶 **Honest about the connection:** one quiet status capsule, driven by [the stream's health](docs/decisions/0011-market-reachability.md), with stale prices marked. No connection state has a button: the stream reconnects on its own.
 - 🌍 **English, Español, العربية:** [Arabic](docs/decisions/0014-arabic-rtl.md) right to left with Western digits, a layout direction that follows the app's language, and [descriptions sent in that language](docs/decisions/0015-localized-descriptions.md).
 - ♿ **Accessible:** a sign and an arrow beside every color, [AA contrast](docs/design/tokens.md) in both themes, ticking prices read on focus rather than announced, and the chart as one adjustable element.
 
 **Engineering**
 
-- ⚡ **A tick re-renders only the rows whose stock changed:** quotes live in a store outside React, split per asset into slices read through `useSyncExternalStore`, so the list itself never re-renders on a tick ([plan 005](plans/005-realtime-client.md#2-quotestore-keeps-each-assets-quote-in-three-slices)).
+- ⚡ **Among list rows, a tick updates only those whose stock changed:** quotes live in a store outside React, split per asset into slices read through `useSyncExternalStore`, so the list itself never re-renders on a tick ([plan 005](plans/005-realtime-client.md#2-quotestore-keeps-each-assets-quote-in-three-slices)).
 - 🧮 **Money stays exact:** prices travel as [decimal strings](docs/decisions/0007-numbers.md), computed with big.js and formatted by [FormatJS](docs/decisions/0009-number-formatting.md) without a float, with a true minus sign for every fall.
-- 📈 **Charts on Skia:** [Victory Native 43](docs/decisions/0004-charts.md), each range resampled to 240 points that keep its high and low; the morph, the scrub's cursor and its haptics run on the UI thread.
+- 📈 **Charts on Skia:** [Victory Native 43](docs/decisions/0004-charts.md), each range drawn with 240 points so the line can morph between ranges; the morph, the scrub's cursor and its haptics run on the UI thread.
 - 🧩 **Each library for a reason:** [Legend List v3](docs/decisions/0001-lists.md), maintained and safe to recycle while rows tick; MMKV on Nitro Modules for synchronous storage; Unistyles 3 for typed theme tokens; Reanimated 4 and Pulsar, so haptics fire from worklets; and React 19 with the React Compiler.
 - 🧱 **Boundaries that hold:** [Zod contracts](packages/contracts/) shared by the app and the server, strict TypeScript, typed translation keys, and module boundaries and right-to-left rules enforced by lint.
 - 🛰️ **A mock that behaves like a market:** a [seeded, deterministic market](apps/mock-server/README.md) with irregular ticks, a [versioned socket protocol](docs/decisions/0010-market-api.md), and runtime switches that fail, delay, hide, stall or drop any part of it.
@@ -175,7 +175,8 @@ flowchart LR
   Health --> Capsule[Status capsule]
   Health -- reachable or not --> Query
   Watch[Watchlist: Zustand on MMKV] --> UI
-  Watch -- keeps its stocks subscribed --> Stream
+  UI -- visible rows and neighboring buffer --> Stream
+  Stream -- mover rankings --> UI
 ```
 
 The app's code lives in `apps/mobile/src/`, split into routes, features, `core`, `ui` and `lib`, with the boundaries between them [enforced by lint](CLAUDE.md#architecture-rules).
@@ -189,7 +190,7 @@ Each lasting decision has a [record](docs/decisions/README.md) with the alternat
 | Platforms | iOS 26 and later, and Android | The design is built on Liquid Glass and iOS 26's scroll-edge effect; earlier versions would each need a non-glass surface |
 | App | Expo SDK 58 with development builds | Expo Router's native tabs and Expo UI's native controls, with the native modules Expo Go doesn't include ([plan 000](plans/000-approach.md#3-decision-native-chrome-shared-content)) |
 | Backend | A local mock server, seeded and deterministic | It behaves like a real provider, with latency, irregular ticks, reconnects and failure switches, and shows the same market on every machine ([0010](docs/decisions/0010-market-api.md)) |
-| Live data | WebSocket, with `MarketStream` and `QuoteStore` outside React | Ticks never pass through React state or the query cache ([0002](docs/decisions/0002-live-data.md), [0011](docs/decisions/0011-market-reachability.md)) |
+| Live data | WebSocket, with `MarketStream` and `QuoteStore` outside React | Buffered list windows and the selected detail stock share subscriptions. Watchlist keeps the last Stocks window live ([0017](docs/decisions/0017-buffered-quote-windows.md)). Quotes bypass the query cache ([0002](docs/decisions/0002-live-data.md), [0011](docs/decisions/0011-market-reachability.md)) |
 | API | REST plus a versioned socket protocol, with Zod contracts shared by both sides | Every payload is validated at the boundary ([0010](docs/decisions/0010-market-api.md)) |
 | Lists | Legend List v3 for Stocks; one animated card for the Watchlist | Actively maintained, with opt-in recycling; removals that close up on the UI thread ([0001](docs/decisions/0001-lists.md), [0012](docs/decisions/0012-watchlist-list.md)) |
 | Charts | Victory Native on Skia, with the app's own morph and scrub | Custom drawing and gestures on both platforms ([0004](docs/decisions/0004-charts.md)) |
@@ -202,7 +203,7 @@ Each lasting decision has a [record](docs/decisions/README.md) with the alternat
 
 ## 🤖 Working with AI
 
-Built with Claude Code, one plan per pull request, some in parallel worktrees with their own devices: plan → agent reviews → small commits → checks on device with Argent → code review → Outcome and AI notes. [`docs/ai-workflow.md`](docs/ai-workflow.md) tells how it went, where the loop was scaled down, and where the AI was wrong and how that was caught.
+Built with Claude Code and Codex, one plan per pull request, some in parallel worktrees with their own devices: plan → agent reviews → small commits → checks on device with Argent → code review → Outcome and AI notes. [`docs/ai-workflow.md`](docs/ai-workflow.md) tells how it went, where the loop was scaled down, and where the AI was wrong and how that was caught.
 
 | Piece | Where | What it does |
 |---|---|---|
@@ -241,7 +242,7 @@ Check the README's highlights against the code, the records and the measured num
 
 ## ✅ Quality
 
-- **1,115 tests:** 894 in the app with Jest and Testing Library, 147 in the mock server and 74 in the contracts with Vitest.
+- **1,137 tests:** 893 in the app with Jest and Testing Library, 167 in the mock server and 77 in the contracts with Vitest.
 - **Lint as architecture:** module boundaries, raw strings, start and end over left and right, and imports, checked on every commit.
 - **Four Argent flows,** one per core journey. Each passed twice on iOS and Android release builds in [plan 010](plans/010-qa-performance.md#outcome).
 - **Checked on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel 10 Pro emulator (API 37).** A pass on phones would add the feel of the haptics and springs, and VoiceOver on a device, as [`motion.md`](docs/design/motion.md#62-what-a-pass-on-phones-adds) lists.

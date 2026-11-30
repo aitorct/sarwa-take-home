@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Done |
 | Date | 2026-11-29 |
 | Scope | The project's front page and delivery: a short README with an animated brand banner, a captioned iOS demo and four framed tours in English and Arabic, the spec next to the app, how to run it and what to try, the decisions, the AI workflow and the quality evidence; `docs/ai-workflow.md`; the recording flows; prebuilt binaries on a `v1.0.0` release; and a final review from a fresh clone |
-| Depends on | [000 Approach](000-approach.md) to [011 Arabic and right-to-left](011-arabic-rtl.md), and [pull request #13](https://github.com/aitorct/sarwa-take-home/pull/13) |
+| Depends on | [000 Approach](000-approach.md) through [012 Live quote subscriptions](012-visible-stock-subscriptions.md), and [pull request #13](https://github.com/aitorct/sarwa-take-home/pull/13) |
 | Branch | `plan/012-submission` (original branch for [PR #14](https://github.com/aitorct/sarwa-take-home/pull/14)) |
 
 ## Context
@@ -454,7 +454,7 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 | Fresh clone | A new clone in the scratchpad: `nvm use`, `pnpm install`, `pnpm server`, then `pnpm ios` and `pnpm android` on the main devices |
 | Binaries | Installed on a freshly erased simulator and a wiped emulator, then run against `pnpm server` |
 | Links | A script that resolves every relative link and heading anchor in the Markdown files |
-| Flows | `argent e2e run .argent/demo/<flow>.yaml` on each demo device |
+| Flows | `pnpm exec node .argent/demo/run.mjs <flow> <device>` stages the [recording flow and its target](../.argent/demo/README.md) |
 | Prompts | Each one given to a fresh general-purpose subagent; its answer checked against the files it should cite |
 | Reviews | The subagents' findings with Aitor's answers in the plan's Outcome; `/code-review` and `standards-reviewer` in the pull request |
 
@@ -477,6 +477,17 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 The [five approved recordings](https://github.com/aitorct/sarwa-take-home/pull/14#issuecomment-7264987765) were uploaded to PR #14. The main demo retains its captions and end card. The four tours include the empty Watchlist and its Browse Stocks action, platform-specific gestures, a live theme change, and the market outage and recovery. Each Arabic tour uses one take. The iOS Stocks glyph and price charts preserve their left-to-right trend in Arabic. The Android menu’s Open arrow mirrors with the action.
 
 The main iPhone’s development build, saved watchlist and SpringBoard layout were restored and checked against the backups. The main and Arabic tour iPhones and the Pixel used for recording were shut down. Argent’s watermark stays off at Aitor’s request.
+
+### Final review
+
+- **GitHub rendering.** The draft was checked at desktop and phone widths. GitHub’s rendered HTML for the finished README contains five video players and preserves the banner’s dark-mode and reduced-motion sources. The README screenshots show release builds. Spanish reuses the plan 009 capture.
+- **Fresh clone.** Node 26.13.1 and pnpm 12.23.0 installed the lockfile. Its own mock served the asset list. Expo generated both native projects and exported a production Hermes bundle for each platform. Devices remained shut down for this clone check.
+- **Automated checks.** Typecheck and lint passed. The integrated suite passed 1,137 tests across the app (893), mock server (167) and contracts (77).
+- **Correctness and standards.** Claude was unavailable. A Codex correctness reviewer and the project’s standards reviewer checked the integrated diff. A failed recording now restores the targeted appearance and mock switches. A simulated failure confirmed both cleanup actions and the original exit status. Regression tests cover an iOS header returning to compact height and a pull on the visible Watchlist error. Re-review cleared the fixes.
+- **Reviewer prompts.** Fresh readers traced price validation and per-stock delivery, cited the decisions Aitor challenged, and checked measured claims against the code. The Highlights check found that adjacent extrema can compete for one sample slot. The README now describes the 240-point morph without promising both extrema survive every input. The data-flow diagram and decision counts now include plan 012.
+- **Links.** The Markdown audit found and corrected two obsolete motion-spec anchors. Project links resolve. Two template links are substituted during plan creation. A pinned third-party skill links to an optional React Native upgrade skill absent from this checkout.
+
+The release is a separate post-merge action. Aitor will give the go-ahead before binaries are built from main and published.
 
 ### iOS detail trace
 

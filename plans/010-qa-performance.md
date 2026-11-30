@@ -35,7 +35,7 @@ Four committed flows, one per core journey, each passing twice in a row on the i
 
 ## Non-goals
 
-- **The pass on physical phones** in [`motion.md`, section 6.2](../docs/design/motion.md#62-for-a-pass-on-phones): haptics felt, a ProMotion display, a mid-range Android phone and VoiceOver.
+- **The pass on physical phones** in [`motion.md`, section 6.2](../docs/design/motion.md#62-what-a-pass-on-phones-adds): haptics felt, a ProMotion display, a mid-range Android phone and VoiceOver.
 - **Plan 000's nice-to-haves,** CI on pull requests included. Record 0008's "Revisit when" already names CI as the point to weigh the flows against Maestro.
 - **Flows beyond the four journeys,** such as every state in `ux-foundations.md`. The earlier plans' device checks cover those states, and `verify-on-device` reaches each through the mock server's switches.
 - **New performance work.** A goal that isn't met gets a fix only if a reviewer would see it; otherwise it's recorded with its reason.

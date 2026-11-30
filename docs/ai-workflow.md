@@ -1,6 +1,6 @@
 # Working with AI
 
-Markets was built by Aitor with Claude Code, called the agent below, one plan per pull request: 13 plans, 15 decision records and 14 pull requests, with more than 40 reviews by subagents. This page summarizes how that worked, drawn from the AI notes that close each [plan](../plans/README.md) and from [pull request #13](https://github.com/aitorct/sarwa-take-home/pull/13), which had no plan. The notes themselves keep every detail, with who raised each point.
+Aitor built Markets with Claude Code and Codex. The repository contains 14 plans and 17 decision records. This page summarizes how that worked, drawn from the AI notes that close each [plan](../plans/README.md) and from [pull request #13](https://github.com/aitorct/sarwa-take-home/pull/13), which had no plan. The notes themselves keep every detail, with who raised each point.
 
 ## How the work ran
 
@@ -38,6 +38,7 @@ The agent drafted, researched, built, measured and reported. It wrote the first 
 - **The Watchlist:** Aitor made the removal animation a requirement, and moved the long-press preview to the week, so it doesn't repeat the row's day ([plan 008](../plans/008-watchlist.md#ai-notes)).
 - **The brand:** Aitor explored cobalt day and night, the Biggest moves card and company logos served by the backend. Aitor then drove the detail screen's logo through several rounds with the product designer ([plan 009](../plans/009-brand-platform-polish.md#ai-notes)).
 - **Arabic:** Aitor made Arabic the first nice-to-have, in ar-AE with Western digits ([plan 011](../plans/011-arabic-rtl.md#ai-notes)).
+- **Live subscriptions:** Aitor asked for rows to receive quotes before scrolling into view. Codex and the reviewers checked the buffered windows on both platforms and moved market-wide rankings to the server. [Plan 012 AI notes](../plans/012-visible-stock-subscriptions.md#ai-notes)
 - **Small changes:** Aitor questioned whether translated descriptions needed a full plan. That led to the lighter route of a decision record with a pull request ([#13](https://github.com/aitorct/sarwa-take-home/pull/13)).
 
 During submission, Claude prepared the demo and Codex finished the platform tours with Aitor. His review of the recordings restored the empty Watchlist scene, kept the approved star animation on entry and reversed it on removal, and caught an iOS chart icon that mirrored in Arabic. A targeted Instruments rerun provided the missing README measurement. [Submission AI notes](../plans/013-submission.md#ai-notes)
