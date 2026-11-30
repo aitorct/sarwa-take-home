@@ -35,6 +35,13 @@ const previous = new Set(recordings());
 const result = spawnSync('argent', ['e2e', 'run', flow, '--platform', platform, '--device', device], { stdio: 'inherit' });
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;
+if (process.exitCode !== 0) {
+  // A failed assertion can stop the flow while the market is down and the device is dark.
+  for (const script of ['e2e/scripts/market-reset.mjs', 'demo/scripts/light.mjs']) {
+    const cleanup = spawnSync(process.execPath, [join(take, script)], { stdio: 'inherit' });
+    if (cleanup.status !== 0) process.stderr.write(`Recovery failed for ${script} in ${take}\n`);
+  }
+}
 if (result.status === 0) {
   const added = recordings().filter((file) => !previous.has(file));
   if (added.length !== 1) {

@@ -12,7 +12,7 @@ The English demo and four platform tours run against a release build and a local
 
 ## Prepare the device
 
-Use an iPhone 18 Pro simulator or Pixel 10 Pro emulator at the default text size. Use English or Arabic (UAE) as the system language so the launcher and the app agree. Place Markets on its own launcher page, the first page on iOS or the second on Android. Open it once from the icon to clear the iOS update dot. The flow clears the target app's watchlist before recording.
+Use an iPhone 18 Pro simulator or Pixel 10 Pro emulator at the default text size. Use English or Arabic (UAE) as the system language so the launcher and the app agree. Place Markets on its own launcher page, the first page on iOS or the second on Android. Open it once from the icon to clear the iOS update dot. The flow clears all Markets MMKV files on iOS, including the watchlist and saved layout direction. On Android it clears all Markets app data with `pm clear`, then warms the logo cache. Back up any Markets data you want to restore on that device.
 
 Start the mock server with `pnpm server`. Build the app following the [release-build instructions](../e2e/README.md#running-them). For a separate mock on port 4134, set `PORT=4134` on the server and build with `EXPO_PUBLIC_API_URL=http://localhost:4134` on iOS or `http://10.0.2.2:4134` on Android. Pass the host address `MARKET_URL=http://localhost:4134` to the runner.
 
