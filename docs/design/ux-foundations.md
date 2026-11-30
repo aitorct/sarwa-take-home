@@ -417,7 +417,7 @@ SF Symbols on iOS, through `expo-symbols`, and Material Symbols on Android, draw
 | Error while connected, route error | `exclamationmark.triangle` | `warning` |
 | No stocks to show | `chart.line.uptrend.xyaxis` | `show_chart` |
 
-Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
+In Arabic, Stocks is the rightmost tab and its chart glyph still rises up-right, matching the price chart's time axis. The Android row menu's Open arrow points up-left. Back arrows follow the navigation direction too. The mark and stars keep their orientation.
 
 On Android, the app draws Material Symbols as text from the outlined and filled fonts, embedded at build time, so a glyph shows on the first frame. Filled glyphs, such as the watched star, the header star when on and the unwatch action, use the filled font. Where the toolbar or a Compose menu needs an image rather than a symbol, such as the header star's fallback and the menu's "Open" icon, it uses a vector drawable.
 
