@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted |
 | Date | 2026-11-29 |
-| Scope | The project's front page and delivery: a short README with an animated brand banner, three composed demo videos (iOS in English, iOS in Arabic, Android), the spec next to the app, how to run it and what to try, the decisions, the AI workflow and the quality evidence; `docs/ai-workflow.md`; the recording flows; prebuilt binaries on a `v1.0.0` release; and a final review from a fresh clone |
+| Scope | The project's front page and delivery: a short README with an animated brand banner, a captioned iOS demo and four framed tours in English and Arabic, the spec next to the app, how to run it and what to try, the decisions, the AI workflow and the quality evidence; `docs/ai-workflow.md`; the recording flows; prebuilt binaries on a `v1.0.0` release; and a final review from a fresh clone |
 | Depends on | [000 Approach](000-approach.md) to [011 Arabic and right-to-left](011-arabic-rtl.md), and [pull request #13](https://github.com/aitorct/sarwa-take-home/pull/13) |
 | Branch | `plan/012-submission` (original branch for [PR #14](https://github.com/aitorct/sarwa-take-home/pull/14)) |
 
@@ -53,17 +53,9 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 
 **Considered:** one long README holding everything. Set aside because it buries the highlights; the repository already holds the long form.
 
-### 2. Three videos: iOS in English, iOS in Arabic, and Android
+### 2. A main demo and four platform tours
 
-**Decision:**
-
-- **At the top:** the English iOS video (about 70 seconds), with the Arabic iOS video (about 35 seconds) right below it, or beside it if GitHub can render two players in a row (task 1).
-- **In the Screens section:** the Android video (about 40 seconds).
-
-- Aitor's choice. Separate videos keep each one short, and the Arabic video shows what's new without repeating the tour.
-- Plan 000 promised one recording per platform. This keeps that promise and adds Arabic.
-
-**Considered:** one video with English and Arabic side by side on the same tick. The agent proposed it. Aitor chose separate videos, which are easier to follow and to show on their own.
+The captioned iOS demo opens the README. Tours pairs the full English iOS and Android walkthroughs. Arabic pairs their right-to-left counterparts. The [recording review](#tour-edits-from-the-recording-review-2026-11-30) records the final cut.
 
 ### 3. Each video starts on the home screen, and staged delays show the skeletons
 
@@ -76,7 +68,7 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 
 ### 4. The English video goes from light to dark, through both screens
 
-**Decision:** the English video plays its first half in light mode. On the detail screen, the theme switches to dark live, through `xcrun simctl ui <udid> appearance dark`. The rest of the tour then shows the detail screen, Stocks and the Watchlist in dark. The Arabic video stays light, and the Android video switches too, with `cmd uimode night yes`.
+**Decision:** the English video plays its first half in light mode. On the detail screen, the theme switches to dark live, through `xcrun simctl ui <udid> appearance dark`. The rest of the tour then shows the detail screen, Stocks and the Watchlist in dark. The four platform tours switch from light to dark, including both Arabic takes. Android uses `cmd uimode night yes`.
 
 - Aitor's direction: the main video shows both screens in both themes.
 - Switching live, with no reload, shows that the theme follows the system as the app runs.
@@ -97,7 +89,7 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 - **The phone:** the recording sits in a device frame, with the Dynamic Island and rounded corners drawn over it.
 - **The caption:** a short band in the brand's type sits above the phone, one caption per scene.
 - **The background:** cobalt day's tinted neutral, which cross-fades to cobalt night's navy when the app switches to dark.
-- **The cards:** a title card comes first, and GitHub shows the first frame as the poster. An end card closes each video. It lists the platforms and languages and says that prices are simulated and that logos identify the companies and belong to their owners, as [plan 009's hand-off](009-brand-platform-polish.md#hand-offs-to-later-plans) asks.
+- **The cards:** a title card comes first, and GitHub shows the first frame as the poster. An end card closes the captioned demo. The four tours end on the app. It lists the platforms and languages and says that prices are simulated and that logos identify the companies and belong to their owners, as [plan 009's hand-off](009-brand-platform-polish.md#hand-offs-to-later-plans) asks.
 
 - Aitor's choice among the agent's options.
 - GitHub plays videos silently and never autoplays them, so the captions narrate and the poster invites the click.
@@ -105,6 +97,12 @@ A reviewer who opens the repository sees the brand, watches the app working on i
 - A "Haptic" chip under the caption marks each moment that plays a haptic, since a video can't show one.
 
 **Considered:** the raw recording with only title and end cards. Simpler, and the UI shows a little larger, but nothing explains the gestures or the states.
+
+#### Tour edits from the recording review, 2026-11-30
+
+The README opens with the approved captioned iOS demo. The four separate tours cover iOS and Android in English and Arabic. Each follows its platform's Argent YAML. It starts at the home-screen icon, visits the empty Watchlist before the first stock is added, and returns through Browse Stocks. The Arabic takes mirror the gestures for right-to-left layout.
+
+Each tour shows the recording inside its device frame with an even margin. The last shot stays on Stocks after the connection recovers. The delivered screen times are 1.75 seconds for “Reconnecting”, 1.50 seconds for “Can't reach the market” and 0.90 seconds for “Live”. The cuts shorten the middle of each message so the transitions stay visible.
 
 ### 7. Committed flows drive the recordings, and the compositing stays outside the repository
 
@@ -284,7 +282,9 @@ By the numbers: 13 plans · 15 decision records · 14 pull requests · N tests �
 | 011 | "Try it in Arabic" steps; Arabic screenshots beside the English ones; the Arabic copy written and reviewed by the agent | Run it › details, Screens, Highlights' link |
 | #13 | Its AI notes in `docs/ai-workflow.md` | `docs/ai-workflow.md` |
 
-### Videos
+### Original recording storyboards
+
+These storyboards guided the first recording session. The [recording review](#tour-edits-from-the-recording-review-2026-11-30) documents the changes Aitor approved for the published cuts.
 
 All three run on release builds, with a fixed status bar, no watermark and no touch markers. Each starts with the app's data cleared and the market reset. The devices are the spare ones, so the main devices keep their development builds:
 
@@ -408,7 +408,7 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
    Aitor decides on the findings, then the agent applies them in their own commits.
 4. The banner card, its exports and the design README: `docs(design): add the banner`.
 5. The demo devices, release builds and flows in `.argent/demo/`, with their scripts and README: `chore(demo): add the flows that record the demo videos`.
-6. Record and compose the three videos. Aitor reviews each cut, then they're uploaded to the pull request.
+6. Record and compose the captioned demo and four tours. Aitor reviews each cut, then they're uploaded to the pull request.
 7. The README's screenshots from the release builds, in `docs/screenshots/013-submission/`: `docs(screenshots): add the README's screens`.
 8. Re-run plan 010's iOS detail trace, and add the result to the README's performance table.
 9. Finish the README with the banner, the videos, the screenshots and the numbers: `docs: add the media to the README`.
@@ -429,9 +429,9 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 
 - **The banner:** GitHub shows it in its current theme, light or dark. Its rows tick, and it holds still where reduced motion is preferred, if GitHub supports that query.
 - **The videos:**
-  - The English and Arabic iOS videos play inline at the top, and the Android video plays in Screens.
+  - The main demo plays at the top. The English and Arabic sections each pair the iOS and Android tours.
   - Each starts on the home screen, taps the icon, and shows the splash screen and the skeletons before the content.
-  - Each ends on the end card, with the note on simulated prices and logos.
+  - The demo closes with an end card. Each tour ends on Stocks after live prices resume. The README credits the logos and identifies the prices as simulated.
   - Each fits GitHub's limit for videos.
 - **The glass:** in both iOS videos, every tab and range switch lifts the selection's glass lens and drags it slowly to the next item.
 - **The English video** shows Stocks and the detail screen in light and in dark, with the switch made live, and includes the skeletons, the week preview, swipe to watch, the range morph, scrubbing and the Watchlist's removal, all on the happy path.
@@ -474,8 +474,16 @@ About two screens long, in the AI notes' voice, which names Aitor and the agent 
 
 ## Outcome
 
-To be filled in when the plan closes.
+The [five approved recordings](https://github.com/aitorct/sarwa-take-home/pull/14#issuecomment-7264987765) were uploaded to PR #14. The main demo retains its captions and end card. The four tours include the empty Watchlist and its Browse Stocks action, platform-specific gestures, a live theme change, and the market outage and recovery. Each Arabic tour uses one take. The iOS Stocks glyph and price charts preserve their left-to-right trend in Arabic. The Android menu’s Open arrow mirrors with the action.
+
+The main iPhone’s development build, saved watchlist and SpringBoard layout were restored and checked against the backups. The main and Arabic tour iPhones and the Pixel used for recording were shut down. Argent’s watermark stays off at Aitor’s request.
+
+### iOS detail trace
+
+On November 30, Argent recorded the Markets release process with Instruments’ Time Profiler on the iPhone 18 Pro simulator (iOS 27.2). The recording opened Apple, selected six warmed chart ranges from 1W through 5Y and back to 1D, then scrubbed back and forth for five seconds. The header exposed the matched time under the finger. After release the chart responded to a switch to 1W. The trace lasted 34.46 seconds. Its exported `potential-hangs` table contained zero events. Plan 010’s 20-second hang did not reproduce in this isolated interaction. CPU sampling attributed 21.79% of samples to a React JS-thread run-loop callback. This trace measured responsiveness and did not collect leak data.
+
+The earlier [two-pass release QA results](010-qa-performance.md#outcome) remain the reference for both platforms. The submission’s iOS QA attempt stopped at Argent’s native-devtools connection on launch. Aitor waived the full-suite reruns and retained the targeted detail trace for the README.
 
 ### AI notes
 
-To be filled in when the plan closes.
+Aitor caught the missing empty Watchlist scene, a removal animation that departed from the approved add motion, and a mirrored iOS chart glyph while reviewing actual takes. The fixes were checked on the same devices used for recording. Aitor set the final capsule durations against the exported video and kept the end card exclusive to the main demo. Reviewing the earlier and current Instruments results separately kept the README’s performance claim tied to a measured interaction.

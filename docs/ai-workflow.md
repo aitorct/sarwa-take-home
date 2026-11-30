@@ -40,6 +40,8 @@ The agent drafted, researched, built, measured and reported. It wrote the first 
 - **Arabic:** Aitor made Arabic the first nice-to-have, in ar-AE with Western digits ([plan 011](../plans/011-arabic-rtl.md#ai-notes)).
 - **Small changes:** Aitor questioned whether translated descriptions needed a full plan. That led to the lighter route of a decision record with a pull request ([#13](https://github.com/aitorct/sarwa-take-home/pull/13)).
 
+During submission, Claude prepared the demo and Codex finished the platform tours with Aitor. His review of the recordings restored the empty Watchlist scene, kept the approved star animation on entry and reversed it on removal, and caught an iOS chart icon that mirrored in Arabic. A targeted Instruments rerun provided the missing README measurement. [Submission AI notes](../plans/013-submission.md#ai-notes)
+
 ## Where the AI was wrong, and how it was caught
 
 - **Facts in the first draft.** The final review of plan 000 found a claim about Expo's guidance for Expo UI's list, a wrong React version, two release dates and a Pulsar preset that doesn't exist. Aitor's question about digits found a sixth error. Each was checked on npm or in locale data before the fix ([plan 000](../plans/000-approach.md#ai-notes)).

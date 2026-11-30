@@ -14,13 +14,13 @@
   <img alt="English, Spanish and Arabic" src="https://img.shields.io/badge/EN_·_ES_·_AR-3_languages-2E4BFF">
 </p>
 
-<p align="center"><a href="#-run-it">Run it</a> · <a href="#-decisions">Decisions</a> · <a href="#-working-with-ai">Working with AI</a></p>
+<p align="center"><a href="#tours">Tours</a> · <a href="#arabic">Arabic</a> · <a href="#-run-it">Run it</a> · <a href="#-decisions">Decisions</a> · <a href="#-working-with-ai">Working with AI</a></p>
 
-<!-- VIDEOS: iOS in English and iOS in Arabic, side by side in a two-cell table (plan 013, task 6) -->
+https://github.com/user-attachments/assets/28f2d51e-7eb7-4be6-aa52-f9e9fd1cb7eb
 
 **Reviewing?** 2 minutes: the videos and the highlights · 10 minutes: [`docs/ai-workflow.md`](docs/ai-workflow.md), then [plan 007's Outcome](plans/007-stock-detail.md#outcome) with [pull request #8](https://github.com/aitorct/sarwa-take-home/pull/8) · Deep dive: [plan 000](plans/000-approach.md), the [decision records](docs/decisions/README.md), the [design spec](docs/design/README.md) and [`CLAUDE.md`](CLAUDE.md)
 
-**By the numbers:** 13 plans · 15 decision records · 14 pull requests · 1,106 tests · 4 end-to-end flows
+**By the numbers:** 15 decision records · 1,115 tests · 4 end-to-end flows
 
 ## ✨ Highlights
 
@@ -63,14 +63,47 @@ The design spec came first, and the app was built to it; both ship as v1. The sp
     <td><img src="docs/design/exports/mockups/stock-detail-android-dark.png" alt="Stock detail on Android in dark, from the design spec" width="180"></td>
   </tr>
   <tr><td colspan="4" align="center"><b>The app, as it ships</b></td></tr>
-  <!-- SCREENS: the same four screens from the release builds (plan 013, task 7) -->
+  <tr>
+    <td><img src="docs/screenshots/013-submission/stocks-ios-light.png" alt="Stocks on iOS in light mode" width="180"></td>
+    <td><img src="docs/screenshots/013-submission/detail-ios-light.png" alt="Apple detail on iOS in light mode" width="180"></td>
+    <td><img src="docs/screenshots/013-submission/stocks-android-dark.png" alt="Stocks on Android in dark mode" width="180"></td>
+    <td><img src="docs/screenshots/013-submission/detail-android-dark.png" alt="NVIDIA detail on Android in dark mode" width="180"></td>
+  </tr>
 </table>
 
-<!-- VIDEO: Android beside the Watchlist on iOS in light and Android in dark (plan 013, tasks 6 and 7) -->
+<details>
+<summary>Watchlist, Spanish and larger text</summary>
 
-<!-- DETAILS: Spanish, Arabic and the largest text size (plan 013, task 7) -->
+| Watchlist on iOS | Watchlist on Android | Spanish on Android | Largest Dynamic Type on iOS |
+|---|---|---|---|
+| <img src="docs/screenshots/013-submission/watchlist-ios-light.png" alt="Apple and Microsoft on the Watchlist" width="180"> | <img src="docs/screenshots/013-submission/watchlist-android-dark.png" alt="Three watched stocks in dark mode" width="180"> | <img src="docs/screenshots/009-brand-platform-polish/detail-android-dark-es.png" alt="Stock detail in Spanish" width="180"> | <img src="docs/screenshots/013-submission/watchlist-ios-largest-text.png" alt="Watchlist rows at the largest iOS text setting" width="180"> |
+
+</details>
 
 <sub>Prices are simulated. The logos identify the companies and belong to their owners, as [their sources](apps/mock-server/logos/SOURCES.md) record.</sub>
+
+## Tours
+
+Start with an empty Watchlist, add stocks three ways, scrub a price chart and switch to dark mode. Each tour ends on Stocks as live prices resume after an outage.
+
+| iOS | Android |
+|---|---|
+| <video src="https://github.com/user-attachments/assets/bb478e11-4c7f-4969-8376-041040e3d2c4" controls></video> | <video src="https://github.com/user-attachments/assets/323946d0-f6eb-48d1-8ba3-a1f90cbff872" controls></video> |
+
+## Arabic
+
+The tabs, swipe actions and menus follow Arabic reading direction. Prices use Western digits, and time on the chart still runs from left to right. [Arabic design decisions](docs/decisions/0014-arabic-rtl.md)
+
+| iOS · العربية | Android · العربية |
+|---|---|
+| <video src="https://github.com/user-attachments/assets/b14b6e25-861d-4c3c-add8-d17e8d625877" controls></video> | <video src="https://github.com/user-attachments/assets/de2de7b0-30b9-4ffe-9a3e-29d58c4f507d" controls></video> |
+
+<details>
+<summary>Arabic screenshots</summary>
+
+<img src="docs/screenshots/013-submission/stocks-ios-arabic.png" alt="Stocks and its tab bar in Arabic on iOS" width="200"> <img src="docs/screenshots/013-submission/detail-android-arabic.png" alt="NVIDIA detail with an Arabic header and a left-to-right chart on Android" width="200">
+
+</details>
 
 ## 🚀 Run it
 
@@ -82,7 +115,7 @@ pnpm server     # terminal 1: the simulated market on port 4000
 pnpm ios        # terminal 2, with a simulator booted; or pnpm android, with an emulator running
 ```
 
-**No native build?** With `pnpm server` running, download the [`v1.0.0` release](https://github.com/aitorct/sarwa-take-home/releases/tag/v1.0.0), then unzip `Markets.app` and run `xcrun simctl install booted Markets.app` on an iOS 26 or later simulator, or `adb install markets.apk` on an emulator. Release builds read the server on port 4000 of the same Mac.
+The prebuilt iOS simulator app and Android APK are scheduled for the [releases page](https://github.com/aitorct/sarwa-take-home/releases) after the submission merges.
 
 **Things to try:**
 
@@ -208,15 +241,23 @@ Check the README's highlights against the code, the records and the measured num
 
 ## ✅ Quality
 
-- **1,106 tests:** 885 in the app with Jest and Testing Library, 147 in the mock server and 74 in the contracts with Vitest.
+- **1,115 tests:** 894 in the app with Jest and Testing Library, 147 in the mock server and 74 in the contracts with Vitest.
 - **Lint as architecture:** module boundaries, raw strings, start and end over left and right, and imports, checked on every commit.
-- **Four Argent flows,** one per core journey, passing twice in a row on release builds of both platforms with `pnpm e2e`.
+- **Four Argent flows,** one per core journey. Each passed twice on iOS and Android release builds in [plan 010](plans/010-qa-performance.md#outcome).
 - **Checked on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel 10 Pro emulator (API 37).** A pass on phones would add the feel of the haptics and springs, and VoiceOver on a device, as [`motion.md`](docs/design/motion.md#62-what-a-pass-on-phones-adds) lists.
 
 <details>
 <summary>Performance on release builds</summary>
 
-<!-- PERFORMANCE: plan 010's measured goals, with the iOS detail trace re-run (plan 013, task 8) -->
+| Release-build check | Measurement |
+|---|---|
+| Android cold start | 112, 129 and 122 ms over three launches |
+| Ten flings through Stocks | iOS recorded zero hangs. Android had one late frame at 25 ms |
+| Detail ranges and chart scrub, iOS | Zero hangs in a 34.46 s Instruments trace on November 30. The earlier 20 s report did not recur |
+| Detail ranges and chart scrub, Android | Two late frames at 19 and 37 ms |
+| Android memory on Stocks | Total PSS was 310 MB at launch and 325–330 MB over the next four minutes |
+
+The measurements come from the iPhone 18 Pro simulator and Pixel 10 Pro emulator. See the [original performance pass](plans/010-qa-performance.md#performance) and the [iOS detail rerun](plans/013-submission.md#ios-detail-trace).
 
 </details>
 
