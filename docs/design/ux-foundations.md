@@ -286,10 +286,10 @@ Arabic uses "قائمة المراقبة", the term Apple's Arabic guides use fo
 - **Local and instant.** Starring updates the watchlist store synchronously and saves it at once. It never waits for the network and works offline, so nothing can fail and need rolling back.
 - **Three entry points:** a swipe on a row, the long-press menu, on a row or a Biggest moves tile, and the detail header's star, all with the toggle haptic. Screen readers get the same action on every row and tile.
 - **Rows show state, not a control:** a watched stock shows a small filled star after its symbol; an unwatched one shows nothing.
-- **Every instance reflects the change at once.** Only the place the user acted on animates: the header star springs, or the swiped row's watched star pops in. A menu action switches the row's star at once, because the menu is still closing. Everything else switches state immediately.
+- **Every instance reflects the change at once.** A swipe animates the star as the row settles. Choosing the same action from the row's menu animates its star after the menu closes. The detail header follows its platform's press behavior.
 - **Labels:** "Add to Watchlist" and "Remove from Watchlist" in menus and accessibility actions.
 - **Acceptance criteria:**
-  - Starring from the iOS preview menu and dismissing it shows a filled star on the row underneath.
+  - Starring from the iOS preview menu shows the star popping into the originating row as the preview clears.
   - Starring from the detail header and going back shows the watched star on the Stocks row and the stock at the top of the Watchlist.
   - Opening a stock from the Watchlist, unstarring it and going back shows the Watchlist without that row.
   - A component test mounts a Stocks row, a Watchlist row, the detail header and the long-press preview for the same id. After one tick, each shows the new price and its own change, the day's in the rows and the week's in the preview, in the same commit, and starring from one updates every star, the preview's included, in the same render.
@@ -417,7 +417,7 @@ SF Symbols on iOS, through `expo-symbols`, and Material Symbols on Android, draw
 | Error while connected, route error | `exclamationmark.triangle` | `warning` |
 | No stocks to show | `chart.line.uptrend.xyaxis` | `show_chart` |
 
-Directional icons such as back arrows mirror in right-to-left layouts. The mark, stars and the chart don't.
+In Arabic, Stocks is the rightmost tab and its chart glyph still rises up-right, matching the price chart's time axis. The Android row menu's Open arrow points up-left. Back arrows follow the navigation direction too. The mark and stars keep their orientation.
 
 On Android, the app draws Material Symbols as text from the outlined and filled fonts, embedded at build time, so a glyph shows on the first frame. Filled glyphs, such as the watched star, the header star when on and the unwatch action, use the filled font. Where the toolbar or a Compose menu needs an image rather than a symbol, such as the header star's fallback and the menu's "Open" icon, it uses a vector drawable.
 

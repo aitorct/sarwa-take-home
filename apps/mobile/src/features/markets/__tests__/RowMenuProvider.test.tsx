@@ -3,10 +3,11 @@ import { useRef, type ReactNode } from 'react';
 import { Platform, Pressable, View, type HostInstance } from 'react-native';
 
 import { initI18n } from '@/core/i18n';
-import { watchlistCatalogs, watchlistStore } from '@/features/watchlist';
+import { useRowMenuToggle, watchlistCatalogs, watchlistStore } from '@/features/watchlist';
 import type { RowMenuProps } from '@/ui/native';
 
 import { marketsCatalogs } from '../index';
+import { menuCloseMs } from '../menu/menuClose';
 import { RowMenuProvider, useIsMenuOpen, useRowMenu } from '../menu/RowMenuProvider';
 
 initI18n({ markets: marketsCatalogs, watchlist: watchlistCatalogs });
@@ -26,6 +27,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 /** A row whose long-press opens the menu, as a stock row's does on Android, or a tile's. */
 function Row({ id, tile = false }: { id: string; tile?: boolean }) {
   const menu = useRowMenu();
+  const toggle = useRowMenuToggle(id, menuCloseMs(false));
   const ref = useRef<HostInstance>(null);
   const isOpen = useIsMenuOpen(id, ref);
   const name = tile ? 'tile' : 'row';
@@ -33,7 +35,7 @@ function Row({ id, tile = false }: { id: string; tile?: boolean }) {
     <Pressable
       ref={ref}
       testID={isOpen ? `${name}-open` : name}
-      onLongPress={() => menu?.open(id, ref, tile ? 'start' : 'end')}
+      onLongPress={() => menu?.open(id, ref, tile ? 'start' : 'end', toggle)}
     />
   );
 }

@@ -32,7 +32,12 @@ import { usePrefetch } from '@/core/api';
 import { getDeviceSettings } from '@/core/i18n';
 import { useQuoteSubscription, useLiveQuote } from '@/core/realtime';
 import { useCapsuleProblemReader, useStale } from '@/core/status';
-import { toggleWatched, useIsLeavingRow, useShowsWatched } from '@/features/watchlist';
+import {
+  toggleWatched,
+  useIsLeavingRow,
+  useRowMenuToggle,
+  useShowsWatched,
+} from '@/features/watchlist';
 import { formatPrice } from '@/lib/format';
 import { feedback, useMotionPreference } from '@/ui/motion';
 
@@ -170,10 +175,17 @@ export function RowA11y({
   };
   // Android opens the screen's menu at this row; iOS's Link.Menu handles its own long-press.
   const menu = useRowMenu();
+  const toggleFromMenu = useRowMenuToggle(id, menuCloseMs(reduced));
   const pressable = useRef<HostInstance>(null);
   const onLongPress =
     Platform.OS === 'android' && menu
-      ? () => menu.open(id, pressable, menuEdge ?? (variant === 'tile' ? 'start' : 'end'))
+      ? () =>
+          menu.open(
+            id,
+            pressable,
+            menuEdge ?? (variant === 'tile' ? 'start' : 'end'),
+            toggleFromMenu,
+          )
       : undefined;
   // The row stays pressed while its menu is open, so the menu shows which stock it acts on; the
   // same stock's row or tile elsewhere on the screen doesn't.
@@ -253,7 +265,7 @@ export function RowA11y({
               feedback[watched ? 'toggleOff' : 'toggleOn'].play();
               holdMenu(watched);
               if (removal && watched) removal.remove(id, 'menu');
-              else toggleWatched(id);
+              else toggleFromMenu();
             }}
           >
             {t(menuWatched ? 'watchlist:actions.remove' : 'watchlist:actions.add')}

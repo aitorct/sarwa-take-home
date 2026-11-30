@@ -36,10 +36,9 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * The distance from the bottom of the window to the top of the tab bar, for views outside the
- * tabs' screens, such as the capsule in the root overlay. A screen inside the tabs uses
- * `useScreenBottomInset`: on iOS its safe area already includes the tab bar, so adding the bar's
- * height again would count it twice.
+ * The distance from the window's bottom to the top of the tab bar. The capsule uses it to clear
+ * the bar, and the Android Watchlist uses it to bound its height while the tab attaches.
+ * An iOS tab screen's own safe area already includes its tab bar.
  */
 export function useTabBarClearance(): number {
   const fallback = useSafeAreaInsets().bottom + TAB_BAR_HEIGHT;

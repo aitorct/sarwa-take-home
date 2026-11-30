@@ -13,15 +13,19 @@ The app's four core journeys from [plan 000, section 8](../../plans/000-approach
 
 They check the app as it ships: a release build of this checkout on the device, which reads the mock server on port 4000 (`pnpm server`), with the device in English. They were written on development builds and pass there too, though now and then a development build misses Argent's near-instant tap on the first screen after a launch, which a release build hasn't.
 
-```sh
-# Once per change to the app, from apps/mobile: a release build on each device
-pnpm exec expo run:ios --device <udid> --configuration Release --no-bundler
-pnpm exec expo run:android --device <AVD name> --variant release --no-bundler
+Run these commands from the repository root. After an app change, build the release for the platform you want to test and select your device when prompted.
 
-pnpm e2e --platform ios        # every flow on the booted iOS simulator
-pnpm e2e --platform android    # every flow on the running Android emulator
-pnpm e2e --platform ios --device <udid>                          # when several simulators are booted
-./node_modules/.bin/argent e2e run qa-detail-ranges --platform android   # one flow
+```sh
+pnpm ios --configuration Release --no-bundler --device
+pnpm android --variant release --no-bundler --device
+```
+
+With `pnpm server` running in another terminal, run the suite for your platform or select a single flow. If several devices are running, pass the target ID with `--device`.
+
+```sh
+pnpm e2e --platform ios
+pnpm e2e --platform android
+pnpm exec argent e2e run qa-detail-ranges --platform android
 ```
 
 A run prints each failing step with a screenshot of the screen, and exits with a non-zero code when any flow fails. The flows run in any order: each one starts the app itself and depends on no other.
@@ -32,6 +36,8 @@ A run prints each failing step with a screenshot of the screen, and exits with a
 - **The watchlist.** `qa-watchlist-star` unstars Microsoft first if an earlier run left it starred, and ends with it removed. Other watched stocks stay as they are.
 
 ## How they find things
+
+For a separate local market, put `MARKET_URL=http://localhost:<port>` in the ignored `.argent/.env.local` and build the app for that server. On Android the app reaches the host through `10.0.2.2`. The QA scripts run on the host.
 
 - **By label, in English:** a row by its spoken name, such as `^Apple Inc\., AAPL`, anchored so a Biggest moves tile for the same stock never matches; each range by its button, `1W` on iOS and `1 week` on Android; the detail screen by its chart's label, `Price chart, past week`.
 - **By the app's test IDs** where a label can't say it: a row's `logo-<id>-image`, `watched-star` and `stale-mark`, scoped to the row with `within`.

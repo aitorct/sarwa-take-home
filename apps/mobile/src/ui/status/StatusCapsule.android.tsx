@@ -16,7 +16,8 @@ const GLYPH_SIZE = 14;
 const MARK_OFFSET = { dot: -0.33, glyph: -0.71 };
 
 export function StatusCapsule({ content, onInsetChange }: StatusCapsuleProps) {
-  const { theme } = useUnistyles();
+  // Reading the tokens subscribes this shell to theme changes even before its first message.
+  const { colors, shadow } = useUnistyles().theme;
   // How many lines the text takes, for the padding.
   const [lines, setLines] = useState(1);
   const { shown, onLayout, containerStyle, contentStyle } = useCapsuleMotion(
@@ -28,13 +29,10 @@ export function StatusCapsule({ content, onInsetChange }: StatusCapsuleProps) {
   return (
     <Animated.View
       testID="capsule-layout"
-      // The surface color is read from the theme in render. Without it, the React Compiler keeps this
-      // style list across a theme change, since it reads no theme value, and a snackbar that mounts
-      // afterwards draws the previous theme's surface. Unistyles 3.9.0 corrects such kept styles on
-      // plain views (jpudysz/react-native-unistyles#1386), but not on this animated one.
+      // Pass the current theme values to the animated surface and label on every theme change.
       style={[
         styles.snackbar(lines),
-        { backgroundColor: theme.colors.inverseSurface },
+        { backgroundColor: colors.inverseSurface, boxShadow: shadow.overlay },
         containerStyle,
         contentStyle,
       ]}
@@ -49,11 +47,11 @@ export function StatusCapsule({ content, onInsetChange }: StatusCapsuleProps) {
     >
       <CapsuleBody
         content={shown}
-        textStyle={styles.text}
+        textStyle={styles.text(colors.onInverseSurface)}
         colors={{
-          dot: theme.colors.onInverseSecondary,
-          glyph: theme.colors.onInverseSecondary,
-          live: theme.colors.inverseAccent,
+          dot: colors.onInverseSecondary,
+          glyph: colors.onInverseSecondary,
+          live: colors.inverseAccent,
         }}
         glyphSize={GLYPH_SIZE}
         markOffset={MARK_OFFSET}
@@ -73,7 +71,6 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.space[4],
     paddingVertical: theme.space[2],
     borderRadius: theme.radius.snackbar,
-    boxShadow: theme.shadow.overlay,
   }),
-  text: { ...theme.typography.capsule, color: theme.colors.onInverseSurface, flexShrink: 1 },
+  text: (color: string) => ({ ...theme.typography.capsule, color, flexShrink: 1 }),
 }));

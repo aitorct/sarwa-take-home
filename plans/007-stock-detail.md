@@ -246,7 +246,7 @@ The spec changes to match in `ux-foundations.md` section 3's states: opened from
 
 ### 13. The live dot on 1D
 
-**Decision:** on 1D, a dot of radius 4 in `chart-line` at the line's end, with a halo that grows from 1 to 2.5 times the dot while fading from 0.35 to 0 over `duration.pulseLive`, linear and repeating, driven by Skia from shared values, as [`motion.md` 4.7](../docs/design/motion.md#47-live-dot-on-1d) specifies.
+**Decision:** on 1D, a dot of radius 4 in `chart-line` at the line's end, with a halo that grows from 1 to 2.5 times the dot while fading from 0.35 to 0 over `duration.pulseLive`, linear and repeating, driven by Skia from shared values, as [`motion.md` 4.7](../docs/design/motion.md#47-the-chart-stays-still) specifies.
 
 - **While scrubbing,** the halo fades out over `duration.fast` as the cursor fades in, rather than freezing as a ring, and the dot dims to 0.3 with the line after the cursor; on release the loop restarts at scale 1, where the dot hides the halo.
 - **While stale,** the dot and the line turn `stale` over `duration.standard` with `easing.fade`, the halo finishes its fade and stops, and the pulse starts again on the first live tick.

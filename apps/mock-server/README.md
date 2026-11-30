@@ -13,7 +13,9 @@ pnpm ios           # in another terminal, so stopping the server leaves Metro ru
 
 `pnpm dev` starts the server and Metro together. Metro then runs without a terminal of its own, so its key commands, such as `r` to reload, are off.
 
-Ctrl+C stops the server. One started in the background stops with `pkill -INT -f "node --watch src/main.ts"`. `curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health` waits until it answers.
+Press Ctrl+C to stop a foreground server. For a background server, find its listener with `lsof -nP -iTCP:4000 -sTCP:LISTEN`, substituting the port you started. Get the watcher's PID with `ps -o ppid= -p <listener-pid>`. Check that `ps -p <watcher-pid> -o command=` shows `node --watch src/main.ts`, then stop it with `kill -INT <watcher-pid>`.
+
+`curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/health` waits until the server answers.
 
 The banner lists the addresses to reach the server, the Android emulator's `10.0.2.2` included, the seed, and every flag that isn't at its default. When a failure switch is on, it says so.
 

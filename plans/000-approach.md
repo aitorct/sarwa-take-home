@@ -419,7 +419,7 @@ Record template: Context · Decision · Why · Validation, where a spike applies
 | 010 | QA and performance | Argent flows on both platforms, and a check against the performance goals | S |
 | 011 | Arabic and right-to-left | Arabic catalogs, ar-AE formatting with Western digits, a right-to-left layout that follows the app's language, Arabic text styles, and every screen checked in Arabic on both platforms | M |
 | [012](012-visible-stock-subscriptions.md) | Stream quotes for the stocks on screen | Buffered quote subscriptions, Stocks retention on Watchlist, and market-wide movers on the existing WebSocket | M |
-| 013 | Submission | README with the map of the AI setup, `docs/ai-workflow.md` summarized from the AI notes of the plans and of pull requests made without one, one demo recording per platform, final review | S |
+| 013 | Submission | README with the map of the AI setup, `docs/ai-workflow.md` summarized from the AI notes of the plans and of pull requests made without one, the demo and platform tours in English and Arabic, an animated banner, prebuilt binaries, final review | M |
 
 002 runs in parallel with 003–005 and finishes before 006, the first plan that renders product UI. Its tokens replace the foundation's starter theme as soon as they are final. The spike in 003 exists so native-component and chart risks surface before any feature depends on them.
 

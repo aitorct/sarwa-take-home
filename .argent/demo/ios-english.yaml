@@ -1,0 +1,265 @@
+version: 2
+requires:
+  platform: ios
+steps:
+  - script:
+      path: ../e2e/scripts/market-reset.mjs
+  - script:
+      path: scripts/fresh-app.mjs
+      timeout: 60000
+  - script:
+      path: scripts/light.mjs
+  - script:
+      path: scripts/status-bar.mjs
+  - script:
+      path: scripts/stage.mjs
+  - tool: button
+    args:
+      button: home
+  - tool: button
+    args: { button: home }
+  - tool: describe
+    delayMs: 1500
+  # A reinstalled app shows a "Recently updated" dot beside its name until it's opened from its icon.
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Recently updated
+      timeoutMs: 2000
+  - script: { path: scripts/idle-host.mjs, timeout: 60000 }
+  - tool: screen-recording-start
+    args:
+      showTouches: false
+      trimStatic: false
+      timeLimitSeconds: 240
+  - tool: gesture-tap
+    args:
+      x: 0.155
+      y: 0.145
+    delayMs: 1800
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: NVIDIA Corp., NVDA
+      timeoutMs: 20000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.72
+      toX: 0.5
+      toY: 0.42
+      durationMs: 900
+      momentum: false
+    delayMs: 2200
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.42
+      toX: 0.5
+      toY: 0.72
+      durationMs: 900
+      momentum: false
+    delayMs: 1200
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.2
+          y: 0.617
+        - type: Move
+          x: 0.5
+          y: 0.619
+          delayMs: 650
+        - type: Move
+          x: 0.52
+          y: 0.619
+          delayMs: 300
+        - type: Up
+          x: 0.52
+          y: 0.619
+          delayMs: 200
+      interpolate: 16
+    delayMs: 1600
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.42
+          y: 0.469
+        - type: Up
+          x: 0.42
+          y: 0.469
+          delayMs: 1000
+    delayMs: 1800
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.67
+    delayMs: 2400
+  - tool: gesture-tap
+    args:
+      x: 0.42
+      y: 0.396
+    delayMs: 3200
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.117
+          y: 0.63
+        - type: Move
+          x: 0.119
+          y: 0.63
+          delayMs: 400
+        - type: Move
+          x: 0.27
+          y: 0.63
+          delayMs: 650
+        - type: Up
+          x: 0.27
+          y: 0.63
+          delayMs: 200
+      interpolate: 16
+    delayMs: 1800
+  - tool: gesture-tap
+    args:
+      x: 0.423
+      y: 0.63
+    delayMs: 2000
+  - tool: gesture-tap
+    args:
+      x: 0.577
+      y: 0.63
+    delayMs: 700
+  - tool: gesture-tap
+    args:
+      x: 0.73
+      y: 0.63
+    delayMs: 700
+  - tool: gesture-tap
+    args:
+      x: 0.883
+      y: 0.63
+    delayMs: 700
+  - tool: gesture-tap
+    args:
+      x: 0.117
+      y: 0.63
+    delayMs: 700
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.3
+          y: 0.45
+        - type: Move
+          x: 0.301
+          y: 0.45
+          delayMs: 500
+        - type: Move
+          x: 0.85
+          y: 0.45
+          delayMs: 1700
+        - type: Move
+          x: 0.55
+          y: 0.45
+          delayMs: 800
+        - type: Up
+          x: 0.55
+          y: 0.45
+          delayMs: 400
+      interpolate: 30
+    delayMs: 1800
+  - tool: describe
+    delayMs: 1400
+  - script:
+      path: scripts/dark.mjs
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.8
+      toX: 0.5
+      toY: 0.45
+      durationMs: 1000
+      momentum: false
+    delayMs: 2200
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.45
+      toX: 0.5
+      toY: 0.66
+      durationMs: 700
+      momentum: false
+    delayMs: 1800
+  - tool: gesture-custom
+    args:
+      edge: left
+      events:
+        - type: Down
+          x: 0
+          y: 0.5
+        - type: Move
+          x: 0.35
+          y: 0.5
+          delayMs: 450
+        - type: Move
+          x: 0.8
+          y: 0.5
+          delayMs: 350
+        - type: Up
+          x: 0.8
+          y: 0.5
+          delayMs: 60
+      interpolate: 14
+    delayMs: 1400
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.393
+          y: 0.941
+        - type: Move
+          x: 0.395
+          y: 0.941
+          delayMs: 350
+        - type: Move
+          x: 0.607
+          y: 0.941
+          delayMs: 700
+        - type: Up
+          x: 0.607
+          y: 0.941
+          delayMs: 200
+      interpolate: 16
+    delayMs: 1800
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.2
+          y: 0.238
+        - type: Move
+          x: 0.5
+          y: 0.24
+          delayMs: 650
+        - type: Move
+          x: 0.52
+          y: 0.24
+          delayMs: 300
+        - type: Up
+          x: 0.52
+          y: 0.24
+          delayMs: 200
+      interpolate: 16
+    delayMs: 1800
+  - tool: describe
+    delayMs: 2600
+  - tool: screen-recording-stop
+  - script:
+      path: scripts/light.mjs
+  - script:
+      path: ../e2e/scripts/market-reset.mjs
+executionPrerequisite: Use run.mjs with the English iPhone simulator, the Markets icon alone on its first page, a warmed release build and a running mock market.

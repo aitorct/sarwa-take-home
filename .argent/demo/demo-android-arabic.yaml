@@ -1,0 +1,305 @@
+version: 2
+requires:
+  platform: android
+steps:
+  - script:
+      path: ../e2e/scripts/market-reset.mjs
+  - script:
+      path: scripts/fresh-app.mjs
+      timeout: 60000
+  - script:
+      path: scripts/light.mjs
+  - script:
+      path: scripts/status-bar.mjs
+  - script:
+      path: scripts/stage.mjs
+  # Home twice lands on the launcher's first page; the Markets icon sits alone on the second.
+  - tool: button
+    args:
+      button: home
+    delayMs: 800
+  - tool: button
+    args:
+      button: home
+    delayMs: 1000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.15
+      fromY: 0.5
+      toX: 0.85
+      toY: 0.5
+      durationMs: 400
+    delayMs: 1200
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Markets
+      timeoutMs: 5000
+  - tool: describe
+    delayMs: 1500
+  # Again, now the light theme has settled: the system UI redraws after a theme change and can
+  # bring back the real network icons.
+  - script:
+      path: scripts/status-bar.mjs
+  - script: { path: scripts/idle-host.mjs, timeout: 60000 }
+  - tool: screen-recording-start
+    args:
+      showTouches: false
+      trimStatic: false
+      timeLimitSeconds: 240
+  - tool: gesture-tap
+    args:
+      x: 0.146
+      y: 0.12
+    delayMs: 1800
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: NVIDIA Corp.، NVDA
+      timeoutMs: 20000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.72
+      toX: 0.5
+      toY: 0.42
+      durationMs: 900
+      momentum: false
+    delayMs: 2200
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.42
+      toX: 0.5
+      toY: 0.72
+      durationMs: 900
+      momentum: false
+    delayMs: 1200
+  # Open the empty Watchlist before watching the first stock.
+  - tool: gesture-tap
+    args: { x: 0.302, y: 0.933 }
+    delayMs: 1300
+  - await: { visible: { text: "لا توجد أسهم في قائمة المراقبة بعد" } }
+  - wait: 1100
+  - tap: { text: "تصفح الأسهم" }
+  - await: { visible: { text: "أكبر التحركات، آخر 24 ساعة" } }
+  - wait: 500
+  # Swipe Microsoft to watch.
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.8
+          y: 0.594
+        - type: Move
+          x: 0.5
+          y: 0.596
+          delayMs: 650
+        - type: Move
+          x: 0.48
+          y: 0.596
+          delayMs: 300
+        - type: Up
+          x: 0.48
+          y: 0.596
+          delayMs: 200
+      interpolate: 16
+    delayMs: 1600
+  # Long-press Apple: its menu opens anchored to the row; add it to the Watchlist.
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.58
+          y: 0.442
+        - type: Up
+          x: 0.58
+          y: 0.442
+          delayMs: 1000
+    delayMs: 1800
+  - tool: gesture-tap
+    args:
+      x: 0.23
+      y: 0.514
+    delayMs: 2400
+  # Open Nvidia and star it from the header.
+  - tool: gesture-tap
+    args:
+      x: 0.58
+      y: 0.367
+    delayMs: 1500
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.094
+          y: 0.084
+        - type: Up
+          x: 0.094
+          y: 0.084
+          delayMs: 600
+    delayMs: 2000
+  # The connected button group: 1W, then a quick round through every range.
+  - tool: gesture-tap
+    args:
+      x: 0.732
+      y: 0.578
+    delayMs: 1800
+  - tool: gesture-tap
+    args:
+      x: 0.577
+      y: 0.578
+    delayMs: 2000
+  - tool: gesture-tap
+    args:
+      x: 0.422
+      y: 0.578
+    delayMs: 700
+  - tool: gesture-tap
+    args:
+      x: 0.267
+      y: 0.578
+    delayMs: 700
+  - tool: gesture-tap
+    args:
+      x: 0.112
+      y: 0.578
+    delayMs: 700
+  - tool: gesture-tap
+    args:
+      x: 0.888
+      y: 0.578
+    delayMs: 700
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.3
+          y: 0.4
+        - type: Move
+          x: 0.301
+          y: 0.4
+          delayMs: 500
+        - type: Move
+          x: 0.85
+          y: 0.4
+          delayMs: 1700
+        - type: Move
+          x: 0.55
+          y: 0.4
+          delayMs: 800
+        - type: Up
+          x: 0.55
+          y: 0.4
+          delayMs: 400
+      interpolate: 30
+    delayMs: 1800
+  - tool: describe
+    delayMs: 1400
+  - script:
+      path: scripts/dark.mjs
+  # The detail scrolls only about a tenth of the screen on Android, so both swipes stay within it:
+  # a longer swipe back pulls past the top and refreshes.
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.7
+      toX: 0.5
+      toY: 0.59
+      durationMs: 1000
+      momentum: false
+    delayMs: 2200
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.59
+      toX: 0.5
+      toY: 0.69
+      durationMs: 700
+      momentum: false
+    delayMs: 1800
+  # The system back gesture from the right edge. Argent's edge option is iOS-only; a swipe from the
+  # screen's first pixels triggers Android's back gesture.
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.997
+          y: 0.5
+        - type: Move
+          x: 0.65
+          y: 0.5
+          delayMs: 450
+        - type: Move
+          x: 0.2
+          y: 0.5
+          delayMs: 350
+        - type: Up
+          x: 0.2
+          y: 0.5
+          delayMs: 60
+      interpolate: 14
+    delayMs: 1400
+  - tool: gesture-tap
+    args:
+      x: 0.302
+      y: 0.933
+    delayMs: 1800
+  # Remove the first row from the Watchlist.
+  - tool: gesture-custom
+    args:
+      events:
+        - type: Down
+          x: 0.8
+          y: 0.219
+        - type: Move
+          x: 0.5
+          y: 0.221
+          delayMs: 650
+        - type: Move
+          x: 0.48
+          y: 0.221
+          delayMs: 300
+        - type: Up
+          x: 0.48
+          y: 0.221
+          delayMs: 200
+      interpolate: 16
+    delayMs: 1800
+  - tool: gesture-tap
+    args:
+      x: 0.698
+      y: 0.933
+    delayMs: 1800
+  - tool: describe
+    delayMs: 1500
+  - script:
+      path: ../e2e/scripts/market-down.mjs
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: يتعذر الوصول إلى السوق
+      timeoutMs: 25000
+  - tool: describe
+    delayMs: 2500
+  - script:
+      path: ../e2e/scripts/market-reset.mjs
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: يتعذر الوصول إلى السوق
+      timeoutMs: 30000
+  - tool: describe
+    delayMs: 3000
+  - tool: describe
+    delayMs: 200
+  - tool: screen-recording-stop
+  - script:
+      path: scripts/light.mjs
+  - script:
+      path: ../e2e/scripts/market-reset.mjs
+executionPrerequisite: Use run.mjs with the Pixel with Arabic (UAE) as its system language and Markets on its second launcher page, a warmed release build and the running mock market.

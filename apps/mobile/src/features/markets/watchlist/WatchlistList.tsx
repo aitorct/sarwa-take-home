@@ -13,12 +13,20 @@
 // - On Android the app bar draws over the list, which starts at the bar's expanded height.
 import { useCallback, useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, RefreshControl, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Platform,
+  RefreshControl,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-screens/experimental';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnUI, scheduleOnRN } from 'react-native-worklets';
 
@@ -26,7 +34,8 @@ import type { ListedAsset } from '@/core/api';
 import { useCapsuleInset } from '@/core/status';
 import { SwipeGroup } from '@/ui/gestures';
 import { useMotionPreference } from '@/ui/motion';
-import { largeTitleScroll, useListAppBar } from '@/ui/navigation';
+import { largeTitleScroll, useListAppBar, type ListAppBar } from '@/ui/navigation';
+import { useTabBarClearance } from '@/ui/overlay';
 import { SkeletonProvider, type ShimmerState } from '@/ui/skeleton';
 
 import { RowCell } from '../row/RowFrame';
@@ -35,7 +44,6 @@ import { useRowLayout } from '../row/useRowLayout';
 import { PlaceholderRow, SkeletonFadeContext } from '../skeleton/SkeletonRow';
 import { useFadeIn } from '../skeleton/useFadeIn';
 import { useCollapseRoom } from '../useCollapseRoom';
-import { useEmptyHeight } from '../useEmptyHeight';
 import { useViewport, ViewportQuotes, ViewportContext } from '../viewport';
 import { currentSpacer, resetSpacer, setContent, settle, useClosing } from './closing';
 import { ClosingContext, Collapse } from './Collapse';
@@ -48,6 +56,8 @@ export function WatchlistList({
   leaving,
   header,
   emptyView,
+  refreshableError = false,
+  inTab = false,
   shimmer,
   refreshing,
   focused,
@@ -65,6 +75,9 @@ export function WatchlistList({
   header?: ReactElement;
   /** The empty or error view, shown over the content. */
   emptyView?: ReactElement;
+  refreshableError?: boolean;
+  /** The screen's native bars surround the list. The gallery supplies its own frame. */
+  inTab?: boolean;
   shimmer: ShimmerState;
   refreshing: boolean;
   /** Whether the screen is in view; the space kept below the card goes once it isn't. */
@@ -83,7 +96,7 @@ export function WatchlistList({
   const viewport = useViewport(assets, focused, appBar?.heights, leaving.size > 0);
   const reportOffset = viewport.scroll;
   const lastReport = useSharedValue(0);
-  const attachBar = appBar?.scrollRef;
+  const attachBar = emptyView ? undefined : appBar?.scrollRef;
   const attach = useCallback(
     (scroll: Animated.ScrollView | null) => {
       viewport.setRoot(scroll?.getNativeScrollRef() ?? undefined);
@@ -93,10 +106,8 @@ export function WatchlistList({
   );
   const top = appBar?.heights.expanded ?? 0;
   const collapse = useCollapseRoom(appBar, { focused, refreshing });
-  const empty = useEmptyHeight(appBar?.heights);
   const onLayout = (event: LayoutChangeEvent) => {
     viewport.schedule();
-    empty.onLayout(event);
     collapse.onLayout(event);
   };
   const closing = useClosing();
@@ -153,6 +164,17 @@ export function WatchlistList({
   const spacerStyle = useAnimatedStyle(() => ({ height: currentSpacer(closing) }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: closing.card.get() }));
 
+  const refreshControl = onRefresh ? (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      progressViewOffset={top}
+      tintColor={theme.colors.textSecondary}
+      colors={[theme.colors.accent]}
+      progressBackgroundColor={theme.colors.surfaceElevated}
+    />
+  ) : undefined;
+
   const showsCard = assets === undefined || rows.length > 0;
   return (
     <ViewportContext value={viewport}>
@@ -165,30 +187,13 @@ export function WatchlistList({
                 ref={attach}
                 contentInsetAdjustmentBehavior="automatic"
                 style={styles.list}
-                contentContainerStyle={
-                  emptyView
-                    ? styles.emptyContent(top, empty.height)
-                    : styles.content(top, capsule + collapse.room)
-                }
+                contentContainerStyle={styles.content(top, capsule + collapse.room)}
                 scrollIndicatorInsets={{ bottom: capsule }}
                 onScroll={onScroll}
                 onContentSizeChange={onContentSizeChange}
                 scrollEventThrottle={16}
                 onLayout={onLayout}
-                refreshControl={
-                  onRefresh ? (
-                    <RefreshControl
-                      refreshing={refreshing}
-                      onRefresh={onRefresh}
-                      // Below Android's app bar.
-                      progressViewOffset={top}
-                      // Themed explicitly, as Stocks' is.
-                      tintColor={theme.colors.textSecondary}
-                      colors={[theme.colors.accent]}
-                      progressBackgroundColor={theme.colors.surfaceElevated}
-                    />
-                  ) : undefined
-                }
+                refreshControl={refreshableError ? undefined : refreshControl}
               >
                 {measure}
                 {showsCard ? (
@@ -241,23 +246,61 @@ export function WatchlistList({
                     </View>
                   </Animated.View>
                 ) : null}
-                {emptyView ? (
-                  // Over the card while it fades out, then in the flow, so it scrolls when taller
-                  // than the screen; the box is the same either way, so nothing moves.
-                  <View
-                    style={showsCard ? styles.emptyOver(top, capsule) : styles.emptyInFlow(capsule)}
-                    pointerEvents="box-none"
-                  >
-                    {emptyView}
-                  </View>
-                ) : null}
                 <Animated.View style={spacerStyle} />
               </Animated.ScrollView>
+              {emptyView ? (
+                <WatchlistState
+                  inTab={inTab}
+                  appBar={appBar}
+                  capsule={capsule}
+                  refreshControl={refreshableError ? refreshControl : undefined}
+                >
+                  {emptyView}
+                </WatchlistState>
+              ) : null}
             </SwipeGroup>
           </SkeletonFadeContext>
         </SkeletonProvider>
       </ClosingContext>
     </ViewportContext>
+  );
+}
+
+// The row scroll view stays under the native title throughout the last row's exit. The empty
+// state has its own viewport between the bars, which can scroll when its text outgrows it.
+function WatchlistState({
+  inTab,
+  appBar,
+  capsule,
+  refreshControl,
+  children,
+}: {
+  inTab: boolean;
+  appBar: ListAppBar | undefined;
+  capsule: number;
+  refreshControl?: ReactElement;
+  children: ReactElement;
+}) {
+  const { height } = useWindowDimensions();
+  const clearance = useTabBarClearance();
+  // An Android tab can briefly fill the window before it receives its bottom inset.
+  const maxHeight = inTab && Platform.OS === 'android' ? height - clearance : undefined;
+  return (
+    <SafeAreaView
+      style={styles.stateFrame(maxHeight)}
+      edges={inTab && Platform.OS === 'ios' ? { top: true, bottom: true } : undefined}
+    >
+      <ScrollView
+        ref={appBar?.scrollRef}
+        alwaysBounceVertical={Boolean(refreshControl)}
+        refreshControl={refreshControl}
+        contentInsetAdjustmentBehavior="never"
+        style={styles.stateScroll}
+        contentContainerStyle={styles.stateContent(appBar?.heights.expanded ?? 0, capsule)}
+      >
+        {children}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -269,18 +312,13 @@ const styles = StyleSheet.create((theme) => ({
     paddingBottom: theme.space[4] + bottom,
     ...largeTitleScroll.content,
   }),
-  // The empty view centers in the visible area, below Android's app bar, and grows past it at the
-  // largest text sizes, so its action stays reachable above the capsule.
-  emptyContent: (top: number, height: number | undefined) =>
-    height === undefined
-      ? { flexGrow: 1, ...largeTitleScroll.content }
-      : { paddingTop: top, minHeight: top + height, ...largeTitleScroll.content },
-  emptyOver: (top: number, capsule: number) => ({
-    ...StyleSheet.absoluteFillObject,
-    top,
+  stateFrame: (maxHeight: number | undefined) => ({ ...StyleSheet.absoluteFillObject, maxHeight }),
+  stateScroll: { flex: 1 },
+  stateContent: (top: number, capsule: number) => ({
+    flexGrow: 1,
+    paddingTop: top,
     paddingBottom: capsule,
   }),
-  emptyInFlow: (capsule: number) => ({ flexGrow: 1, paddingBottom: capsule }),
   card: {
     marginHorizontal: theme.space[4],
     borderRadius: theme.radius.card,

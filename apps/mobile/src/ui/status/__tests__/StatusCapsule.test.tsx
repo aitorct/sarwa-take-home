@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { getAnimatedStyle as getAnimatedStyleUntyped } from 'react-native-reanimated';
+import { StyleSheet } from 'react-native-unistyles';
 
 import { duration } from '@/ui/motion';
+import { darkTheme, lightTheme } from '@/ui/theme';
 
 import { StatusCapsule as AndroidCapsule } from '../StatusCapsule.android';
 import { StatusCapsule as IosCapsule } from '../StatusCapsule.ios';
@@ -43,6 +45,33 @@ async function layout(height: number) {
     nativeEvent: { layout: { x: 0, y: 0, width: 200, height } },
   });
 }
+
+it('uses the current Android theme for a newly shown Snackbar and a visible message', async () => {
+  const onInsetChange = jest.fn();
+  const view = await render(<AndroidCapsule content={undefined} onInsetChange={onInsetChange} />);
+  const showMessage = () =>
+    view.rerender(<AndroidCapsule content={LIVE} onInsetChange={onInsetChange} />);
+  const expectColors = (colors: typeof lightTheme.colors) => {
+    expect(screen.getByTestId('capsule-layout')).toHaveStyle({
+      backgroundColor: colors.inverseSurface,
+    });
+    expect(screen.getByText('Live')).toHaveStyle({ color: colors.onInverseSurface });
+    expect(screen.getByTestId('capsule-dot')).toHaveStyle({
+      backgroundColor: colors.inverseAccent,
+    });
+  };
+
+  // Unistyles' Jest mock reads the first registered theme and needs an explicit render.
+  try {
+    StyleSheet.configure({ themes: { dark: darkTheme, light: lightTheme } });
+    await showMessage();
+    expectColors(darkTheme.colors);
+  } finally {
+    StyleSheet.configure({ themes: { light: lightTheme, dark: darkTheme } });
+  }
+  await showMessage();
+  expectColors(lightTheme.colors);
+});
 
 describe.each([
   ['iOS', IosCapsule],

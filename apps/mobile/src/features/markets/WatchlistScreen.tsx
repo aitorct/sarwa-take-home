@@ -260,7 +260,9 @@ export function WatchlistScreen() {
                   <View style={styles.top} testID="watchlist-top" />
                 ) : undefined
               }
+              inTab
               emptyView={emptyView}
+              refreshableError={failed && !empty}
               shimmer={shimmer}
               refreshing={pull.refreshing}
               focused={isFocused}

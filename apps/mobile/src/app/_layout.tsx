@@ -22,6 +22,7 @@ import {
 } from '@/core/status';
 import { createLogger } from '@/core/logging';
 import { StocksViewportProvider } from '@/features/markets';
+import { useLayoutDirection } from '@/ui/direction';
 import { onLogoFailed, retryFailedLogos } from '@/ui/logo';
 import { delay, onFeedbackPlayed } from '@/ui/motion';
 import { useNavigationTheme, useTabBarColors } from '@/ui/navigation';
@@ -145,6 +146,7 @@ export default function RootLayout() {
 
 function App() {
   const { t } = useTranslation(['markets', 'watchlist']);
+  const direction = useLayoutDirection();
   const { theme } = useUnistyles();
   const navigationTheme = useNavigationTheme();
   const tabBarColors = useTabBarColors();
@@ -167,7 +169,15 @@ function App() {
           <StocksViewportProvider>
             <NativeTabs minimizeBehavior="never" backBehavior="initialRoute" {...tabBarColors}>
               <NativeTabs.Trigger name="(stocks)">
-                <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
+                {/* UIKit mirrors the system symbol in Arabic. The price chart always runs left to right. */}
+                {Platform.OS === 'ios' && direction === 'rtl' ? (
+                  <NativeTabs.Trigger.Icon
+                    src={require('@/ui/icons/assets/stocks-chart.png')}
+                    renderingMode="template"
+                  />
+                ) : (
+                  <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="show_chart" />
+                )}
                 <NativeTabs.Trigger.Label>{t('markets:title')}</NativeTabs.Trigger.Label>
               </NativeTabs.Trigger>
               <NativeTabs.Trigger name="(watchlist)">
